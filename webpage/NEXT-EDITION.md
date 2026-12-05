@@ -44,6 +44,7 @@ If the date or venue changes, all of these must change together, or calendars ge
 ## 3. Data feeds & partner assets (`nuxt.config.ts` + partners)
 
 - **`nuxt.config.ts`** lines ~11–12: `apiServer` (`archive/2026/`) and `archiveServer` (`edition-2026/`) — bump the edition path.
+- **Production overrides `nuxt.config.ts`:** the `webpage` app's `NUXT_PUBLIC_API_SERVER`, `NUXT_PUBLIC_ARCHIVE_SERVER` and `NUXT_PUBLIC_FILE_SERVER` in `infra/production/production.auto.tfvars` win over the config file. Bump them to `edition-<year>` too, then redeploy the webpage (Coolify applies env changes only on deploy).
 - **Partner logo glob** `import.meta.glob('~/assets/partners/2026/*')` in:
   `components/home/Partners.vue`, `pages/partners/index.vue`, `pages/partners/[id].vue`.
 - Add the new year's logo folder under **`assets/partners/<year>/`**.
