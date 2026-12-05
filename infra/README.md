@@ -1,10 +1,11 @@
 # Confitura infrastructure as code
 
-Declared state of the three Coolify applications that run Confitura:
+Declared state of the four Coolify applications that run Confitura:
 
 | Service | Coolify app | Directory in this repo |
 | --- | --- | --- |
 | https://confitura.pl/ | `webpage` | `webpage/` |
+| https://2026.confitura.pl/ | `webpage_2026` | `webpage/` on the `archive-2026` branch |
 | https://app.confitura.pl/ | `admin_app` | `admin-app/` |
 | https://api.confitura.pl/ | `backend` | `jelatyna-backend/` |
 

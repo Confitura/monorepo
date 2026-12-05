@@ -62,6 +62,56 @@ applications = {
     }
   }
 
+  # The 2026 edition's site, kept editable after confitura.pl moves on to 2027.
+  # Built from the archive-2026 branch as :archive-2026 (master publishes :latest),
+  # and reads the 2026 dump folder, which freezes when 2027 becomes current.
+  webpage_2026 = {
+    app = {
+      connect_to_docker_network = false
+      docker_image              = "ghcr.io/confitura/confitura-webpage"
+      docker_registry_image_tag = "archive-2026"
+      docker_images_to_keep     = 2
+      domains                   = "https://2026.confitura.pl"
+      environment_name          = "production"
+      health_check_enabled      = false
+      health_check_host         = "localhost"
+      health_check_interval     = 5
+      health_check_method       = "GET"
+      health_check_path         = "/"
+      health_check_retries      = 10
+      health_check_return_code  = 200
+      health_check_scheme       = "http"
+      health_check_start_period = 5
+      health_check_timeout      = 5
+      health_check_type         = "http"
+      instant_deploy            = false
+      is_auto_deploy_enabled    = true
+      is_force_https_enabled    = true
+      is_gzip_enabled           = true
+      is_spa                    = false
+      is_static                 = false
+      is_stripprefix_enabled    = true
+      max_restart_count         = 0
+      name                      = "2026.confitura.pl"
+      ports_exposes             = "80"
+      project_uuid              = "r4w0wgc04o0swokooc488owg"
+      redeploy_on_update        = false
+      redirect                  = "both"
+      server_uuid               = "yw0ksg404c4kw8cggskw084k"
+      static_image              = "nginx:alpine"
+      use_build_server          = false
+    }
+
+    env_vars = {
+      "NUXT_PUBLIC_API_SERVER"     = { value = "https://resources.confitura.pl/edition-2026/" }
+      "NUXT_PUBLIC_ARCHIVE_SERVER" = { value = "https://resources.confitura.pl/edition-2026/" }
+      "NUXT_PUBLIC_CHAT_ENABLED"   = { value = "false" }
+      "NUXT_PUBLIC_FILE_SERVER"    = { value = "https://resources.confitura.pl/edition-2026" }
+      # Its own host in the sitemap, not confitura.pl's.
+      "NUXT_SITE_URL" = { value = "https://2026.confitura.pl" }
+    }
+  }
+
   admin_app = {
     app = {
       connect_to_docker_network = false
