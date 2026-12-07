@@ -12,11 +12,10 @@
         <!--        </div>-->
         <div class="info__long slogan">
           Thank you! <br />
-          And see you next time!
+          We are working on the July 2027 edition!
         </div>
         <div class="info__long">
           <!--                  <TheTimer/>-->
-          <p v-if="edition"> Warsaw | {{ formatConferenceDates(edition.conferenceStart, edition.lastDay) }} </p>
           <p>ADN Conference Center, Grzybowska 56</p>
           <!--                  <p><NuxtLink to="/calendar" class="banner__calendar-link"><i class="fas fa-calendar-plus"></i> Add to your calendar</NuxtLink></p>-->
         </div>
@@ -40,10 +39,6 @@
     </div>
   </section>
 </template>
-
-<script setup lang="ts">
-const edition = useEdition()
-</script>
 
 <style scoped lang="scss">
 @use "~/assets/fonts" as *;

@@ -386,16 +386,14 @@ describe('pages render without errors', () => {
   describe('with the Edition published as edition.json', () => {
     afterEach(() => { dumped.edition = EDITION })
 
-    it('words the conference dates in the banner and the partners invitation', async () => {
+    it('words the conference dates in the partners invitation', async () => {
       const wrapper = await mountSuspended(IndexPage)
-      expect(wrapper.find('.banner .info__long p').text()).toBe('Warsaw | September 25–26, 2026')
       expect(wrapper.find('.partners .body').text()).toContain('Confitura 2026 is coming on September 25–26, and')
     })
 
     it('shows one date for a one-day conference', async () => {
       dumped.edition = { ...EDITION, lastDay: '2026-09-25' }
       const wrapper = await mountSuspended(IndexPage)
-      expect(wrapper.find('.banner .info__long p').text()).toBe('Warsaw | September 25, 2026')
       expect(wrapper.find('.partners .body').text()).toContain('Confitura 2026 is coming on September 25, and')
     })
 
