@@ -53,7 +53,7 @@ const edition = useEdition()
 
 .banner {
   background-color: #000000;
-  background-image: url("~/assets/confitura tlo 2.png");
+  background-image: url("~/assets/confitura-tlo-2.png");
   background-repeat: no-repeat;
   background-size: cover;
   box-sizing: border-box;
