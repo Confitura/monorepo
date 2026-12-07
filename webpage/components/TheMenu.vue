@@ -25,7 +25,6 @@ let items: MenuItem[] = [
   { label: 'venue', url: '/venue' },
   { label: 'news', url: '/news' },
   // { label: "vote", url: "https://app.confitura.pl/vote-for-papers" },
-  { label: 'partners', url: '/partners' },
   { label: 'schedule', url: '/schedule' },
   { label: 'speakers', url: '/speakers' },
   { label: 'presentations', url: '/presentations' },
