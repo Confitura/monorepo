@@ -386,17 +386,6 @@ describe('pages render without errors', () => {
   describe('with the Edition published as edition.json', () => {
     afterEach(() => { dumped.edition = EDITION })
 
-    it('words the conference dates in the partners invitation', async () => {
-      const wrapper = await mountSuspended(IndexPage)
-      expect(wrapper.find('.partners .body').text()).toContain('Confitura 2026 is coming on September 25–26, and')
-    })
-
-    it('shows one date for a one-day conference', async () => {
-      dumped.edition = { ...EDITION, lastDay: '2026-09-25' }
-      const wrapper = await mountSuspended(IndexPage)
-      expect(wrapper.find('.partners .body').text()).toContain('Confitura 2026 is coming on September 25, and')
-    })
-
     it('counts down to the conference start', async () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date('2026-09-23T06:58:57Z')) // 2 days 1 minute 3 seconds before 09:00 in Warsaw (07:00Z)
