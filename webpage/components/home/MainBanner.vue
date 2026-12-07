@@ -12,7 +12,7 @@
         <!--        </div>-->
         <div class="info__long slogan">
           Thank you! <br />
-          And see you next time!
+          <a href="https://confitura.pl/">And see you next time!</a>
         </div>
         <div class="info__long">
           <!--                  <TheTimer/>-->

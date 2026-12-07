@@ -33,7 +33,6 @@ let items: MenuItem[] = [
   { label: 'FAQ', url: '/faq' },
   { label: '2025', url: 'http://2025.confitura.pl/' },
   // { label: 'lean coffee', url: '/lean-coffee' },
-  { label: '2027', url: 'https://confitura.pl/' },
 ]
 
 function isVisible(item: MenuItem): boolean {
