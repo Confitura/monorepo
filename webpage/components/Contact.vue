@@ -25,7 +25,6 @@
             </span>
         </div>
         <router-link to="privacy-policy" class="contact__privacy">Privacy policy</router-link>
-        <router-link to="tickets" class="contact__privacy">Ticket options explained</router-link>
         <router-link to="terms-and-conditions" class="contact__privacy">Terms and Conditions</router-link>
         <SocialLinks class="mobile"/>
       </div>
