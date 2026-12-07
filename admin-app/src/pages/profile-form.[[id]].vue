@@ -38,6 +38,9 @@ async function removeLogin(login: LoginDto) {
   }
 }
 
+// shortcut: vue-tsc 3.3.14 mis-compiles `//` inside a template attribute (vuejs/language-tools#6322); inline it again once vue-tsc is >= 3.4.
+const websitePrefix = 'https://';
+
 const validationRules = {
   name: [(v: string) => !!v || 'Name is required'],
   email: [
@@ -177,7 +180,7 @@ onMounted(() => {
         v-model="form.www"
         label="Website"
         type="url"
-        prefix="https://"
+        :prefix="websitePrefix"
       />
 
       <v-file-input
