@@ -16,7 +16,7 @@
     "start": " node .output/server/index.mjs"
   },
   "dependencies": {
-    "@nuxtjs/plausible": "^4.1.0",
+    "@nuxtjs/plausible": "^5.0.0",
     "@nuxtjs/sitemap": "^9.3.0",
     "@pinia/nuxt": "^1.0.3",
     "@plausible-analytics/tracker": "^0.4.7",
