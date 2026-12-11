@@ -78,7 +78,6 @@ vi.mock('vue3-google-map', () => ({
 
 import { useArchiveFetch } from '~/composables/useAPIFetch'
 import IndexPage from '~/pages/index.vue'
-import CalendarPage from '~/pages/calendar.vue'
 import WorkshopSignupPage from '~/pages/workshop-signup.vue'
 import AboutPage from '~/pages/about.vue'
 import FaqPage from '~/pages/faq.vue'
@@ -105,11 +104,6 @@ describe('pages render without errors', () => {
   it('renders the home page', async () => {
     const wrapper = await mountSuspended(IndexPage)
     expect(wrapper.find('.home__container').exists()).toBe(true)
-  })
-
-  it('renders the calendar page', async () => {
-    const wrapper = await mountSuspended(CalendarPage)
-    expect(wrapper.find('.calendar__page').exists()).toBe(true)
   })
 
   it('renders the workshop sign-up page', async () => {
@@ -332,18 +326,6 @@ describe('pages render without errors', () => {
     expect(wrapper.find('.speaker').exists()).toBe(true)
   })
 
-  it('shows a calendar link only for the speaker\'s scheduled talk', async () => {
-    const wrapper = await mountSuspended(SpeakersDetailPage, {
-      route: { params: { id: '123' } },
-    })
-    const calendarLinks = wrapper.findAll('a.speaker__calendar')
-    // p1 is scheduled (in day-1 agenda), p2 is not
-    expect(calendarLinks.length).toBe(1)
-    expect(calendarLinks[0].attributes('href')).toBe(
-      'https://api.confitura.pl/api/agenda/ical/presentation/p1',
-    )
-  })
-
   it('renders the schedule page (default day)', async () => {
     const wrapper = await mountSuspended(SchedulePage)
     expect(wrapper.find('.agendaPage').exists()).toBe(true)
@@ -386,17 +368,15 @@ describe('pages render without errors', () => {
   describe('with the Edition published as edition.json', () => {
     afterEach(() => { dumped.edition = EDITION })
 
-    it('words the conference dates in the banner and the partners invitation', async () => {
+    it('words the conference dates in the banner', async () => {
       const wrapper = await mountSuspended(IndexPage)
       expect(wrapper.find('.banner .info__long p').text()).toBe('Warsaw | September 25–26, 2026')
-      expect(wrapper.find('.partners .body').text()).toContain('Confitura 2026 is coming on September 25–26, and')
     })
 
     it('shows one date for a one-day conference', async () => {
       dumped.edition = { ...EDITION, lastDay: '2026-09-25' }
       const wrapper = await mountSuspended(IndexPage)
       expect(wrapper.find('.banner .info__long p').text()).toBe('Warsaw | September 25, 2026')
-      expect(wrapper.find('.partners .body').text()).toContain('Confitura 2026 is coming on September 25, and')
     })
 
     it('counts down to the conference start', async () => {
@@ -415,13 +395,6 @@ describe('pages render without errors', () => {
     it('hides the banner date line but keeps the venue', async () => {
       const wrapper = await mountSuspended(IndexPage)
       expect(wrapper.findAll('.banner .info__long p').map((p) => p.text())).toEqual(['ADN Conference Center, Grzybowska 56'])
-    })
-
-    it('leaves the dates out of the partners invitation', async () => {
-      const wrapper = await mountSuspended(IndexPage)
-      const text = wrapper.find('.partners .body').text()
-      expect(text).not.toContain('is coming on')
-      expect(text).toContain('currently working on delivering')
     })
 
     it('hides the countdown', async () => {

@@ -5,7 +5,6 @@
     <HomeNumbers/>
     <HomeAbout/>
     <HomePartners />
-    <HomeInvitePartners/>
     <Contact/>
   </div>
 </template>

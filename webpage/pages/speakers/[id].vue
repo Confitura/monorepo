@@ -38,11 +38,6 @@
                 <i class=" fas fa-microphone" title="presentation" v-else></i>
                 {{ presentation.name }}
               </nuxt-link>
-              <a v-if="scheduledIds.has(presentation.id)" class="speaker__calendar"
-                 :href="icalUrl(presentation.id)" download
-                 title="Add this talk to your calendar">
-                <i class="fas fa-calendar-alt"></i>
-              </a>
             </h2>
           </div>
         </div>
@@ -54,14 +49,11 @@
 
 <script setup lang="ts">
 import {useArchiveFetch} from '~/composables/useAPIFetch'
-import {useScheduledPresentationIds} from '~/composables/useScheduledPresentationIds'
 import { computed } from 'vue'
 
 let route = useRoute()
 let {data: speaker} = useArchiveFetch(`/users/${route.params.id}/public.json`)
 
-const scheduledIds = useScheduledPresentationIds()
-const icalUrl = (id: string) => `https://api.confitura.pl/api/agenda/ical/presentation/${id}`
 
 // SEO: Dynamic head tags based on speaker data
 const title = computed(() => {
@@ -123,12 +115,6 @@ useHead({
       color: $brand;
     }
   }
-}
-
-.speaker__calendar {
-  margin-left: 1rem;
-  font-size: 0.9em;
-  cursor: pointer;
 }
 
 .speaker {

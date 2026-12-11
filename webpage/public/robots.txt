@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://confitura.pl/sitemap.xml
+Sitemap: https://2026.confitura.pl/sitemap.xml

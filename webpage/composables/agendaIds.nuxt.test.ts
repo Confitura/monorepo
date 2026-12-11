@@ -28,7 +28,6 @@ vi.mock('~/composables/useAPIFetch', async () => {
   }
 })
 
-import { useScheduledPresentationIds } from '~/composables/useScheduledPresentationIds'
 import { usePresentationDayIndex } from '~/composables/usePresentationDayIndex'
 
 async function run<T>(composable: () => T, dayId?: string): Promise<T> {
@@ -38,13 +37,6 @@ async function run<T>(composable: () => T, dayId?: string): Promise<T> {
 }
 
 describe('the agenda id composables', () => {
-  it('collect the scheduled presentation ids and keep only ids from each feed', async () => {
-    held.byKey = {}
-    const ids = await run(() => useScheduledPresentationIds())
-    expect([...ids.value]).toEqual(['p1', 'p2'])
-    expect(held.byKey['scheduled-agenda-day-1']).toEqual(['p1', 'p2'])
-  })
-
   it('map each presentation id to its day and keep only ids from the day the page does not show', async () => {
     held.byKey = {}
     const index = await run(() => usePresentationDayIndex(), 'day-2')
