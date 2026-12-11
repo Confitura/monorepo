@@ -30,7 +30,6 @@ let items: MenuItem[] = [
   { label: 'presentations', url: '/presentations' },
   { label: 'workshops', url: '/workshops' },
   { label: 'about us', url: '/about' },
-  { label: 'FAQ', url: '/faq' },
   { label: '2025', url: 'http://2025.confitura.pl/' },
   // { label: 'lean coffee', url: '/lean-coffee' },
 ]

@@ -3,11 +3,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 
 // Mock the archive/api fetch composable used by pages and PageFragment
-const FAQ_ENTRIES = [
-  { id: 'e1', category: 'Registration', question: 'How do I register?', answer: 'Buy a **ticket**.', displayOrder: 0, published: true },
-  { id: 'e2', category: 'Venue', question: 'Where is it?', answer: 'At the venue.', displayOrder: 0, published: true },
-]
-
 const PARTNERS = [
   { id: 'uuid-1', slug: 'xtb', name: 'XTB', type: 'gold', www: 'https://xtb.com', logo: 'https://cdn/x.svg', description: 'x', orientation: 'horizontal', published: true },
   { id: 'uuid-2', slug: 'dpd', name: 'DPD', type: 'bronze', www: 'https://dpd.com', logo: 'https://cdn/d.svg', description: 'd', orientation: 'box', published: true },
@@ -49,8 +44,7 @@ vi.mock('~/composables/useAPIFetch', async () => {
   const { ref } = await import('vue')
   const createFetch = (path?: string, options?: { transform?: (d: unknown) => unknown }) => {
     const raw = (
-      path === '/faq/entries.json' ? FAQ_ENTRIES
-      : path === '/edition.json' ? dumped.edition
+      path === '/edition.json' ? dumped.edition
       : path === '/news.json' ? NEWS
       : path === '/partners/list.json' ? PARTNERS
       : path === '/users/123/public.json' ? SPEAKER
@@ -79,7 +73,6 @@ vi.mock('vue3-google-map', () => ({
 import { useArchiveFetch } from '~/composables/useAPIFetch'
 import IndexPage from '~/pages/index.vue'
 import AboutPage from '~/pages/about.vue'
-import FaqPage from '~/pages/faq.vue'
 import NewsPage from '~/pages/news/index.vue'
 import NewsEntryPage from '~/pages/news/[slug].vue'
 import PresentationsPage from '~/pages/presentations.vue'
@@ -117,21 +110,6 @@ describe('pages render without errors', () => {
     // the volunteers grid renders its members (section is enabled)
     expect(wrapper.find('.usersGrid').exists()).toBe(true)
     expect(wrapper.findAll('.usersGrid .user').length).toBe(2)
-  })
-
-  it('renders the faq page from structured entries grouped by category', async () => {
-    const wrapper = await mountSuspended(FaqPage)
-    const questions = wrapper.find('.questions')
-    expect(questions.exists()).toBe(true)
-    // the two-column grid CSS targets `.questions section`, so the rendered
-    // markdown must live inside a nested <section>
-    expect(wrapper.find('.questions section').exists()).toBe(true)
-    const html = questions.html()
-    // categories as h2, questions as h3, answer markdown rendered
-    expect(html).toContain('Registration')
-    expect(html).toContain('Venue')
-    expect(html).toContain('How do I register?')
-    expect(html).toContain('<strong>ticket</strong>')
   })
 
   it('lists news with titles linking to the entry pages and bodies rendered as Markdown', async () => {

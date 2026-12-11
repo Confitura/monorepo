@@ -51,7 +51,7 @@ useHead({
           longitude: 20.987968556704143
         }
       },
-      url: 'https://confitura.pl',
+      url: 'https://2026.confitura.pl',
       organizer: {
         '@type': 'Organization',
         name: 'Confitura',
