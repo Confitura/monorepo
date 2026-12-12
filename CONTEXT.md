@@ -75,7 +75,8 @@ _Avoid_: Combine, join, dedupe
 
 **Unlink (a Login)**:
 Removing a Login from a User; the Login is deleted. A User can unlink any Login except
-their last; an admin can unlink any, which can leave the User with no Login.
+their last; an admin can unlink any, which can leave the User with no Login. Unlinking signs
+the User out of every session started before it.
 _Avoid_: Disconnect, remove account
 
 ## Editions
