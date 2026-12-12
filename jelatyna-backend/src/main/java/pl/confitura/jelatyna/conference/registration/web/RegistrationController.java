@@ -1,11 +1,9 @@
 package pl.confitura.jelatyna.conference.registration.web;
 
-import static java.util.stream.Collectors.toList;
 import static pl.confitura.jelatyna.conference.registration.domain.MailSender.MailType.*;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
-import java.util.List;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -14,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,15 +43,6 @@ public class RegistrationController {
     private final VoucherService voucherService;
     private final TicketGenerator generator;
     private final DemographicDataRepository demographicDataRepository;
-
-    @GetMapping("/participants")
-    @PreAuthorize("@security.isAdmin()")
-    ResponseEntity<Iterable<Participant>> getParticipants(@AuthenticationPrincipal Authentication authentication) {
-        List<Participant> list = repository.findAll().stream()
-                .map(it -> new Participant(it, (JelatynaPrincipal) authentication.getPrincipal()))
-                .collect(toList());
-        return ResponseEntity.ok(list);
-    }
 
     @PostMapping("/participants")
     @Transactional

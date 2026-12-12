@@ -15,6 +15,7 @@ import pl.confitura.jelatyna.identity.user.domain.User;
 import pl.confitura.jelatyna.identity.user.domain.UserRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -61,6 +62,12 @@ class RegistrationControllerTest extends BaseIntegrationTest {
         //then participationData is saved
         ParticipationData byVoucher = participationRepository.findByVoucher(validVoucher);
         assertThat(byVoucher).isNotNull();
+    }
+
+    @Test
+    void participants_cannot_be_listed() throws Exception {
+        mockMvc.perform(get("/participants").with(admin()))
+                .andExpect(status().isMethodNotAllowed());
     }
 
     @Test
