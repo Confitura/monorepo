@@ -82,8 +82,9 @@ _Avoid_: Disconnect, remove account
 ## Editions
 
 **Edition**:
-One yearly Confitura conference, e.g. 2027, with a name, its conference dates and its C4P
-period (open while now is inside it; unset means closed). Owns its talks and workshops
+One yearly Confitura conference, e.g. 2027, with a name, its conference dates, its C4P
+period (open while now is inside it; unset means closed) and its vote-for-papers period
+(ballots start and votes save only inside it; an unset start or end leaves that side open). Owns its talks and workshops
 (and through them their votes, rates and likes) and its agenda. Users, FAQ, partners,
 pages and News Entries are not per Edition. Cloning an Edition creates a new one with a copy of
 its agenda grid (Days, rooms and time slots, no talks), the Days moved with the conference start.

@@ -247,7 +247,8 @@ class EditionControllerTest extends BaseIntegrationTest {
     @Test
     void createsAnEditionThatIsNotCurrent() throws Exception {
         create(new EditionRequest(2028, "Confitura 2028", Instant.parse("2028-09-22T07:00:00Z"),
-                LocalDate.parse("2028-09-23"), Instant.parse("2028-02-01T00:00:00Z"), Instant.parse("2028-05-01T00:00:00Z")))
+                LocalDate.parse("2028-09-23"), Instant.parse("2028-02-01T00:00:00Z"), Instant.parse("2028-05-01T00:00:00Z"),
+                Instant.parse("2028-05-10T00:00:00Z"), Instant.parse("2028-05-20T00:00:00Z")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.year", is(2028)))
@@ -256,6 +257,8 @@ class EditionControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.lastDay", is("2028-09-23")))
                 .andExpect(jsonPath("$.c4pStart", is("2028-02-01T00:00:00Z")))
                 .andExpect(jsonPath("$.c4pEnd", is("2028-05-01T00:00:00Z")))
+                .andExpect(jsonPath("$.v4pStart", is("2028-05-10T00:00:00Z")))
+                .andExpect(jsonPath("$.v4pEnd", is("2028-05-20T00:00:00Z")))
                 .andExpect(jsonPath("$.current", is(false)));
 
         mockMvc.perform(get("/editions").with(admin()))
@@ -267,10 +270,10 @@ class EditionControllerTest extends BaseIntegrationTest {
     void refusesAnEditionWithoutYearNameConferenceStartOrLastDay() throws Exception {
         Instant start = Instant.parse("2028-09-22T07:00:00Z");
         LocalDate lastDay = LocalDate.parse("2028-09-23");
-        create(new EditionRequest(null, "Confitura", start, lastDay, null, null)).andExpect(status().isBadRequest());
-        create(new EditionRequest(2028, null, start, lastDay, null, null)).andExpect(status().isBadRequest());
-        create(new EditionRequest(2028, "Confitura", null, lastDay, null, null)).andExpect(status().isBadRequest());
-        create(new EditionRequest(2028, "Confitura", start, null, null, null)).andExpect(status().isBadRequest());
+        create(new EditionRequest(null, "Confitura", start, lastDay, null, null, null, null)).andExpect(status().isBadRequest());
+        create(new EditionRequest(2028, null, start, lastDay, null, null, null, null)).andExpect(status().isBadRequest());
+        create(new EditionRequest(2028, "Confitura", null, lastDay, null, null, null, null)).andExpect(status().isBadRequest());
+        create(new EditionRequest(2028, "Confitura", start, null, null, null, null, null)).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -278,15 +281,22 @@ class EditionControllerTest extends BaseIntegrationTest {
         Instant start = Instant.parse("2028-09-22T07:00:00Z");
         LocalDate lastDay = LocalDate.parse("2028-09-23");
         Instant c4p = Instant.parse("2028-02-01T00:00:00Z");
-        create(new EditionRequest(2028, "Confitura", start, lastDay, c4p, c4p)).andExpect(status().isBadRequest());
-        create(new EditionRequest(2028, "Confitura", start, lastDay, c4p, c4p.minusSeconds(1)))
+        create(new EditionRequest(2028, "Confitura", start, lastDay, c4p, c4p, null, null)).andExpect(status().isBadRequest());
+        create(new EditionRequest(2028, "Confitura", start, lastDay, c4p, c4p.minusSeconds(1), null, null))
                 .andExpect(status().isBadRequest());
         // The conference is in Warsaw, where 23:30 UTC on the 21st is already the 22nd.
         create(new EditionRequest(2028, "Confitura", Instant.parse("2028-09-21T23:30:00Z"), LocalDate.parse("2028-09-21"),
-                null, null)).andExpect(status().isBadRequest());
+                null, null, null, null)).andExpect(status().isBadRequest());
 
-        create(new EditionRequest(2028, "Confitura", start, LocalDate.parse("2028-09-22"), c4p, c4p.plusSeconds(1)))
+        create(new EditionRequest(2028, "Confitura", start, LocalDate.parse("2028-09-22"), c4p, c4p.plusSeconds(1), null, null))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void refusesAVoteForPapersEndNotAfterItsStart() throws Exception {
+        Instant v4p = Instant.parse("2028-05-10T00:00:00Z");
+        create(new EditionRequest(2028, "Confitura", Instant.parse("2028-09-22T07:00:00Z"), LocalDate.parse("2028-09-23"),
+                null, null, v4p, v4p)).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -296,9 +306,10 @@ class EditionControllerTest extends BaseIntegrationTest {
     }
 
     @Test
-    void updatesAnEditionsNameDatesAndC4pPeriod() throws Exception {
+    void updatesAnEditionsNameDatesC4pAndVoteForPapersPeriods() throws Exception {
         update(past, new EditionRequest(2025, "Confitura XV", Instant.parse("2025-06-27T07:00:00Z"),
-                LocalDate.parse("2025-06-28"), Instant.parse("2025-01-10T00:00:00Z"), Instant.parse("2025-03-10T00:00:00Z")))
+                LocalDate.parse("2025-06-28"), Instant.parse("2025-01-10T00:00:00Z"), Instant.parse("2025-03-10T00:00:00Z"),
+                Instant.parse("2025-03-20T00:00:00Z"), null))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id", is(past.getId())))
                 .andExpect(jsonPath("$.year", is(2025)))
@@ -310,6 +321,8 @@ class EditionControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.lastDay", is("2025-06-28")))
                 .andExpect(jsonPath("$.c4pStart", is("2025-01-10T00:00:00Z")))
                 .andExpect(jsonPath("$.c4pEnd", is("2025-03-10T00:00:00Z")))
+                .andExpect(jsonPath("$.v4pStart", is("2025-03-20T00:00:00Z")))
+                .andExpect(jsonPath("$.v4pEnd", nullValue()))
                 .andExpect(jsonPath("$.current", is(false)));
     }
 
@@ -325,7 +338,7 @@ class EditionControllerTest extends BaseIntegrationTest {
     @Test
     void updatingTheCurrentEditionsDatesKeepsItCurrent() throws Exception {
         update(current, new EditionRequest(2026, current.getName(), Instant.parse("2026-06-25T07:00:00Z"),
-                LocalDate.parse("2026-06-26"), Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-03-01T00:00:00Z")))
+                LocalDate.parse("2026-06-26"), Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-03-01T00:00:00Z"), null, null))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.current", is(true)));
 
@@ -339,7 +352,7 @@ class EditionControllerTest extends BaseIntegrationTest {
     void refusesAnUpdateChangingTheYearOrOfAnUnknownEdition() throws Exception {
         update(past, inYear(2024)).andExpect(status().isBadRequest());
         update(past, new EditionRequest(null, "Confitura 2025", Instant.parse("2025-09-22T07:00:00Z"),
-                LocalDate.parse("2025-09-23"), null, null)).andExpect(status().isBadRequest());
+                LocalDate.parse("2025-09-23"), null, null, null, null)).andExpect(status().isBadRequest());
         mockMvc.perform(put("/editions/does-not-exist").with(admin()).contentType(APPLICATION_JSON).content(json(inYear(2025))))
                 .andExpect(status().isNotFound());
 
@@ -352,13 +365,13 @@ class EditionControllerTest extends BaseIntegrationTest {
         Instant start = Instant.parse("2025-09-22T07:00:00Z");
         LocalDate lastDay = LocalDate.parse("2025-09-23");
         Instant c4p = Instant.parse("2025-02-01T00:00:00Z");
-        update(past, new EditionRequest(2025, "Renamed", start, lastDay, c4p, c4p)).andExpect(status().isBadRequest());
-        update(past, new EditionRequest(2025, "Renamed", start, lastDay, c4p, c4p.minusSeconds(1)))
+        update(past, new EditionRequest(2025, "Renamed", start, lastDay, c4p, c4p, null, null)).andExpect(status().isBadRequest());
+        update(past, new EditionRequest(2025, "Renamed", start, lastDay, c4p, c4p.minusSeconds(1), null, null))
                 .andExpect(status().isBadRequest());
         // The conference is in Warsaw, where 23:30 UTC on the 21st is already the 22nd.
         update(past, new EditionRequest(2025, "Renamed", Instant.parse("2025-09-21T23:30:00Z"), LocalDate.parse("2025-09-21"),
-                null, null)).andExpect(status().isBadRequest());
-        update(past, new EditionRequest(2025, null, start, lastDay, null, null)).andExpect(status().isBadRequest());
+                null, null, null, null)).andExpect(status().isBadRequest());
+        update(past, new EditionRequest(2025, null, start, lastDay, null, null, null, null)).andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/editions/" + past.getId()).with(admin()))
                 .andExpect(jsonPath("$.name", is("Confitura 2025")));
@@ -375,7 +388,7 @@ class EditionControllerTest extends BaseIntegrationTest {
         persist(new TimeSlot().setId(first, 0).setStart(LocalTime.of(9, 0)).setEnd(LocalTime.of(10, 0))
                 .setForAllRooms(true));
         EditionRequest request = new EditionRequest(2028, "Confitura 2028", Instant.parse("2028-09-22T07:00:00Z"),
-                LocalDate.parse("2028-09-23"), null, null);
+                LocalDate.parse("2028-09-23"), null, null, null, null);
 
         String response = clone(past, request)
                 .andExpect(status().isCreated())
@@ -403,7 +416,7 @@ class EditionControllerTest extends BaseIntegrationTest {
                 .content(json(inYear(2028)))).andExpect(status().isNotFound());
         clone(past, inYear(2027)).andExpect(status().isConflict());
         clone(past, new EditionRequest(2028, null, Instant.parse("2028-09-22T07:00:00Z"), LocalDate.parse("2028-09-23"),
-                null, null)).andExpect(status().isBadRequest());
+                null, null, null, null)).andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/editions").with(admin()))
                 .andExpect(jsonPath("$[*].year", contains(2027, 2026, 2025)));
@@ -502,7 +515,7 @@ class EditionControllerTest extends BaseIntegrationTest {
 
     private static EditionRequest inYear(int year) {
         return new EditionRequest(year, "Confitura " + year, Instant.parse(year + "-09-22T07:00:00Z"),
-                LocalDate.parse(year + "-09-23"), null, null);
+                LocalDate.parse(year + "-09-23"), null, null, null, null);
     }
 
     private ResultActions create(EditionRequest request) throws Exception {

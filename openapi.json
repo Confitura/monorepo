@@ -177,6 +177,14 @@
           "name" : {
             "type" : "string"
           },
+          "v4pEnd" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "v4pStart" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
           "year" : {
             "format" : "int32",
             "type" : "integer"
@@ -203,6 +211,14 @@
             "type" : "string"
           },
           "name" : {
+            "type" : "string"
+          },
+          "v4pEnd" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "v4pStart" : {
+            "format" : "date-time",
             "type" : "string"
           },
           "year" : {
