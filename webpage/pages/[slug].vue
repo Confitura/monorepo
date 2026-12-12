@@ -11,6 +11,8 @@
 </template>
 
 <script setup lang="ts">
+setResponseStatus(useRequestEvent(), 404)
+
 const title = 'Page Not Found — Confitura';
 const description = 'Oops, nothing to see here. The page you are looking for could not be found.';
 useHead({
