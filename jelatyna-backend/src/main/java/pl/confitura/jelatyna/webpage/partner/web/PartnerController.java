@@ -51,9 +51,10 @@ public class PartnerController {
         return repository.findAll().stream().map(PartnerDto::from).toList();
     }
 
+    /** Public: a published partner; admins find unpublished ones in GET /partners/all. */
     @GetMapping("/partners/{id}")
     public ResponseEntity<PartnerDto> getPartner(@PathVariable String id) {
-        Partner partner = repository.findById(id);
+        Partner partner = repository.findPublishedById(id);
         return partner == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(PartnerDto.from(partner));
     }
 

@@ -32,6 +32,9 @@ public interface FaqEntryRepository extends Repository<FaqEntry, String> {
             + "order by e.category.displayOrder, e.displayOrder")
     List<FaqEntry> findPublishedOrdered();
 
+    @Query("select e from FaqEntry e where e.id = :id and e.published = true and e.category.published = true")
+    FaqEntry findPublishedById(@Param("id") String id);
+
     @PreAuthorize("@security.isAdmin()")
     void deleteById(String id);
 }

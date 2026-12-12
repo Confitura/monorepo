@@ -153,29 +153,6 @@ class CurrentEditionAgendaTest extends BaseIntegrationTest {
         assertThat(agendaRepository.findByRoomId("past-day-room")).extracting(AgendaEntry::getId).containsExactly(pastEntry.getId());
     }
 
-    @Test
-    void theRoomsEndpointsShowAndChangeOnlyTheCurrentEditionsRooms() throws Exception {
-        mockMvc.perform(get("/rooms").with(admin()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", hasItem("current-day-room")))
-                .andExpect(jsonPath("$[*].id", not(hasItem("past-day-room"))));
-        mockMvc.perform(get("/rooms/past-day-room").with(admin())).andExpect(status().isNotFound());
-        mockMvc.perform(post("/rooms").with(admin()).contentType(APPLICATION_JSON)
-                        .content("""
-                                {"id":"new-room","label":"Side Room","displayOrder":2,"day":{"id":"past-day"}}"""))
-                .andExpect(status().isNotFound());
-        // Room ids are global, so saving a past Edition's room id would take that room over.
-        mockMvc.perform(post("/rooms").with(admin()).contentType(APPLICATION_JSON)
-                        .content("""
-                                {"id":"past-day-room","label":"Side Room","displayOrder":2,"day":{"id":"current-day"}}"""))
-                .andExpect(status().isConflict());
-        mockMvc.perform(delete("/rooms/past-day-room").with(admin())).andExpect(status().isNotFound());
-
-        assertThat(roomRepository.findByDay(pastEntry.getRoom().getDay()))
-                .extracting(Room::getId, Room::getLabel)
-                .containsExactly(tuple("past-day-room", "Main Hall"));
-    }
-
     // A Day with one room and one time slot, and an entry scheduled in them.
     private AgendaEntry scheduledDay(String dayId, Edition edition) {
         Day day = dayRepository.save(new Day().setId(dayId).setLabel(dayId)

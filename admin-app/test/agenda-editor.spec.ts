@@ -44,7 +44,7 @@ const presentations = [
 const api = vi.hoisted(() => ({
   getAllPresentations: vi.fn(),
   getAllTimeSlots: vi.fn(),
-  getAllRooms1: vi.fn(),
+  getAllRooms: vi.fn(),
   getAgendaEntriesByDay: vi.fn(),
   createTimeSlot: vi.fn(),
   updateTimeSlot: vi.fn(),
@@ -141,7 +141,7 @@ describe('component agenda-editor.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     api.getAllTimeSlots.mockResolvedValue({ data: timeSlots })
-    api.getAllRooms1.mockResolvedValue({ data: rooms })
+    api.getAllRooms.mockResolvedValue({ data: rooms })
     api.getAgendaEntriesByDay.mockResolvedValue({ data: entries })
     api.getAllPresentations.mockResolvedValue({ data: presentations })
     Object.values(api)

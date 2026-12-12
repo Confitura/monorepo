@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import {
   getAllTimeSlots,
-  getAllRooms1,
+  getAllRooms,
   getAgendaEntriesByDay,
   getAllPresentations,
   saveAgendaEntry,
@@ -60,7 +60,7 @@ export const useAgendaStore = defineStore('agenda', {
           ids.map(async (dayId) => {
             const [timeSlotsResponse, roomsResponse, agendaEntriesResponse] = await Promise.all([
               getAllTimeSlots({ path: { dayId } }),
-              getAllRooms1({ path: { dayId } }),
+              getAllRooms({ path: { dayId } }),
               getAgendaEntriesByDay({ path: { dayId } }),
             ])
 

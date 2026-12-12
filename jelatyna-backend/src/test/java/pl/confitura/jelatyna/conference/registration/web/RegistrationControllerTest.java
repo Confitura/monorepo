@@ -60,6 +60,13 @@ class RegistrationControllerTest extends BaseIntegrationTest {
         assertThat(byVoucher).isNotNull();
     }
 
+    @Test
+    void a_participant_shows_the_voucher_without_its_admin_fields() {
+        String participant = json(new Participant(new ParticipationData().setVoucher(validVoucher), SecurityHelper.ADMIN));
+
+        assertThat(participant).contains(validVoucher.getId()).doesNotContain("originalBuyer", "createdBy");
+    }
+
     private String voucherJson(Voucher voucher) {
         return "{\"voucher\":\"" + voucher.getId() + "\"}";
     }
