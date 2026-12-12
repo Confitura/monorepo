@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.admin;
 import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.user;
 
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,47 @@ class ParticipationControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.participant").value(false));
     }
 
+    @Test
+    void aUserTakesATicketInTheirEmailWhateverItsCaseAndSpaces() throws Exception {
+        User owner = userRepository.save(new User().setName("Owner").setEmail("Owner@Example.com"));
+        ParticipationData ticket = ticketFor(" owner@example.com ");
+
+        assign(ticket, owner, owner)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.participationData.id").value(ticket.getId()));
+    }
+
+    @Test
+    void aTicketWithoutAnEmailGoesOnlyToTheFirstUserWhoTakesIt() throws Exception {
+        User first = userRepository.save(new User().setName("First"));
+        User second = userRepository.save(new User().setName("Second"));
+        ParticipationData ticket = ticket();
+        assign(ticket, first, first).andExpect(status().isOk());
+
+        assign(ticket, second, second).andExpect(status().isForbidden());
+        assign(ticket, first, first).andExpect(status().isOk());
+    }
+
+    @Test
+    void anAdminGivesAUserATicketInAnotherEmail() throws Exception {
+        User owner = userRepository.save(new User().setName("Owner").setEmail("owner@example.com"));
+        ParticipationData ticket = ticketFor("someone@example.com");
+
+        mockMvc.perform(post("/users/" + owner.getId() + "/participationData").with(admin())
+                        .contentType(APPLICATION_JSON).content("{\"id\":\"" + ticket.getId() + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.participationData.id").value(ticket.getId()));
+    }
+
+    @Test
+    void aUserCannotTakeATicketInAnotherEmail() throws Exception {
+        User owner = userRepository.save(new User().setName("Owner").setEmail("owner@example.com"));
+
+        assign(ticketFor("someone@example.com"), owner, owner).andExpect(status().isForbidden());
+        mockMvc.perform(get("/current-user").with(user(owner)))
+                .andExpect(jsonPath("$.participant").value(false));
+    }
+
     private ResultActions assign(ParticipationData ticket, User owner, User actor) throws Exception {
         return mockMvc.perform(post("/users/" + owner.getId() + "/participationData").with(user(actor))
                 .contentType(APPLICATION_JSON).content("{\"id\":\"" + ticket.getId() + "\"}"));
@@ -65,5 +107,9 @@ class ParticipationControllerTest extends BaseIntegrationTest {
         ParticipationData ticket = participationRepository.save(new ParticipationData().setVoucher(voucherService.generateVoucher("")));
         SecurityHelper.cleanSecurity();
         return ticket;
+    }
+
+    private ParticipationData ticketFor(String email) {
+        return participationRepository.save(ticket().setEmail(email));
     }
 }

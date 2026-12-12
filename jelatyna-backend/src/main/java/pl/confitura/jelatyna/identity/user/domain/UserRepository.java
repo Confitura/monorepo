@@ -40,4 +40,6 @@ public interface UserRepository extends Repository<User, String> {
 
     User findByEmail(String email);
 
+    boolean existsByParticipationDataIdAndIdNot(String participationDataId, String id);
+
 }
