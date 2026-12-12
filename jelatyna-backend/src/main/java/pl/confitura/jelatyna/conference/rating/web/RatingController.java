@@ -22,7 +22,7 @@ import pl.confitura.jelatyna.conference.rating.domain.ViewPresentationRate;
 import pl.confitura.jelatyna.conference.rating.domain.ViewPresentationRateRepository;
 import pl.confitura.jelatyna.conference.presentation.domain.Presentation;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRepository;
-import pl.confitura.jelatyna.platform.web.RateLimiter;
+import pl.confitura.jelatyna.platform.web.ClientLimit;
 
 // The tag these endpoints had while PresentationController served them, so openapi.json stays the same.
 @Tag(name = "presentation-controller")
@@ -35,7 +35,7 @@ public class RatingController {
     private final RatingWindowService ratingWindowService;
     private final ViewPresentationRateRepository ratesRepository;
     private final RateRepository rateRepository;
-    private final RateLimiter ratingRateLimiter;
+    private final ClientLimit ratingLimit;
 
     @PostMapping("/presentations/{presentationId}/ratings")
     @Transactional
@@ -61,8 +61,8 @@ public class RatingController {
         }
         // Only a new rating counts, so a reviewer changing theirs is never refused.
         boolean newRating = rateRepository.findByReviewerTokenAndPresentationId(rate.getReviewerToken(), presentationId).isEmpty();
-        if (newRating && !ratingRateLimiter.tryAcquire(request.getRemoteAddr())) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body("Too many ratings from this address, please try again later");
+        if (newRating) {
+            ratingLimit.requirePermit(request);
         }
         Rate createdRate = ratingService.rate(presentationId, rate.toRate(rate.getReviewerToken()));
         return ResponseEntity

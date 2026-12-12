@@ -10,8 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.ResultActions;
 import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.conference.agenda.domain.Day;
@@ -20,12 +19,12 @@ import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.conference.presentation.domain.Presentation;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRepository;
 import pl.confitura.jelatyna.identity.user.web.SecurityHelper;
+import pl.confitura.jelatyna.platform.web.ClientLimit;
 
-@TestPropertySource(properties = "rating.ratings-per-client-per-hour=2")
-// Its own context; closing it after the class frees its connections on the shared container.
-@DirtiesContext
 class RatingLimitTest extends BaseIntegrationTest {
 
+    @Autowired
+    ClientLimit ratingLimit;
     @Autowired
     PresentationRepository presentationRepository;
     @Autowired
@@ -58,31 +57,33 @@ class RatingLimitTest extends BaseIntegrationTest {
         SecurityHelper.cleanSecurity();
     }
 
-    // Each test rates from its own address, so the limit used up by one doesn't refuse the next.
     @Test
-    void ratingMoreThanTheLimitFromOneAddressIsRefused() throws Exception {
-        rate("first-reviewer", "198.51.100.1").andExpect(status().isCreated());
-        rate("second-reviewer", "198.51.100.1").andExpect(status().isCreated());
-        rate("reviewer-elsewhere", "198.51.100.2").andExpect(status().isCreated());
+    void ratingFromAnAddressOverTheLimitIsRefused() throws Exception {
+        useUpTheLimitOf("198.51.100.1");
 
-        rate("third-reviewer", "198.51.100.1").andExpect(status().isTooManyRequests());
+        rate("reviewer-elsewhere", "198.51.100.2").andExpect(status().isCreated());
+        rate("next-reviewer", "198.51.100.1").andExpect(status().isTooManyRequests());
     }
 
     @Test
     void changingARatingIsNotLimited() throws Exception {
         rate("first-reviewer", "198.51.100.3").andExpect(status().isCreated());
-        rate("second-reviewer", "198.51.100.3").andExpect(status().isCreated());
+        useUpTheLimitOf("198.51.100.3");
 
         rate("first-reviewer", "198.51.100.3").andExpect(status().isCreated());
+    }
+
+    private void useUpTheLimitOf(String address) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr(address);
+        while (ratingLimit.tryAcquire(request)) {
+        }
     }
 
     private ResultActions rate(String reviewerToken, String address) throws Exception {
         return mockMvc.perform(post("/presentations/" + presentation.getId() + "/ratings")
                 .content(json(new RateRequest().setReviewerToken(reviewerToken).setValue(5)))
                 .contentType(MediaType.APPLICATION_JSON)
-                .with(request -> {
-                    request.setRemoteAddr(address);
-                    return request;
-                }));
+                .remoteAddress(address));
     }
 }
