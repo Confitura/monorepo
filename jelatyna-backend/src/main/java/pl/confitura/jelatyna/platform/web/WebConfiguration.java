@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -68,11 +67,6 @@ public class WebConfiguration implements WebMvcConfigurer {
         config.addAllowedMethod("*");
         config.addAllowedHeader("*");
         return config;
-    }
-
-    @Bean
-    WebUtils webUtils(HttpServletRequest request) {
-        return new WebUtils(request);
     }
 
     @Bean
