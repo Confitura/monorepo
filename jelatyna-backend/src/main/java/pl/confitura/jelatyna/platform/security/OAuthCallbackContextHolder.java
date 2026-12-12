@@ -7,8 +7,11 @@ import java.util.Map;
 import net.jodah.expiringmap.ExpiringMap;
 
 public class OAuthCallbackContextHolder {
+    // Far more sign-ins than ever run within 5 minutes; once full, the oldest pending one is dropped so a new one
+    // still starts.
     private Map<String, OAuth2Context> tokenToContext = ExpiringMap.builder()
             .expiration(5, MINUTES)
+            .maxSize(10_000)
             .build();
 
     public OAuth2Context getSecretFor(String token) {
