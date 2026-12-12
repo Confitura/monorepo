@@ -21,8 +21,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import pl.confitura.jelatyna.conference.voting.domain.Vote;
 import pl.confitura.jelatyna.conference.voting.domain.VoteRepository;
+import pl.confitura.jelatyna.platform.web.RateLimiter;
 import pl.confitura.jelatyna.conference.presentation.domain.*;
 import pl.confitura.jelatyna.identity.user.domain.User;
 
@@ -33,15 +35,17 @@ public class VoteController {
     private VoteRepository voteRepository;
     private LocalValidatorFactoryBean beanValidator;
     private TransactionTemplate transactionTemplate;
+    private RateLimiter ballotRateLimiter;
 
     @Autowired
     public VoteController(PresentationRepository presentationRepository, VoteRepository voteRepository,
                           LocalValidatorFactoryBean beanValidator,
-                          TransactionTemplate transactionTemplate) {
+                          TransactionTemplate transactionTemplate, RateLimiter ballotRateLimiter) {
         this.presentationRepository = presentationRepository;
         this.voteRepository = voteRepository;
         this.beanValidator = beanValidator;
         this.transactionTemplate = transactionTemplate;
+        this.ballotRateLimiter = ballotRateLimiter;
     }
 
     @InitBinder
@@ -68,6 +72,10 @@ public class VoteController {
     }
 
     private List<Vote> generateVotes(String token, String client) {
+        // Only a new ballot counts, so a voter reopening theirs is never refused.
+        if (!ballotRateLimiter.tryAcquire(client)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+        }
         List<Presentation> presentations = Lists.newArrayList(this.presentationRepository.findAllForV4p());
         Collections.shuffle(presentations);
         List<Vote> votes = IntStream.range(0, presentations.size())
