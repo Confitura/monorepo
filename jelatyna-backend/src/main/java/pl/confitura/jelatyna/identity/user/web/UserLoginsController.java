@@ -4,7 +4,9 @@ import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
+import static org.springframework.util.StringUtils.hasText;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 
@@ -31,6 +33,7 @@ import pl.confitura.jelatyna.identity.user.domain.Speakers;
 import pl.confitura.jelatyna.identity.user.domain.User;
 import pl.confitura.jelatyna.identity.user.domain.UserRepository;
 import pl.confitura.jelatyna.platform.security.JelatynaPrincipal;
+import pl.confitura.jelatyna.platform.storage.ResourceStorage;
 import pl.confitura.jelatyna.identity.user.domain.TokenService;
 
 /**
@@ -52,6 +55,7 @@ public class UserLoginsController {
     private final TokenService tokenService;
     private final AbsorbedUserTalks absorbedUserTalks;
     private final Speakers speakers;
+    private final ResourceStorage storage;
 
     @GetMapping("/users/{id}/logins")
     @PreAuthorize("@security.isOwner(#id)")
@@ -89,7 +93,7 @@ public class UserLoginsController {
     @PostMapping("/users/merge")
     @Transactional
     public ResponseEntity<String> mergeUsers(@AuthenticationPrincipal JelatynaPrincipal principal,
-                                             @RequestBody MergeUsersRequest request) {
+                                             @RequestBody MergeUsersRequest request) throws IOException {
         User absorbed = userToAbsorb(principal, request);
         User survivor = userRepository.findById(principal.getId());
         Moved moved = merge(survivor, absorbed);
@@ -111,7 +115,7 @@ public class UserLoginsController {
     @PreAuthorize("@security.isAdmin()")
     @Transactional
     public ResponseEntity<Void> adminMergeUsers(@AuthenticationPrincipal JelatynaPrincipal principal,
-                                                @PathVariable String survivorId, @PathVariable String absorbedId) {
+                                                @PathVariable String survivorId, @PathVariable String absorbedId) throws IOException {
         User survivor = survivorForAdmin(survivorId, absorbedId);
         Moved moved = merge(survivor, userToAbsorb(survivor, absorbedId));
         log.atInfo().setMessage("Merged users")
@@ -152,13 +156,14 @@ public class UserLoginsController {
     @PostMapping("/users/merge/cancel")
     @Transactional
     public ResponseEntity<Void> cancelMerge(@AuthenticationPrincipal JelatynaPrincipal principal,
-                                            @RequestBody MergeUsersRequest request) {
+                                            @RequestBody MergeUsersRequest request) throws IOException {
         User absorbed = userToAbsorb(principal, request);
         if (absorbed.hasContent() || speakers.isSpeaker(absorbed.getId())) {
             throw new ResponseStatusException(CONFLICT, "The other user has a profile or roles");
         }
         loginRepository.findByUserId(absorbed.getId()).forEach(loginRepository::delete);
         userRepository.delete(absorbed);
+        storage.delete(absorbed.getId(), "photos");
         return ResponseEntity.noContent().build();
     }
 
@@ -202,13 +207,17 @@ public class UserLoginsController {
 
     // Merge (users): the survivor absorbs the other User's profile gaps, roles, talks, ticket and Logins, and the other
     // User is deleted. Answers what moved, for the log.
-    private Moved merge(User survivor, User absorbed) {
+    private Moved merge(User survivor, User absorbed) throws IOException {
         survivor.absorb(absorbed);
         int talksMoved = absorbedUserTalks.takeTalks(survivor, absorbed);
         survivor.takeTicket(absorbed);
         List<Login> logins = loginRepository.findByUserId(absorbed.getId());
         logins.forEach(login -> login.moveTo(survivor));
         userRepository.delete(absorbed);
+        // A survivor that had no photo now shows the absorbed User's, so that one stays.
+        if (!hasText(absorbed.getPhoto()) || !absorbed.getPhoto().equals(survivor.getPhoto())) {
+            storage.delete(absorbed.getId(), "photos");
+        }
         return new Moved(logins, talksMoved);
     }
 

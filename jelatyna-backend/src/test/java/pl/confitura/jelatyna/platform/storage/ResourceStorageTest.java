@@ -52,4 +52,38 @@ class ResourceStorageTest {
         assertThatThrownBy(() -> storage().store("p1", file("evil.php"), "photos"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void aPhotoIsNeverAnSvgThoughALogoMayBe() throws IOException {
+        assertThatThrownBy(() -> storage().storePhoto("u1", file("me.svg"), "photos"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(folder.resolve("photos").resolve("u1.svg")).doesNotExist();
+
+        storage().store("p1", file("logo.svg"), "photos");
+        assertThat(folder.resolve("photos").resolve("p1.svg")).exists();
+    }
+
+    @Test
+    void aNewPhotoDeletesTheOneStoredUnderAnotherExtension() throws IOException {
+        storage().storePhoto("u1", file("me.png"), "photos");
+
+        String url = storage().storePhoto("u1", file("me.JPG"), "photos");
+
+        assertThat(url).isEqualTo("https://res.example/resources/photos/u1.jpg");
+        assertThat(folder.resolve("photos").resolve("u1.jpg")).exists();
+        assertThat(folder.resolve("photos").resolve("u1.png")).doesNotExist();
+    }
+
+    @Test
+    void deletesTheFilesStoredUnderANameWhateverTheirExtension() throws IOException {
+        storage().store("u1", file("me.png"), "photos");
+        storage().store("u1", file("me.svg"), "photos");
+        storage().store("u2", file("other.png"), "photos");
+
+        storage().delete("u1", "photos");
+
+        assertThat(folder.resolve("photos").resolve("u1.png")).doesNotExist();
+        assertThat(folder.resolve("photos").resolve("u1.svg")).doesNotExist();
+        assertThat(folder.resolve("photos").resolve("u2.png")).exists();
+    }
 }

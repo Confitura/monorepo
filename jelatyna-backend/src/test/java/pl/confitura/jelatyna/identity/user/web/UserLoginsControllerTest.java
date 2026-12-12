@@ -10,6 +10,7 @@ import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -33,6 +34,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 import io.jsonwebtoken.Jwts;
@@ -42,6 +44,7 @@ import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRequest;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.platform.security.JelatynaPrincipal;
+import pl.confitura.jelatyna.platform.storage.ResourceConfigurationProperties;
 import pl.confitura.jelatyna.identity.user.domain.Login;
 import pl.confitura.jelatyna.identity.user.domain.LoginRepository;
 import pl.confitura.jelatyna.identity.user.domain.TokenService;
@@ -80,6 +83,9 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
 
     @Autowired
     private ParticipationRepository participationRepository;
+
+    @Autowired
+    private ResourceConfigurationProperties resources;
 
     @Value("${app.jwt.secret-key}")
     private String jwtSecretKey;
@@ -240,6 +246,29 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.email").value("other@example.com"))
                 .andExpect(jsonPath("$.bio").value("Other bio"))
                 .andExpect(jsonPath("$.privacyPolicyAccepted").value(true));
+    }
+
+    @Test
+    void theAbsorbedUsersUploadedPhotoIsNoLongerServed() throws Exception {
+        User signedIn = userRepository.save(new User().setName("Signed in").setPhoto("https://example.com/own.png"));
+        User other = oauthUserService.mapToUser(gitHubUser(uniqueId()));
+        uploadPhoto(other);
+
+        merge(signedIn, tokenService.asToken(other)).andExpect(status().isOk());
+
+        photo(other).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aSurvivorWithoutAPhotoKeepsServingTheOneItTakesFromTheAbsorbedUser() throws Exception {
+        User admin = userRepository.save(new User().setName("Admin").setAdmin(true));
+        User manual = userRepository.save(new User().setName("Added by an admin"));
+        User signedIn = oauthUserService.mapToUser(gitHubUser(uniqueId()));
+        uploadPhoto(signedIn);
+
+        adminMerge(admin, manual, signedIn).andExpect(status().isNoContent());
+
+        photo(signedIn).andExpect(status().isOk());
     }
 
     @Test
@@ -592,6 +621,17 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
         assertThat(userRepository.existsById(signedIn.getId())).isTrue();
     }
 
+    @Test
+    void cancellingStopsServingThePhotoTheDeletedUserUploaded() throws Exception {
+        User signedIn = userRepository.save(new User().setName("Signed in"));
+        User brandNew = oauthUserService.mapToUser(gitHubUser(uniqueId()));
+        uploadPhoto(brandNew);
+
+        cancelMerge(signedIn, tokenService.asToken(brandNew)).andExpect(status().isNoContent());
+
+        photo(brandNew).andExpect(status().isNotFound());
+    }
+
     @ParameterizedTest
     @EnumSource
     void cancellingLeavesAUserWithContentAlone(Content content) throws Exception {
@@ -745,6 +785,17 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
                 .header(AUTHORIZATION, "Bearer " + signedInToken)
                 .contentType(APPLICATION_JSON)
                 .content(json(new UserLoginsController.MergeUsersRequest(secondToken))));
+    }
+
+    private void uploadPhoto(User owner) throws Exception {
+        mockMvc.perform(multipart("/resources/" + owner.getId())
+                        .file(new MockMultipartFile("file", "me.png", "image/png", new byte[]{1, 2, 3}))
+                        .header(AUTHORIZATION, bearer(owner)))
+                .andExpect(status().isOk());
+    }
+
+    private ResultActions photo(User owner) throws Exception {
+        return mockMvc.perform(get(resources.path() + "/photos/" + owner.getId() + ".png"));
     }
 
     private String bearer(User user) {
