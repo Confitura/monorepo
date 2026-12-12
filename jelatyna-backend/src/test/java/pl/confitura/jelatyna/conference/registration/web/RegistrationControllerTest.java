@@ -14,14 +14,12 @@ import pl.confitura.jelatyna.conference.registration.domain.VoucherService;
 import pl.confitura.jelatyna.identity.user.domain.User;
 import pl.confitura.jelatyna.identity.user.domain.UserRepository;
 
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.admin;
-import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.user;
+import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.nonAdmins;
 
 class RegistrationControllerTest extends BaseIntegrationTest {
 
@@ -162,8 +160,7 @@ class RegistrationControllerTest extends BaseIntegrationTest {
         Voucher voucher = voucherService.generateVoucher("");
         SecurityHelper.cleanSecurity();
 
-        RequestPostProcessor anonymous = request -> request;
-        for (RequestPostProcessor nonAdmin : List.of(anonymous, user("not-an-admin"))) {
+        for (RequestPostProcessor nonAdmin : nonAdmins()) {
             mockMvc.perform(
                     put("/participants/" + participationData.getId())
                             .with(nonAdmin)

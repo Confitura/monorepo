@@ -6,7 +6,10 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import pl.confitura.jelatyna.platform.security.JelatynaPrincipal;
 import pl.confitura.jelatyna.identity.user.domain.User;
 
+import java.util.List;
+
 import static java.util.Collections.emptyList;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 
 public class SecurityHelper {
@@ -37,6 +40,10 @@ public class SecurityHelper {
                 .setId(user)
                 .setName(user);
         return authentication(createToken(jelatynaPrincipal));
+    }
+
+    public static List<RequestPostProcessor> nonAdmins() {
+        return List.of(anonymous(), user("not-an-admin"));
     }
 
     public static void asAdmin() {

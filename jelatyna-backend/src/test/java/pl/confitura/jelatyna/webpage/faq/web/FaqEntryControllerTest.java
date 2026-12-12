@@ -15,14 +15,12 @@ import pl.confitura.jelatyna.webpage.faq.domain.FaqEntry;
 import pl.confitura.jelatyna.webpage.faq.domain.FaqEntryRepository;
 import pl.confitura.jelatyna.webpage.page.web.PageController;
 
-import java.util.List;
-
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.user;
+import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.nonAdmins;
 
 class FaqEntryControllerTest extends BaseIntegrationTest {
 
@@ -211,9 +209,8 @@ class FaqEntryControllerTest extends BaseIntegrationTest {
     @Test
     void refusesEntryWritesAndReorderToNonAdmins() throws Exception {
         SecurityHelper.cleanSecurity();
-        RequestPostProcessor anonymous = request -> request;
         String body = "{\"question\":\"Changed\"}";
-        for (RequestPostProcessor nonAdmin : List.of(anonymous, user("not-an-admin"))) {
+        for (RequestPostProcessor nonAdmin : nonAdmins()) {
             mockMvc.perform(post("/faq-entries").with(nonAdmin).contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isForbidden());
             // an unknown id: the admin check comes before the lookup
