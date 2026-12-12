@@ -110,9 +110,8 @@ public class EditionController {
     }
 
     /**
-     * Replaces the name, conference dates, C4P and vote-for-papers periods, so a null C4P date closes the C4P and
-     * a null vote-for-papers date leaves voting open on that side. The year can't change,
-     * and neither does whether the Edition is current.
+     * Replaces the name, dates and both windows. The year can't change, and neither does whether the Edition
+     * is current.
      */
     @PutMapping("/{id}")
     public ResponseEntity<EditionDto> updateEdition(@PathVariable String id, @RequestBody EditionRequest request) {
