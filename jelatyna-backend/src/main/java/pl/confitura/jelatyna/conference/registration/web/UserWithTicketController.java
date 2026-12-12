@@ -37,6 +37,9 @@ public class UserWithTicketController {
     @PreAuthorize("@security.isOwner(#user.id)")
     // Documented as the API's User, which shows the ticket: the entity alone would replace that schema.
     public ResponseEntity<?> save(@RequestBody @Schema(implementation = UserWithTicket.class) User user) {
+        if (!user.hasValidWebsite()) {
+            return ResponseEntity.badRequest().build();
+        }
         User current = updateUser(user);
         setDefaultPhotoFor(current);
         setIdIfManuallyCreated(current);

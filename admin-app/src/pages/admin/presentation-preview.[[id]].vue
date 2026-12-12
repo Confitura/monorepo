@@ -13,6 +13,9 @@ const actionLoading = ref(false)
 const presentation = ref<FullPresentation | null>(null)
 const cospeakers = ref<User[]>([])
 
+// The website field holds text from the speaker's profile; only an http(s) address becomes a link.
+const isHttpUrl = (url?: string) => /^https?:\/\//i.test(url ?? '')
+
 async function loadData() {
   try {
     // There is no get-by-id in PresentationControllerApi, fetch all and find one
@@ -169,7 +172,7 @@ onMounted(() => {
                           <div>
                             <div class="text-subtitle-1">{{ sp.name }}</div>
                             <div v-if="sp.www || sp.twitter || sp.github" class="text-caption">
-                              <a v-if="sp.www" :href="sp.www" target="_blank">Website</a>
+                              <a v-if="isHttpUrl(sp.www)" :href="sp.www" target="_blank" rel="noopener noreferrer">Website</a>
                               <span v-if="sp.twitter"> • @{{ sp.twitter }}</span>
                               <span v-if="sp.github"> • {{ sp.github }}</span>
                             </div>

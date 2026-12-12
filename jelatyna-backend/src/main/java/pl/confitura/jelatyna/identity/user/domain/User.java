@@ -78,6 +78,11 @@ public class User extends AuditedEntity {
         return Boolean.TRUE.equals(privacyPolicyAccepted) || isAdmin || isVolunteer || isParticipant();
     }
 
+    // The website is an http(s) address, or a bare host (no scheme) as typed after the profile form's https:// prefix.
+    public boolean hasValidWebsite() {
+        return www == null || !www.contains(":") || www.matches("(?i)https?://.*");
+    }
+
     // Merge (users): keeps this User's own profile values and takes the absorbed User's only where these are empty;
     // roles and privacy consent combine. The caller moves the Logins, the talks (AbsorbedUserTalks) and the ticket (takeTicket).
     public void absorb(User absorbed) {

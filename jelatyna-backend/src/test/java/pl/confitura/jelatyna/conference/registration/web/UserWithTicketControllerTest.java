@@ -64,8 +64,24 @@ class UserWithTicketControllerTest extends BaseIntegrationTest {
         saveProfile(owner, other).andExpect(status().isForbidden());
     }
 
+    @Test
+    void aProfileWebsiteIsAnHttpAddressOrABareHost() throws Exception {
+        User owner = userRepository.save(new User().setName("Owner"));
+
+        saveWebsite(owner, "https://owner.example.com").andExpect(status().isOk());
+        saveWebsite(owner, "owner.example.com").andExpect(status().isOk());
+        saveWebsite(owner, "ftp://owner.example.com").andExpect(status().isBadRequest());
+        mockMvc.perform(get("/users/" + owner.getId()).with(user(owner)))
+                .andExpect(jsonPath("$.www").value("owner.example.com"));
+    }
+
     private ResultActions saveProfile(User owner, User actor) throws Exception {
         return mockMvc.perform(post("/users").with(user(actor)).contentType(APPLICATION_JSON)
                 .content("{\"id\":\"" + owner.getId() + "\",\"name\":\"Renamed\",\"email\":\"owner@example.com\"}"));
+    }
+
+    private ResultActions saveWebsite(User owner, String www) throws Exception {
+        return mockMvc.perform(post("/users").with(user(owner)).contentType(APPLICATION_JSON)
+                .content("{\"id\":\"" + owner.getId() + "\",\"name\":\"Owner\",\"email\":\"owner@example.com\",\"www\":\"" + www + "\"}"));
     }
 }
