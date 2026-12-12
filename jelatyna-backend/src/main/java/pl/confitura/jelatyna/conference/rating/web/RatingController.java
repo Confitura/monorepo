@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import pl.confitura.jelatyna.conference.rating.domain.Rate;
-import pl.confitura.jelatyna.conference.rating.domain.RateRepository;
 import pl.confitura.jelatyna.conference.rating.domain.RatingService;
 import pl.confitura.jelatyna.conference.rating.domain.RatingWindowService;
 import pl.confitura.jelatyna.conference.rating.domain.ViewPresentationRate;
@@ -34,7 +33,6 @@ public class RatingController {
     private final RatingService ratingService;
     private final RatingWindowService ratingWindowService;
     private final ViewPresentationRateRepository ratesRepository;
-    private final RateRepository rateRepository;
     private final ClientLimit ratingLimit;
 
     @PostMapping("/presentations/{presentationId}/ratings")
@@ -60,8 +58,7 @@ public class RatingController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Rating is disabled for this presentation");
         }
         // Only a new rating counts, so a reviewer changing theirs is never refused.
-        boolean newRating = rateRepository.findByReviewerTokenAndPresentationId(rate.getReviewerToken(), presentationId).isEmpty();
-        if (newRating) {
+        if (ratingService.isNew(rate.getReviewerToken(), presentationId)) {
             ratingLimit.requirePermit(request);
         }
         Rate createdRate = ratingService.rate(presentationId, rate.toRate(rate.getReviewerToken()));
