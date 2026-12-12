@@ -38,7 +38,7 @@ public class Edition {
     private Instant c4pStart;
     private Instant c4pEnd;
 
-    // The vote-for-papers window; an unset start or end leaves that side open, so with neither set voting never closes.
+    // The vote-for-papers period; unset means closed.
     private Instant v4pStart;
     private Instant v4pEnd;
 
@@ -51,6 +51,6 @@ public class Edition {
 
     public boolean isV4pOpen() {
         Instant now = Instant.now();
-        return (v4pStart == null || now.isAfter(v4pStart)) && (v4pEnd == null || now.isBefore(v4pEnd));
+        return v4pStart != null && v4pEnd != null && now.isAfter(v4pStart) && now.isBefore(v4pEnd);
     }
 }

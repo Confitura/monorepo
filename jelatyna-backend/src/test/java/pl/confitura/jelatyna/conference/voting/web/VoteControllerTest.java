@@ -144,20 +144,29 @@ public class VoteControllerTest extends BaseIntegrationTest {
         saveVote(vote).andExpect(status().isForbidden());
     }
 
-    // The Current Edition from the migration has no vote-for-papers window, so the tests above vote at any time.
+    // The fake-db seeder opens the Current Edition's vote-for-papers window, so the tests above vote inside it.
+    @Test
+    void votingWithoutAVoteForPapersWindowIsRefused() throws Exception {
+        Vote vote = unratedVote(talk(editionRepository.findCurrent()));
+        voteForPapersWindow(null, null);
+
+        mockMvc.perform(post("/votes/start/voter-without-window")).andExpect(status().isForbidden());
+        saveVote(vote).andExpect(status().isForbidden());
+    }
+
     @Test
     void startingABallotBeforeOrAfterTheVoteForPapersWindowIsRefused() throws Exception {
-        voteForPapersWindow(Instant.now().plus(1, HOURS), null);
+        voteForPapersWindow(Instant.now().plus(1, HOURS), Instant.now().plus(2, HOURS));
         mockMvc.perform(post("/votes/start/early-voter")).andExpect(status().isForbidden());
 
-        voteForPapersWindow(null, Instant.now().minus(1, HOURS));
+        voteForPapersWindow(Instant.now().minus(2, HOURS), Instant.now().minus(1, HOURS));
         mockMvc.perform(post("/votes/start/late-voter")).andExpect(status().isForbidden());
     }
 
     @Test
     void savingAVoteAfterTheVoteForPapersWindowIsRefused() throws Exception {
         Vote vote = unratedVote(talk(editionRepository.findCurrent()));
-        voteForPapersWindow(null, Instant.now().minus(1, HOURS));
+        voteForPapersWindow(Instant.now().minus(2, HOURS), Instant.now().minus(1, HOURS));
 
         saveVote(vote).andExpect(status().isForbidden());
     }
