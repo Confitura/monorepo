@@ -138,6 +138,20 @@ describe('a request the backend refuses', () => {
     expect(notifications()).toEqual(['error: Failed to save user'])
   })
 
+  it('tells the user why the backend refused their profile', async () => {
+    backendAnswers({
+      'GET /users/u1': { status: 200, data: { id: 'u1', name: 'Jane', email: 'jane@example.com', privacyPolicyAccepted: true } },
+      'GET /users/u1/logins': { status: 200, data: [] },
+      'POST /users': { status: 400, data: 'The website must be an http(s) address' },
+    })
+    await mountPage(ProfileFormPage, '/profile-form')
+
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(notifications()).toEqual(['error: The website must be an http(s) address'])
+  })
+
   it('still goes back to the profile when cancelling an added Login fails', async () => {
     const state = startSignInAttempt('add-login')
     backendAnswers({

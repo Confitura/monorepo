@@ -1,11 +1,14 @@
 package pl.confitura.jelatyna.conference.registration.domain;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface ParticipationRepository extends Repository<ParticipationData, String> {
     ParticipationData save(ParticipationData participationData);
@@ -29,6 +32,13 @@ public interface ParticipationRepository extends Repository<ParticipationData, S
 
     @Query("SELECT count(p.id) FROM ParticipationData p WHERE p.arrivalDate IS NOT NULL")
     Long countArrived();
+
+    // One conditional statement, so a ticket scanned twice at the same moment is checked in once.
+    @Modifying(clearAutomatically = true)
+    @Transactional
+    @Query("UPDATE ParticipationData p SET p.arrivalDate = :arrivalDate, p.registeredBy = :registeredBy"
+            + " WHERE p.id = :id AND p.arrivalDate IS NULL")
+    int markArrived(String id, LocalDateTime arrivalDate, String registeredBy);
 
     ParticipationData findByVoucher(Voucher voucher);
 
