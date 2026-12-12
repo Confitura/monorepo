@@ -176,6 +176,26 @@ class CurrentEditionAgendaTest extends BaseIntegrationTest {
                 .containsExactly(tuple("past-day-room", "Main Hall"));
     }
 
+    @Test
+    void theRoomsEndpointsShowOnlyARoomsOwnFields() throws Exception {
+        mockMvc.perform(get("/rooms"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id", hasItem("current-day-room")))
+                .andExpect(jsonPath("$[*].day").doesNotExist())
+                .andExpect(jsonPath("$[*].createdDate").doesNotExist());
+        mockMvc.perform(get("/rooms/current-day-room"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.label").value("Main Hall"))
+                .andExpect(jsonPath("$.day").doesNotExist())
+                .andExpect(jsonPath("$.createdDate").doesNotExist());
+        mockMvc.perform(post("/rooms").with(admin()).contentType(APPLICATION_JSON)
+                        .content("""
+                                {"id":"new-room","label":"Side Room","displayOrder":2,"day":{"id":"current-day"}}"""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.label").value("Side Room"))
+                .andExpect(jsonPath("$.day").doesNotExist());
+    }
+
     // A Day with one room and one time slot, and an entry scheduled in them.
     private AgendaEntry scheduledDay(String dayId, Edition edition) {
         Day day = dayRepository.save(new Day().setId(dayId).setLabel(dayId)

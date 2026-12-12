@@ -875,7 +875,7 @@
             "type" : "string"
           },
           "voucher" : {
-            "$ref" : "#/components/schemas/Voucher"
+            "$ref" : "#/components/schemas/PublicVoucher"
           }
         },
         "type" : "object"
@@ -1017,6 +1017,25 @@
             "type" : "string"
           },
           "www" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicVoucher" : {
+        "properties" : {
+          "emailSent" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "ticketSendDate" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "PARTICIPANT", "SPEAKER", "SPONSOR" ],
             "type" : "string"
           }
         },
@@ -4089,7 +4108,10 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "object"
+                  "items" : {
+                    "$ref" : "#/components/schemas/InlineRoom"
+                  },
+                  "type" : "array"
                 }
               }
             },
@@ -4115,7 +4137,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Room"
+                  "$ref" : "#/components/schemas/InlineRoom"
                 }
               }
             },
@@ -4158,7 +4180,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/Room"
+                  "$ref" : "#/components/schemas/InlineRoom"
                 }
               }
             },

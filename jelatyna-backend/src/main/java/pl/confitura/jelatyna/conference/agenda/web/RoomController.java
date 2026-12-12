@@ -4,6 +4,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import pl.confitura.jelatyna.conference.agenda.domain.*;
 
+import java.util.List;
+
 import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.CREATED;
 
@@ -20,21 +22,21 @@ public class RoomController {
     }
 
     @GetMapping
-    public Iterable<Room> getAllRooms() {
-        return roomRepository.findAllInCurrentEdition();
+    public List<InlineRoom> getAllRooms() {
+        return roomRepository.findAllInCurrentEdition().stream().map(InlineRoom::from).toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Room> getRoomById(@PathVariable String id) {
+    public ResponseEntity<InlineRoom> getRoomById(@PathVariable String id) {
         Room room = roomRepository.findInCurrentEditionById(id);
         if (room == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(room);
+        return ResponseEntity.ok(InlineRoom.from(room));
     }
 
     @PostMapping
-    public ResponseEntity<Room> saveRoom(@RequestBody Room room) {
+    public ResponseEntity<InlineRoom> saveRoom(@RequestBody Room room) {
         Day day = dayRepository.findInCurrentEditionById(room.getDay().getId());
         if (day == null) {
             return ResponseEntity.notFound().build();
@@ -45,7 +47,7 @@ public class RoomController {
             return ResponseEntity.status(CONFLICT).build();
         }
         Room savedRoom = roomRepository.save(room.setDay(day));
-        return ResponseEntity.status(CREATED).body(savedRoom);
+        return ResponseEntity.status(CREATED).body(InlineRoom.from(savedRoom));
     }
 
     @DeleteMapping("/{id}")

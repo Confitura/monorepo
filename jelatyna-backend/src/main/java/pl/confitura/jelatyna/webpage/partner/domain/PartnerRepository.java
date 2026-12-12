@@ -13,6 +13,8 @@ public interface PartnerRepository extends Repository<Partner, String> {
 
     Partner findById(String id);
 
+    Partner findByIdAndPublishedTrue(String id);
+
     @PreAuthorize("@security.isAdmin()")
     List<Partner> findAll();
 

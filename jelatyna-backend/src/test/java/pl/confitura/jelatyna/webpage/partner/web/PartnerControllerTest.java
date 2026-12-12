@@ -92,6 +92,16 @@ class PartnerControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    void anUnpublishedPartnerIsNotFoundExceptForAdmins() throws Exception {
+        SecurityHelper.cleanSecurity();
+        mockMvc.perform(get("/partners/" + hidden.getId()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/partners/" + hidden.getId()).with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name", is("Draft Co")));
+    }
+
+    @Test
     void returns404WhenPartnerNotFound() throws Exception {
         mockMvc.perform(get("/partners/nope"))
                 .andExpect(status().isNotFound());

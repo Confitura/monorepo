@@ -325,7 +325,7 @@ export type ParticipationData = {
     size?: string;
     surveySendDate?: string;
     ticketSendDate?: string;
-    voucher?: Voucher;
+    voucher?: PublicVoucher;
 };
 
 export type PartnerDto = {
@@ -379,6 +379,13 @@ export type PublicSpeaker = {
     presentations?: Array<Presentation>;
     twitter?: string;
     www?: string;
+};
+
+export type PublicVoucher = {
+    emailSent?: boolean;
+    id?: string;
+    ticketSendDate?: string;
+    type?: 'PARTICIPANT' | 'SPEAKER' | 'SPONSOR';
 };
 
 export type Rate = {
@@ -2279,9 +2286,7 @@ export type GetAllRoomsResponses = {
     /**
      * OK
      */
-    200: {
-        [key: string]: unknown;
-    };
+    200: Array<InlineRoom>;
 };
 
 export type GetAllRoomsResponse = GetAllRoomsResponses[keyof GetAllRoomsResponses];
@@ -2297,7 +2302,7 @@ export type SaveRoomResponses = {
     /**
      * OK
      */
-    200: Room;
+    200: InlineRoom;
 };
 
 export type SaveRoomResponse = SaveRoomResponses[keyof SaveRoomResponses];
@@ -2331,7 +2336,7 @@ export type GetRoomByIdResponses = {
     /**
      * OK
      */
-    200: Room;
+    200: InlineRoom;
 };
 
 export type GetRoomByIdResponse = GetRoomByIdResponses[keyof GetRoomByIdResponses];

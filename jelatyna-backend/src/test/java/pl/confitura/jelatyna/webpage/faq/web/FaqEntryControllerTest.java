@@ -19,6 +19,7 @@ import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.admin;
 
 class FaqEntryControllerTest extends BaseIntegrationTest {
 
@@ -85,6 +86,27 @@ class FaqEntryControllerTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.question", is("First")))
                 .andExpect(jsonPath("$.category", is("General")));
+    }
+
+    @Test
+    void anUnpublishedEntryIsNotFoundExceptForAdmins() throws Exception {
+        SecurityHelper.cleanSecurity();
+        mockMvc.perform(get("/faq-entries/" + hidden.getId()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/faq-entries/" + hidden.getId()).with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.question", is("Hidden")));
+    }
+
+    @Test
+    void anEntryInAnUnpublishedCategoryIsNotFoundExceptForAdmins() throws Exception {
+        categoryRepository.save(first.getCategory().setPublished(false));
+        SecurityHelper.cleanSecurity();
+
+        mockMvc.perform(get("/faq-entries/" + first.getId()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/faq-entries/" + first.getId()).with(admin()))
+                .andExpect(status().isOk());
     }
 
     @Test
