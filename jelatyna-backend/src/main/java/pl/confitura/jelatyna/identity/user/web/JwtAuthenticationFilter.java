@@ -43,10 +43,11 @@ class JwtAuthenticationFilter extends AuthenticationFilter {
             throws IOException, ServletException {
         HttpServletRequest request = (HttpServletRequest) servletRequest;
         try {
-            if (doAuthorize(request)) {
+            String refusal = doAuthorize(request);
+            if (refusal == null) {
                 filterChain.doFilter(servletRequest, servletResponse);
             } else {
-                unauthorized((HttpServletResponse) servletResponse, "User no longer exists!");
+                unauthorized((HttpServletResponse) servletResponse, refusal);
             }
         } catch (ExpiredJwtException ex) {
             log.error("Error on parsing token", ex);
@@ -59,22 +60,27 @@ class JwtAuthenticationFilter extends AuthenticationFilter {
     }
 
     // Tokens live for months, so the User they name may have been deleted (or merged into
-    // another) since, and its roles changed; loading it by primary key is the one lookup per
-    // request, and its roles replace those the token carries.
-    private boolean doAuthorize(HttpServletRequest request) {
+    // another) since, its roles changed and its sessions ended; loading it by primary key is the
+    // one lookup per request, and its roles replace those the token carries. Answers why the
+    // token is refused, or null.
+    private String doAuthorize(HttpServletRequest request) {
         String authorization = request.getHeader("Authorization");
         if (authorization != null) {
             var principal = tokenService.toUser(authorization.replaceFirst("Bearer ", ""));
             User user = userRepository.findById(principal.getId());
             if (user == null) {
                 log.info("Rejected token of user {} that no longer exists", principal.getId());
-                return false;
+                return "User no longer exists!";
+            }
+            if (user.refusesTokenIssuedAt(principal.getIssuedAt())) {
+                log.info("Rejected token of user {} issued before its session cutoff", principal.getId());
+                return "Session ended!";
             }
             principal.setAdmin(user.isAdmin()).setVolunteer(user.isVolunteer());
             var authenticationToken = new PreAuthenticatedAuthenticationToken(principal, "", getAuthorities(principal));
             SecurityContextHolder.getContext().setAuthentication(authenticationToken);
         }
-        return true;
+        return null;
     }
 
     private void unauthorized(HttpServletResponse response, String message) throws IOException {

@@ -6,6 +6,7 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -59,7 +60,10 @@ public class UserLoginsController {
         return loginRepository.findByUserId(id).stream().map(LoginDto::from).toList();
     }
 
-    /** Unlinks a Login: deletes it, so signing in with it again acts like a never-seen Login. */
+    /**
+     * Unlinks a Login: deletes it, so signing in with it again acts like a never-seen Login, and ends the User's
+     * sessions started before, whichever Login they came from.
+     */
     @DeleteMapping("/users/{id}/logins/{loginId}")
     @PreAuthorize("@security.isOwner(#id)")
     @Transactional
@@ -76,6 +80,7 @@ public class UserLoginsController {
             throw new ResponseStatusException(CONFLICT, "The last login cannot be removed: the user could not sign in again");
         }
         loginRepository.delete(login);
+        login.getUser().setSessionCutoff(Instant.now());
         log.atInfo().setMessage("Unlinked login")
                 .addKeyValue("actorUserId", principal.getId())
                 .addKeyValue("userId", id)

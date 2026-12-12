@@ -633,9 +633,31 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
 
         unlink(user, user, github).andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/users/" + user.getId() + "/logins").header(AUTHORIZATION, bearer(user)))
+        // Unlinking signed them out, so they look after signing in again.
+        mockMvc.perform(get("/users/" + user.getId() + "/logins")
+                        .header(AUTHORIZATION, "Bearer " + tokenSignedInAt(user, Instant.now().plusSeconds(1))))
                 .andExpect(jsonPath("$[*].provider").value(containsInAnyOrder("google")));
         assertThat(oauthUserService.mapToUser(gitHubUser(githubId)).getId()).isNotEqualTo(user.getId());
+    }
+
+    @Test
+    void unlinkingALoginSignsOutTheSessionsStartedBeforeIt() throws Exception {
+        User admin = userRepository.save(new User().setName("Admin").setAdmin(true));
+        User user = userRepository.save(new User().setName("Signed in twice"));
+        Login github = loginRepository.save(new Login(user, "github", uniqueId()));
+        loginRepository.save(new Login(user, "google", uniqueId()));
+        String earlier = bearer(user);
+
+        unlink(admin, user, github).andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/users/" + user.getId() + "/logins").header(AUTHORIZATION, earlier))
+                .andExpect(status().isUnauthorized());
+        // A token's issue time holds whole seconds, so the next sign-in counts from the next one.
+        mockMvc.perform(get("/users/" + user.getId() + "/logins")
+                        .header(AUTHORIZATION, "Bearer " + tokenSignedInAt(user, Instant.now().plusSeconds(1))))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/users/" + user.getId() + "/logins").header(AUTHORIZATION, bearer(admin)))
+                .andExpect(status().isOk());
     }
 
     @Test
