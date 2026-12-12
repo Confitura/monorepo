@@ -5,6 +5,7 @@ import static org.springframework.http.HttpStatus.PERMANENT_REDIRECT;
 import static org.springframework.http.HttpStatus.TOO_MANY_REQUESTS;
 import static pl.confitura.jelatyna.platform.Profiles.FAKE_SECURITY;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +19,6 @@ import com.github.scribejava.core.model.OAuth1AccessToken;
 import com.github.scribejava.core.model.OAuth1RequestToken;
 import pl.confitura.jelatyna.platform.security.OAuthCallbackContextHolder;
 import pl.confitura.jelatyna.platform.web.RateLimiter;
-import pl.confitura.jelatyna.platform.web.WebUtils;
 import pl.confitura.jelatyna.identity.login.providers.twitter.TwitterService;
 import pl.confitura.jelatyna.identity.user.domain.TokenService;
 
@@ -37,7 +37,6 @@ public class TwitterLoginController {
     private final OAuthCallbackContextHolder holder;
     private final TwitterService twitter;
     private final TokenService tokenService;
-    private final WebUtils webUtils;
     private final RateLimiter twitterSignInRateLimiter;
 
     // redirect_uri is still accepted so existing sign-in links work, but ignored: like the other
@@ -45,13 +44,14 @@ public class TwitterLoginController {
     @GetMapping
     public ResponseEntity<Object> redirectToTwitterLogin(
             @RequestParam("redirect_uri") String redirectUri,
-            @RequestParam("state") String state
+            @RequestParam("state") String state,
+            HttpServletRequest request
     ) {
         // The browser opens this URL itself, so a refusal's body is the page the person sees.
         if (state.length() > MAX_STATE_LENGTH) {
             return ResponseEntity.badRequest().body("The sign-in state is too long");
         }
-        if (!twitterSignInRateLimiter.tryAcquire(webUtils.getClientIp())) {
+        if (!twitterSignInRateLimiter.tryAcquire(request.getRemoteAddr())) {
             return ResponseEntity.status(TOO_MANY_REQUESTS).body("Too many sign-ins from this address, please try again later");
         }
         OAuth1RequestToken token = twitter.getRequestToken();

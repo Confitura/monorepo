@@ -14,7 +14,6 @@ import java.time.Clock;
 import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -23,7 +22,6 @@ import com.github.scribejava.core.model.OAuth1AccessToken;
 import com.github.scribejava.core.model.OAuth1RequestToken;
 import pl.confitura.jelatyna.platform.security.OAuthCallbackContextHolder;
 import pl.confitura.jelatyna.platform.web.RateLimiter;
-import pl.confitura.jelatyna.platform.web.WebUtils;
 import pl.confitura.jelatyna.identity.login.providers.twitter.TwitterService;
 import pl.confitura.jelatyna.identity.user.domain.TokenService;
 import pl.confitura.jelatyna.identity.user.domain.User;
@@ -32,11 +30,9 @@ class TwitterLoginControllerTest {
 
     private final TwitterService twitter = mock(TwitterService.class);
     private final TokenService tokenService = mock(TokenService.class);
-    // The request the controller reads the client address from; in the app it is the current one.
-    private final MockHttpServletRequest client = new MockHttpServletRequest();
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new TwitterLoginController(new OAuthCallbackContextHolder(), twitter, tokenService,
-                    new WebUtils(client), new RateLimiter(2, Duration.ofHours(1), Clock.systemUTC())))
+                    new RateLimiter(2, Duration.ofHours(1), Clock.systemUTC())))
             .build();
 
     @Test
@@ -76,14 +72,11 @@ class TwitterLoginControllerTest {
     @Test
     void refusesMoreSignInsFromOneAddressThanTheLimit() throws Exception {
         when(twitter.getRequestToken()).thenReturn(new OAuth1RequestToken("request-token", "request-secret"));
-        client.setRemoteAddr("198.51.100.1");
-        startSignIn().andExpect(status().isPermanentRedirect());
-        startSignIn().andExpect(status().isPermanentRedirect());
-        client.setRemoteAddr("198.51.100.2");
-        startSignIn().andExpect(status().isPermanentRedirect());
+        startSignIn("198.51.100.1").andExpect(status().isPermanentRedirect());
+        startSignIn("198.51.100.1").andExpect(status().isPermanentRedirect());
+        startSignIn("198.51.100.2").andExpect(status().isPermanentRedirect());
 
-        client.setRemoteAddr("198.51.100.1");
-        startSignIn().andExpect(status().isTooManyRequests());
+        startSignIn("198.51.100.1").andExpect(status().isTooManyRequests());
         verify(twitter, times(3)).getRequestToken();
     }
 
@@ -96,9 +89,13 @@ class TwitterLoginControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    private ResultActions startSignIn() throws Exception {
+    private ResultActions startSignIn(String address) throws Exception {
         return mockMvc.perform(get("/login/twitter")
                 .param("redirect_uri", "https://app.confitura.pl/login/twitter")
-                .param("state", "the state"));
+                .param("state", "the state")
+                .with(request -> {
+                    request.setRemoteAddr(address);
+                    return request;
+                }));
     }
 }
