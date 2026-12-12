@@ -1,5 +1,6 @@
 package pl.confitura.jelatyna.conference.registration.web;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -85,6 +86,29 @@ class ParticipationControllerTest extends BaseIntegrationTest {
                         .contentType(APPLICATION_JSON).content("{\"id\":\"" + ticket.getId() + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.participationData.id").value(ticket.getId()));
+    }
+
+    @Test
+    void aTicketInTheirEmailIsRefusedWhileAnotherUserHoldsIt() throws Exception {
+        User first = userRepository.save(new User().setName("First").setEmail("owner@example.com"));
+        User second = userRepository.save(new User().setName("Second").setEmail("owner@example.com"));
+        ParticipationData ticket = ticketFor("owner@example.com");
+        assign(ticket, first, first).andExpect(status().isOk());
+
+        assign(ticket, second, second).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theProfileShowsOnlyTheTicketsIdNamesAndEmail() throws Exception {
+        User owner = userRepository.save(new User().setName("Owner").setEmail("owner@example.com"));
+        ParticipationData ticket = participationRepository.save(ticketFor("owner@example.com")
+                .setFirstName("Ada").setLastName("Lovelace").setSize("M").setGender("F").setInfo("vegan"));
+
+        assign(ticket, owner, owner)
+                .andExpect(jsonPath("$.participationData.keys()", containsInAnyOrder("id", "firstName", "lastName", "email")));
+        mockMvc.perform(get("/current-user").with(user(owner)))
+                .andExpect(jsonPath("$.participationData.keys()", containsInAnyOrder("id", "firstName", "lastName", "email")))
+                .andExpect(jsonPath("$.participationData.firstName").value("Ada"));
     }
 
     @Test

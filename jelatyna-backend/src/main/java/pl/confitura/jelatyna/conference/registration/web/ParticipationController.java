@@ -44,12 +44,13 @@ public class ParticipationController {
         return ResponseEntity.ok(new UserWithTicket(userRepository.save(current), ticket, speakers.isSpeaker(userId)));
     }
 
-    // A ticket goes to the User with its email, ignoring case and surrounding spaces; one without an email, to the
-    // first User who takes it.
+    // A ticket goes to one User only: the one with its email (ignoring case and surrounding spaces), or for a ticket
+    // without an email, the first who takes it.
     private boolean mayHold(User user, ParticipationData ticket) {
-        if (!hasText(ticket.getEmail())) {
-            return !userRepository.existsByParticipationDataIdAndIdNot(ticket.getId(), user.getId());
+        if (userRepository.existsByParticipationDataIdAndIdNot(ticket.getId(), user.getId())) {
+            return false;
         }
-        return user.getEmail() != null && ticket.getEmail().trim().equalsIgnoreCase(user.getEmail().trim());
+        return !hasText(ticket.getEmail())
+                || user.getEmail() != null && ticket.getEmail().trim().equalsIgnoreCase(user.getEmail().trim());
     }
 }
