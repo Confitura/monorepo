@@ -4,8 +4,10 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 import lombok.Data;
+import tools.jackson.databind.annotation.JsonSerialize;
 import pl.confitura.jelatyna.platform.security.JelatynaPrincipal;
 import pl.confitura.jelatyna.conference.registration.domain.ParticipationData;
+import pl.confitura.jelatyna.conference.registration.domain.PublicVoucher;
 import pl.confitura.jelatyna.conference.registration.domain.Voucher;
 import pl.confitura.jelatyna.identity.user.domain.User;
 
@@ -23,6 +25,7 @@ class Participant implements Serializable {
     private String registeredBy;
     private LocalDateTime ticketSendDate;
     private LocalDateTime surveySendDate;
+    @JsonSerialize(as = PublicVoucher.class)
     private Voucher voucher;
 
     private boolean isSpeaker;

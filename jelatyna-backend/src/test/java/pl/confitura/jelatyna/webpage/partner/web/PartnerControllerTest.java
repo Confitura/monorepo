@@ -16,6 +16,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -89,6 +90,15 @@ class PartnerControllerTest extends BaseIntegrationTest {
         mockMvc.perform(get("/partners/" + gold.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name", is("XTB")));
+    }
+
+    @Test
+    void anUnpublishedPartnerIsNotFoundButStaysInTheAdminsList() throws Exception {
+        SecurityHelper.cleanSecurity();
+        mockMvc.perform(get("/partners/" + hidden.getId()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/partners/all").with(admin()))
+                .andExpect(jsonPath("$[*].name", hasItem("Draft Co")));
     }
 
     @Test
