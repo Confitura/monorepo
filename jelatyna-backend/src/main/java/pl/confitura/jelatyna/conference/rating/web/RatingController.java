@@ -2,6 +2,7 @@ package pl.confitura.jelatyna.conference.rating.web;
 
 import java.time.LocalDate;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
@@ -22,7 +23,6 @@ import pl.confitura.jelatyna.conference.rating.domain.ViewPresentationRateReposi
 import pl.confitura.jelatyna.conference.presentation.domain.Presentation;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRepository;
 import pl.confitura.jelatyna.platform.web.RateLimiter;
-import pl.confitura.jelatyna.platform.web.WebUtils;
 
 // The tag these endpoints had while PresentationController served them, so openapi.json stays the same.
 @Tag(name = "presentation-controller")
@@ -35,14 +35,14 @@ public class RatingController {
     private final RatingWindowService ratingWindowService;
     private final ViewPresentationRateRepository ratesRepository;
     private final RateRepository rateRepository;
-    private final WebUtils webUtils;
     private final RateLimiter ratingRateLimiter;
 
     @PostMapping("/presentations/{presentationId}/ratings")
     @Transactional
     public ResponseEntity<?> addRating(
             @PathVariable String presentationId,
-            @RequestBody @Valid @NotNull RateRequest rate) {
+            @RequestBody @Valid @NotNull RateRequest rate,
+            HttpServletRequest request) {
         if (rate.getReviewerToken() == null) {
             return ResponseEntity.badRequest().body("Reviewer token is required");
         }
@@ -61,7 +61,7 @@ public class RatingController {
         }
         // Only a new rating counts, so a reviewer changing theirs is never refused.
         boolean newRating = rateRepository.findByReviewerTokenAndPresentationId(rate.getReviewerToken(), presentationId).isEmpty();
-        if (newRating && !ratingRateLimiter.tryAcquire(webUtils.getClientIp())) {
+        if (newRating && !ratingRateLimiter.tryAcquire(request.getRemoteAddr())) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body("Too many ratings from this address, please try again later");
         }
         Rate createdRate = ratingService.rate(presentationId, rate.toRate(rate.getReviewerToken()));

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 import pl.confitura.jelatyna.BaseIntegrationTest;
@@ -21,6 +22,8 @@ import pl.confitura.jelatyna.conference.presentation.domain.PresentationReposito
 import pl.confitura.jelatyna.identity.user.web.SecurityHelper;
 
 @TestPropertySource(properties = "rating.ratings-per-client-per-hour=2")
+// Its own context; closing it after the class frees its connections on the shared container.
+@DirtiesContext
 class RatingLimitTest extends BaseIntegrationTest {
 
     @Autowired
