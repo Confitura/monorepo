@@ -26,7 +26,7 @@ import java.util.Map;
 
 /**
  * Manages FAQ questions individually. Public reads expose only published entries;
- * writes are admin-only (guarded on the repository's save/deleteById).
+ * writes are admin-only (guarded on the handlers and on the repository's save/deleteById).
  */
 @RestController
 @RequestMapping("/faq-entries")
@@ -75,6 +75,7 @@ public class FaqEntryController {
     }
 
     @PostMapping
+    @PreAuthorize("@security.isAdmin()")
     public ResponseEntity<FaqEntryDto> createFaqEntry(@RequestBody FaqEntryRequest request) {
         FaqEntry entry = new FaqEntry()
                 .setCategory(resolveOrCreateCategory(request.category()))
@@ -86,6 +87,7 @@ public class FaqEntryController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@security.isAdmin()")
     public ResponseEntity<FaqEntryDto> updateFaqEntry(@PathVariable String id, @RequestBody FaqEntryRequest request) {
         FaqEntry entry = repository.findById(id);
         if (entry == null) {
@@ -100,6 +102,7 @@ public class FaqEntryController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@security.isAdmin()")
     public ResponseEntity<Void> deleteFaqEntry(@PathVariable String id) {
         repository.deleteById(id);
         return ResponseEntity.noContent().build();
@@ -132,6 +135,7 @@ public class FaqEntryController {
 
     /** Persists a new order: each id's displayOrder becomes its index in the list. */
     @PutMapping("/order")
+    @PreAuthorize("@security.isAdmin()")
     public ResponseEntity<Void> reorderFaqEntries(@RequestBody ReorderRequest request) {
         int order = 0;
         for (String id : request.ids()) {

@@ -60,10 +60,6 @@ public class ParticipationData extends AuditedEntity {
     @ToString.Include
     private LocalDateTime surveySendDate;
 
-    public boolean alreadyArrived() {
-        return this.arrivalDate != null;
-    }
-
     public String getFullName() {
         return firstName + " " + lastName;
     }

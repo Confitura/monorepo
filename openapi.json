@@ -983,24 +983,36 @@
       "PresentationRequest" : {
         "properties" : {
           "description" : {
+            "maxLength" : 20000,
+            "minLength" : 0,
             "type" : "string"
           },
           "language" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           },
           "level" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           },
           "shortDescription" : {
+            "maxLength" : 5000,
+            "minLength" : 0,
             "type" : "string"
           },
           "tags" : {
             "items" : {
               "type" : "string"
             },
+            "maxItems" : 20,
+            "minItems" : 0,
             "type" : "array"
           },
           "title" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           }
         },
@@ -1529,6 +1541,8 @@
       "WorkshopRequest" : {
         "properties" : {
           "description" : {
+            "maxLength" : 20000,
+            "minLength" : 0,
             "type" : "string"
           },
           "durationInMinutes" : {
@@ -1543,9 +1557,13 @@
             "type" : "boolean"
           },
           "language" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           },
           "level" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           },
           "maxGroupSize" : {
@@ -1553,15 +1571,21 @@
             "type" : "integer"
           },
           "shortDescription" : {
+            "maxLength" : 5000,
+            "minLength" : 0,
             "type" : "string"
           },
           "tags" : {
             "items" : {
               "type" : "string"
             },
+            "maxItems" : 20,
+            "minItems" : 0,
             "type" : "array"
           },
           "title" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           }
         },
