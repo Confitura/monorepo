@@ -38,7 +38,7 @@ public class Edition {
     private Instant c4pStart;
     private Instant c4pEnd;
 
-    // The vote-for-papers window; an unset end leaves that side open, so with neither set voting never closes.
+    // The vote-for-papers window; an unset start or end leaves that side open, so with neither set voting never closes.
     private Instant v4pStart;
     private Instant v4pEnd;
 
