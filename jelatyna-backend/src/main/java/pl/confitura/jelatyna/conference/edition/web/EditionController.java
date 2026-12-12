@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
 import pl.confitura.jelatyna.conference.edition.domain.EditionCloned;
 import pl.confitura.jelatyna.conference.edition.domain.EditionContent;
+import pl.confitura.jelatyna.conference.edition.domain.EditionDeleted;
 import pl.confitura.jelatyna.conference.edition.domain.EditionMadeCurrent;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.platform.security.JelatynaPrincipal;
@@ -126,7 +127,10 @@ public class EditionController {
         return ResponseEntity.ok(EditionDto.from(repository.save(edition)));
     }
 
-    /** Refused while the Edition is current or owns a talk, workshop or agenda Day. */
+    /**
+     * Refused while the Edition is current or owns a talk, workshop or agenda entry. Its agenda grid, empty then,
+     * goes with it in one transaction through {@link EditionDeleted}.
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteEdition(@PathVariable String id) {
         Edition edition = repository.findById(id);
@@ -136,7 +140,10 @@ public class EditionController {
         if (edition.isCurrent() || contents.stream().anyMatch(content -> content.existsByEdition(edition))) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        repository.deleteById(id);
+        transactionTemplate.executeWithoutResult(status -> {
+            events.publishEvent(new EditionDeleted(edition));
+            repository.deleteById(id);
+        });
         return ResponseEntity.noContent().build();
     }
 

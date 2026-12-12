@@ -166,7 +166,7 @@ describe('admin editions page', () => {
     expect(notifications).toHaveBeenCalledTimes(1)
     expect(notifications.mock.calls[0][1]).toBe('error')
     expect(notifications.mock.calls[0][0]).toContain('current')
-    expect(notifications.mock.calls[0][0]).toContain('talks, workshops or agenda days')
+    expect(notifications.mock.calls[0][0]).toContain('talks, workshops or agenda entries')
     expect(api.getAllEditions).toHaveBeenCalledTimes(1)
   })
 

@@ -3,12 +3,11 @@ package pl.confitura.jelatyna.conference.agenda.domain;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.security.access.prepost.PreAuthorize;
-import pl.confitura.jelatyna.conference.edition.domain.EditionContent;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
 
 import java.util.List;
 
-public interface DayRepository extends Repository<Day, Day.DayId>, EditionContent {
+public interface DayRepository extends Repository<Day, Day.DayId> {
 
     @PreAuthorize("@security.isAdmin()")
     Day save(Day day);
