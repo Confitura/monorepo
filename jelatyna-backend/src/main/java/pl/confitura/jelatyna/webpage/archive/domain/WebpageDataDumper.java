@@ -30,8 +30,10 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static java.util.stream.Collectors.groupingBy;
@@ -60,10 +62,13 @@ public class WebpageDataDumper {
     private final PartnerRepository partnerRepository;
 
     private final AtomicReference<Instant> lastDumpAt = new AtomicReference<>();
+    // The files the running dump wrote; dumpAll is synchronized, so two runs never share it.
+    private final Set<Path> written = new HashSet<>();
 
     @Scheduled(fixedRate = 600000)
     @Transactional
-    public void dumpAll() {
+    public synchronized void dumpAll() {
+        written.clear();
         Edition edition = editionRepository.findCurrent();
         String folder = resourcesFolder + "/edition-" + edition.getYear();
         dumpEdition(edition, folder);
@@ -77,6 +82,8 @@ public class WebpageDataDumper {
         dumpAgendaByDay(edition, folder);
         dumpFaqEntries(folder);
         dumpPartners(folder);
+        // Only once every write succeeded: a failed run leaves the published files as they were.
+        removeFilesNotWritten(folder, "users", "pages", "agenda");
         lastDumpAt.set(Instant.now());
     }
 
@@ -213,11 +220,33 @@ public class WebpageDataDumper {
 
     @SneakyThrows
     private void dumpData(String folder, String json, String targetPath) {
-        Path filePath = Path.of(folder, targetPath);
+        Path filePath = Path.of(folder, targetPath).normalize();
+        if (!filePath.startsWith(Path.of(folder).normalize())) {
+            throw new IllegalArgumentException("Dump path leaves the folder " + folder + ": " + targetPath);
+        }
         if (Files.notExists(filePath)) {
             Files.createDirectories(filePath.getParent());
             Files.createFile(filePath);
         }
         Files.writeString(filePath, json);
+        written.add(filePath);
+    }
+
+    // Removes what an earlier run published and this one did not, e.g. a speaker whose talk is no longer accepted.
+    @SneakyThrows
+    private void removeFilesNotWritten(String folder, String... dumps) {
+        for (String dump : dumps) {
+            Path dir = Path.of(folder, dump).normalize();
+            if (Files.notExists(dir)) {
+                continue;
+            }
+            List<Path> files;
+            try (var walk = Files.walk(dir)) {
+                files = walk.filter(Files::isRegularFile).filter(file -> !written.contains(file)).toList();
+            }
+            for (Path file : files) {
+                Files.delete(file);
+            }
+        }
     }
 }

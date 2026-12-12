@@ -43,6 +43,10 @@ public class DayController {
 
     @PostMapping
     public ResponseEntity<InlineDay> saveDay(@RequestBody Day day) {
+        // The id names the Day's dump file, agenda/<id>.json.
+        if (day.getId() == null || !day.getId().matches("[A-Za-z0-9_-]+")) {
+            return ResponseEntity.badRequest().build();
+        }
         Day savedDay = dayRepository.save(day.setEdition(editionRepository.findCurrent()));
         return ResponseEntity.status(CREATED).body(InlineDay.from(savedDay));
     }
