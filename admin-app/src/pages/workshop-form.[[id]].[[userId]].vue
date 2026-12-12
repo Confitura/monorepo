@@ -86,6 +86,8 @@ function handleSubmit() {
     <v-text-field
       v-model="workshop.title"
       label="Title"
+      counter
+      maxlength="255"
       outlined
       required
       :rules="[requiredRule]"
@@ -94,6 +96,8 @@ function handleSubmit() {
     <v-text-field
       v-model="workshop.shortDescription"
       label="Short Description"
+      counter
+      maxlength="5000"
       outlined
       required
       :rules="[requiredRule]"
@@ -102,6 +106,8 @@ function handleSubmit() {
     <v-textarea
       v-model="workshop.description"
       label="Description"
+      counter
+      maxlength="20000"
       outlined
       rows="4"
       required
