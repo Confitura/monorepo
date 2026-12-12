@@ -53,7 +53,7 @@ const pastEdition = computed(() =>
 
 const user = useAuthStore().user
 const userId = (route?.params as { id?: string })?.id || user?.jti || ''
-// An accepted talk is read-only for speakers too: changes after acceptance go through the organisers.
+// mirrors PresentationSecurity.canChangePresentation
 const canChange = (item: InlinePresentation | InlineWorkshop) =>
   !pastEdition.value && (item.status !== 'accepted' || !!user?.isAdmin)
 
