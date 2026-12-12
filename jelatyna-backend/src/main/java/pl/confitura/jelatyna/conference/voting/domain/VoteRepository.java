@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.parameters.P;
 import org.springframework.transaction.annotation.Transactional;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
 
@@ -31,4 +32,11 @@ public interface VoteRepository extends Repository<Vote, String> {
     @Query("UPDATE Vote v SET v.client = NULL WHERE v.client IS NOT NULL"
             + " AND v.presentation IN (SELECT p FROM Presentation p WHERE p.edition = :edition)")
     int clearVoterIpsIn(Edition edition);
+
+    // Only with the talk itself, whose deletion has the same check.
+    @PreAuthorize("@presentationSecurity.presentationOwnedByUser(#id)")
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM Vote v WHERE v.presentation.id = :id")
+    void deleteByPresentationId(@P("id") String id);
 }
