@@ -45,8 +45,9 @@ chmod 700 "$OUT"
 api() {
   local path="$1" out="$2"
   local code
+  # The Authorization header is passed from a file; printf is a bash builtin, so no command gets it as an argument.
   code=$(curl -sS -o "$out" -w '%{http_code}' \
-    -H "Authorization: Bearer ${COOLIFY_TOKEN}" \
+    -H @<(printf 'Authorization: Bearer %s\n' "$COOLIFY_TOKEN") \
     -H 'Accept: application/json' \
     "${ENDPOINT}/api/v1/${path}")
   if [[ "$code" != "200" ]]; then
