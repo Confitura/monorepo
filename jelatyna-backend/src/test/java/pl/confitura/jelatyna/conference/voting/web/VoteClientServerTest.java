@@ -39,8 +39,9 @@ class VoteClientServerTest extends BaseIntegrationTest {
 
     @Test
     void aVoteRecordsTheAddressTheProxyReportsNotOneTheClientSent() throws Exception {
-        // The test connects from 127.0.0.1, like the proxy in front of the backend, which appends
-        // the address it saw to whatever X-Forwarded-For the client sent.
+        // The test connects from 127.0.0.1, a private address like the proxy's in front of the backend.
+        // Traefik replaces the client's X-Forwarded-For by default; a proxy that keeps it appends the
+        // address it saw, and only that last hop may count.
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/votes/start/" + TOKEN))
                 .header("X-Forwarded-For", "198.51.100.1, 203.0.113.7")
                 .POST(HttpRequest.BodyPublishers.noBody())
