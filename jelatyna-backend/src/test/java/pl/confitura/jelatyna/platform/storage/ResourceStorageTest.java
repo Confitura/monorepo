@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -12,6 +13,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 class ResourceStorageTest {
 
@@ -50,13 +52,13 @@ class ResourceStorageTest {
     @Test
     void rejectsDisallowedExtension() throws IOException {
         assertThatThrownBy(() -> storage().store("p1", file("evil.php"), "photos"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(ResponseStatusException.class).extracting("statusCode").isEqualTo(BAD_REQUEST);
     }
 
     @Test
     void aPhotoIsNeverAnSvgThoughALogoMayBe() throws IOException {
         assertThatThrownBy(() -> storage().storePhoto("u1", file("me.svg"), "photos"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(ResponseStatusException.class).extracting("statusCode").isEqualTo(BAD_REQUEST);
         assertThat(folder.resolve("photos").resolve("u1.svg")).doesNotExist();
 
         storage().store("p1", file("logo.svg"), "photos");
@@ -75,16 +77,14 @@ class ResourceStorageTest {
     }
 
     @Test
-    void renamesTheStoredFileAUrlPointsToAndLeavesAnyOtherUrlAsItIs() throws IOException {
-        String url = storage().storePhoto("u1", file("me.png"), "photos");
+    void copiesTheFileStoredUnderANameToAnotherWhateverItsExtension() throws IOException {
+        storage().storePhoto("u1", file("me.webp"), "photos");
 
-        assertThat(storage().rename(url, "u1", "u2", "photos")).isEqualTo("https://res.example/resources/photos/u2.png");
-        assertThat(folder.resolve("photos").resolve("u1.png")).doesNotExist();
-        assertThat(folder.resolve("photos").resolve("u2.png")).exists();
+        assertThat(storage().copy("u1", "u2", "photos")).contains("https://res.example/resources/photos/u2.webp");
+        assertThat(folder.resolve("photos").resolve("u1.webp")).exists();
+        assertThat(folder.resolve("photos").resolve("u2.webp")).exists();
 
-        String elsewhere = "https://avatars.example/u/12345";
-        assertThat(storage().rename(elsewhere, "u2", "u3", "photos")).isEqualTo(elsewhere);
-        assertThat(folder.resolve("photos").resolve("u2.png")).exists();
+        assertThat(storage().copy("nobody", "u3", "photos")).isEmpty();
     }
 
     @Test

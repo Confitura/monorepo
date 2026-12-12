@@ -37,6 +37,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -87,6 +88,9 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
 
     @Autowired
     private ResourceConfigurationProperties resources;
+
+    @Autowired
+    private TransactionTemplate txTemplate;
 
     @Value("${app.jwt.secret-key}")
     private String jwtSecretKey;
@@ -278,6 +282,26 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
         photo(signedIn, "png").andExpect(status().isNotFound());
         photo(manual, "png").andExpect(status().isNotFound());
         photo(manual, "jpg").andExpect(status().isOk());
+    }
+
+    @Test
+    void aMergeThatRollsBackLeavesTheAbsorbedUsersPhotoInPlace() throws Exception {
+        User signedIn = userRepository.save(new User().setName("Signed in"));
+        User other = oauthUserService.mapToUser(gitHubUser(uniqueId()));
+        uploadPhoto(other, "me.png");
+
+        // The merge joins this transaction, which then rolls back as a failed commit would.
+        txTemplate.executeWithoutResult(transaction -> {
+            try {
+                merge(signedIn, tokenService.asToken(other)).andExpect(status().isOk());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            transaction.setRollbackOnly();
+        });
+
+        assertThat(userRepository.existsById(other.getId())).isTrue();
+        photo(other, "png").andExpect(status().isOk());
     }
 
     @Test

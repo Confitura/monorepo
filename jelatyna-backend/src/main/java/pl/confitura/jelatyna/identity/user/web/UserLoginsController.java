@@ -5,7 +5,6 @@ import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
-import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 
@@ -13,6 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -92,7 +93,7 @@ public class UserLoginsController {
     @PostMapping("/users/merge")
     @Transactional
     public ResponseEntity<String> mergeUsers(@AuthenticationPrincipal JelatynaPrincipal principal,
-                                             @RequestBody MergeUsersRequest request) throws IOException {
+                                             @RequestBody MergeUsersRequest request) {
         User absorbed = userToAbsorb(principal, request);
         User survivor = userRepository.findById(principal.getId());
         Moved moved = merge(survivor, absorbed);
@@ -114,7 +115,7 @@ public class UserLoginsController {
     @PreAuthorize("@security.isAdmin()")
     @Transactional
     public ResponseEntity<Void> adminMergeUsers(@AuthenticationPrincipal JelatynaPrincipal principal,
-                                                @PathVariable String survivorId, @PathVariable String absorbedId) throws IOException {
+                                                @PathVariable String survivorId, @PathVariable String absorbedId) {
         User survivor = survivorForAdmin(survivorId, absorbedId);
         Moved moved = merge(survivor, userToAbsorb(survivor, absorbedId));
         log.atInfo().setMessage("Merged users")
@@ -155,14 +156,14 @@ public class UserLoginsController {
     @PostMapping("/users/merge/cancel")
     @Transactional
     public ResponseEntity<Void> cancelMerge(@AuthenticationPrincipal JelatynaPrincipal principal,
-                                            @RequestBody MergeUsersRequest request) throws IOException {
+                                            @RequestBody MergeUsersRequest request) {
         User absorbed = userToAbsorb(principal, request);
         if (absorbed.hasContent() || speakers.isSpeaker(absorbed.getId())) {
             throw new ResponseStatusException(CONFLICT, "The other user has a profile or roles");
         }
         loginRepository.findByUserId(absorbed.getId()).forEach(loginRepository::delete);
         userRepository.delete(absorbed);
-        storage.delete(absorbed.getId(), "photos");
+        deletePhotosAfterCommit(absorbed);
         return ResponseEntity.noContent().build();
     }
 
@@ -206,18 +207,29 @@ public class UserLoginsController {
 
     // Merge (users): the survivor absorbs the other User's profile gaps, roles, talks, ticket and Logins, and the other
     // User is deleted. Answers what moved, for the log.
-    private Moved merge(User survivor, User absorbed) throws IOException {
-        survivor.absorb(absorbed);
+    private Moved merge(User survivor, User absorbed) {
+        boolean tookPhoto = survivor.absorb(absorbed);
         int talksMoved = absorbedUserTalks.takeTalks(survivor, absorbed);
         survivor.takeTicket(absorbed);
         List<Login> logins = loginRepository.findByUserId(absorbed.getId());
         logins.forEach(login -> login.moveTo(survivor));
         userRepository.delete(absorbed);
-        // A survivor that had no photo took the absorbed User's: its file is renamed after the survivor, so the
-        // survivor's next photo replaces it. The absorbed User's other files go.
-        survivor.setPhoto(storage.rename(survivor.getPhoto(), absorbed.getId(), survivor.getId(), "photos"));
-        storage.delete(absorbed.getId(), "photos");
+        if (tookPhoto) {
+            storage.copy(absorbed.getId(), survivor.getId(), "photos").ifPresent(survivor::setPhoto);
+        }
+        deletePhotosAfterCommit(absorbed);
         return new Moved(logins, talksMoved);
+    }
+
+    // Files don't roll back, so the absorbed User's photos go only once the transaction commits; a merge copies the one
+    // the survivor takes rather than moving it, for the same reason.
+    private void deletePhotosAfterCommit(User absorbed) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                storage.delete(absorbed.getId(), "photos");
+            }
+        });
     }
 
     private record Moved(List<Login> logins, int talks) {

@@ -1,6 +1,5 @@
 package pl.confitura.jelatyna.identity.user.web;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -57,8 +56,7 @@ class UserControllerTest extends BaseIntegrationTest {
     void refusesAnSvgProfilePicture() throws Exception {
         User speaker = userRepository.save(new User().setName("Speaker"));
 
-        assertThatThrownBy(() -> uploadProfilePicture(speaker, user(speaker), "me.svg"))
-                .hasRootCauseInstanceOf(IllegalArgumentException.class);
+        uploadProfilePicture(speaker, user(speaker), "me.svg").andExpect(status().isBadRequest());
 
         photo(speaker, "svg").andExpect(status().isNotFound());
     }
