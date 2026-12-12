@@ -19,4 +19,10 @@ class AgendaConfiguration {
                                         AgendaRepository agendaRepository) {
         return new IcalExportService(agendaService, dayRepository, agendaRepository);
     }
+
+    @Bean
+    AgendaGridCloner agendaGridCloner(DayRepository dayRepository, RoomRepository roomRepository,
+                                      TimeSlotsRepository timeSlotsRepository) {
+        return new AgendaGridCloner(dayRepository, roomRepository, timeSlotsRepository);
+    }
 }

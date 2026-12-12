@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DialogConfirm from '@/components/DialogConfirm.vue'
 import type { DataTableHeaders } from '@/plugins/vuetify'
-import { getAllEditions, createEdition, updateEdition, deleteEdition, makeEditionCurrent } from '@/utils/api.ts'
+import { getAllEditions, createEdition, cloneEdition, updateEdition, deleteEdition, makeEditionCurrent } from '@/utils/api.ts'
 import { fromWarsawInput, toWarsawInput } from '@/utils/warsaw-time'
 import type { EditionDto } from '@/client'
 
@@ -29,6 +29,8 @@ const emptyForm = () => ({
 })
 const dialog = ref(false)
 const editing = ref(false)
+// The Edition being cloned, while the dialog creates its copy.
+const cloningFrom = ref<EditionDto>()
 const form = ref(emptyForm())
 // The form shows minutes only. On edit, the stored instants are kept with their form text, so a date the
 // admin did not touch is sent back exactly as stored instead of rounded down to the minute.
@@ -86,6 +88,7 @@ function reload() {
 
 function openCreate() {
   editing.value = false
+  cloningFrom.value = undefined
   stored = {}
   form.value = emptyForm()
   dialog.value = true
@@ -93,6 +96,7 @@ function openCreate() {
 
 function openEdit(item: EditionDto) {
   editing.value = true
+  cloningFrom.value = undefined
   form.value = {
     id: item.id!,
     year: item.year,
@@ -105,6 +109,31 @@ function openEdit(item: EditionDto) {
   stored = {}
   for (const field of dateTimeFields) {
     if (item[field]) stored[field] = { instant: item[field], text: form.value[field] }
+  }
+  dialog.value = true
+}
+
+// The same form text a year later; 29 February becomes the 28th, which exists every year.
+function nextYear(text: string) {
+  if (!text) return text
+  const monthDay = text.slice(4, 10) === '-02-29' ? '-02-28' : text.slice(4, 10)
+  return `${Number(text.slice(0, 4)) + 1}${monthDay}${text.slice(10)}`
+}
+
+// The form starts from the source a year later, for the admin to adjust.
+function openClone(item: EditionDto) {
+  editing.value = false
+  cloningFrom.value = item
+  stored = {}
+  const year = item.year! + 1
+  form.value = {
+    id: '',
+    year,
+    name: (item.name ?? '').replaceAll(String(item.year), String(year)),
+    conferenceStart: nextYear(toWarsawInput(item.conferenceStart!)),
+    lastDay: nextYear(item.lastDay!),
+    c4pStart: item.c4pStart ? nextYear(toWarsawInput(item.c4pStart)) : '',
+    c4pEnd: item.c4pEnd ? nextYear(toWarsawInput(item.c4pEnd)) : '',
   }
   dialog.value = true
 }
@@ -144,10 +173,12 @@ function save() {
   saving.value = true
   const request = editing.value
     ? updateEdition({ path: { id: f.id }, body })
-    : createEdition({ body })
+    : cloningFrom.value
+      ? cloneEdition({ path: { id: cloningFrom.value.id! }, body })
+      : createEdition({ body })
   request
     .then(() => {
-      Notify.success(editing.value ? 'Edition updated' : 'Edition created')
+      Notify.success(editing.value ? 'Edition updated' : cloningFrom.value ? 'Edition cloned' : 'Edition created')
       dialog.value = false
       reload()
     })
@@ -222,7 +253,7 @@ function makeCurrent() {
 }
 
 onMounted(reload)
-defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, save, form, dialog, openMakeCurrent, makeCurrent, switchDialog })
+defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, openClone, save, form, dialog, openMakeCurrent, makeCurrent, switchDialog })
 </script>
 
 <template>
@@ -252,6 +283,7 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, save, form
         </template>
         <template #item.actions="{ item }">
           <v-btn icon="mdi-pencil-outline" variant="text" size="small" @click.stop="openEdit(item)" />
+          <v-btn icon="mdi-content-copy" variant="text" size="small" title="Clone" @click.stop="openClone(item)" />
           <v-btn icon="mdi-delete-outline" variant="text" size="small" @click.stop="confirmDelete(item)" />
           <v-btn v-if="!item.current" variant="text" size="small" @click.stop="openMakeCurrent(item)">Make current</v-btn>
         </template>
@@ -262,8 +294,12 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, save, form
 
     <v-dialog v-model="dialog" max-width="600px" :persistent="saving">
       <v-card>
-        <v-card-title>{{ editing ? 'Edit Edition' : 'Add Edition' }}</v-card-title>
+        <v-card-title>{{ editing ? 'Edit Edition' : cloningFrom ? `Clone ${cloningFrom.name}` : 'Add Edition' }}</v-card-title>
         <v-card-text>
+          <p v-if="cloningFrom" class="mb-4">
+            The new Edition gets a copy of the agenda's days, rooms and time slots, without talks. Its days move with
+            the conference start.
+          </p>
           <v-text-field v-if="!editing" v-model.number="form.year" type="number" label="Year" :rules="[requiredRule]" />
           <v-text-field v-model="form.name" label="Name" :rules="[requiredRule]" />
           <v-text-field

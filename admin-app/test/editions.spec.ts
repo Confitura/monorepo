@@ -46,6 +46,7 @@ const editions = [
 const api = vi.hoisted(() => ({
   getAllEditions: vi.fn(),
   createEdition: vi.fn(),
+  cloneEdition: vi.fn(),
   updateEdition: vi.fn(),
   deleteEdition: vi.fn(),
   makeEditionCurrent: vi.fn(),
@@ -78,6 +79,7 @@ describe('admin editions page', () => {
     vi.setSystemTime(new Date('2026-10-22T12:00:00Z'))
     api.getAllEditions.mockResolvedValue({ data: editions, status: 200 })
     api.createEdition.mockResolvedValue({ data: {}, status: 201 })
+    api.cloneEdition.mockResolvedValue({ data: {}, status: 201 })
     api.updateEdition.mockResolvedValue({ data: {}, status: 200 })
     api.deleteEdition.mockResolvedValue({ status: 200 })
     api.makeEditionCurrent.mockResolvedValue({ data: {}, status: 200 })
@@ -225,6 +227,50 @@ describe('admin editions page', () => {
     expect(notificationsOf().mock.calls[0][1]).toBe('success')
     expect(vm.dialog).toBe(false)
     expect(api.getAllEditions).toHaveBeenCalledTimes(2)
+  })
+
+  it('clones an edition with its name and dates a year later, sent in UTC', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    const vm = wrapper.vm as any
+    vm.openClone(editions[0])
+    expect(vm.form).toMatchObject({ year: 2027, name: 'Confitura 2027', conferenceStart: '2027-09-25T09:00', lastDay: '2027-09-26' })
+    vm.save()
+    await flushPromises()
+    expect(api.cloneEdition).toHaveBeenCalledWith({
+      path: { id: 'e2026' },
+      body: {
+        year: 2027,
+        name: 'Confitura 2027',
+        conferenceStart: '2027-09-25T07:00:00.000Z',
+        lastDay: '2027-09-26',
+        c4pStart: '2027-01-10T09:30:00.000Z',
+        c4pEnd: '2027-12-31T22:30:00.000Z',
+      },
+    })
+    expect(api.createEdition).not.toHaveBeenCalled()
+    expect(notificationsOf().mock.calls[0][0]).toBe('Edition cloned')
+  })
+
+  it('moves 29 February to the 28th when cloning', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    const vm = wrapper.vm as any
+    vm.openClone({ ...editions[2], year: 2028, name: 'Confitura 2028', lastDay: '2028-02-29' })
+    expect(vm.form.lastDay).toBe('2029-02-28')
+  })
+
+  it('creates, not clones, when Add follows a clone', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    const vm = wrapper.vm as any
+    vm.openClone(editions[0])
+    vm.openCreate()
+    fillNew2027(vm)
+    vm.save()
+    await flushPromises()
+    expect(api.createEdition).toHaveBeenCalled()
+    expect(api.cloneEdition).not.toHaveBeenCalled()
   })
 
   it('sends the C4P period in UTC when both dates are entered', async () => {
