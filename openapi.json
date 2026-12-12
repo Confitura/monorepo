@@ -891,7 +891,7 @@
             "type" : "string"
           },
           "voucher" : {
-            "$ref" : "#/components/schemas/Voucher"
+            "$ref" : "#/components/schemas/PublicVoucher"
           }
         },
         "type" : "object"
@@ -1067,6 +1067,25 @@
         },
         "type" : "object"
       },
+      "PublicVoucher" : {
+        "properties" : {
+          "emailSent" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "ticketSendDate" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "PARTICIPANT", "SPEAKER", "SPONSOR" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Rate" : {
         "properties" : {
           "comment" : {
@@ -1133,39 +1152,6 @@
             "type" : "array"
           }
         },
-        "type" : "object"
-      },
-      "Room" : {
-        "properties" : {
-          "createdBy" : {
-            "type" : "string"
-          },
-          "createdDate" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "day" : {
-            "$ref" : "#/components/schemas/Day"
-          },
-          "displayOrder" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "id" : {
-            "type" : "string"
-          },
-          "label" : {
-            "type" : "string"
-          },
-          "lastModifiedBy" : {
-            "type" : "string"
-          },
-          "lastModifiedDate" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [ "day", "displayOrder" ],
         "type" : "object"
       },
       "Speaker" : {
@@ -1970,7 +1956,7 @@
     },
     "/agenda/{dayId}/rooms" : {
       "get" : {
-        "operationId" : "getAllRooms_1",
+        "operationId" : "getAllRooms",
         "parameters" : [ {
           "in" : "path",
           "name" : "dayId",
@@ -4136,93 +4122,6 @@
         },
         "summary" : "Store speaker photo",
         "tags" : [ "user-controller" ]
-      }
-    },
-    "/rooms" : {
-      "get" : {
-        "operationId" : "getAllRooms",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "object"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
-      },
-      "post" : {
-        "operationId" : "saveRoom",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/Room"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Room"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
-      }
-    },
-    "/rooms/{id}" : {
-      "delete" : {
-        "operationId" : "deleteRoom",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
-      },
-      "get" : {
-        "operationId" : "getRoomById",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Room"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
       }
     },
     "/tags" : {

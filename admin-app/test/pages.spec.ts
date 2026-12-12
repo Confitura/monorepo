@@ -126,7 +126,7 @@ vi.mock('@/utils/api.ts', () => {
     updateDay: ok({}),
     deleteDay: ok({}),
     getAllTimeSlots: ok([]),
-    getAllRooms1: ok([]),
+    getAllRooms: ok([]),
     getAgendaEntriesByDay: ok([]),
   }
 })

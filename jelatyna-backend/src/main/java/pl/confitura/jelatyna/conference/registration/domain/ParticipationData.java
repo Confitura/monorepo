@@ -16,7 +16,9 @@ import jakarta.persistence.UniqueConstraint;
 import lombok.ToString;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import tools.jackson.databind.annotation.JsonSerialize;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import pl.confitura.jelatyna.platform.persistence.AuditedEntity;
@@ -39,6 +41,8 @@ public class ParticipationData extends AuditedEntity {
 
     @OneToOne(optional = false)
     @ToString.Include
+    @JsonSerialize(as = PublicVoucher.class)
+    @Schema(implementation = PublicVoucher.class)
     private Voucher voucher;
 
     private String lastName;
