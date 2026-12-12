@@ -31,10 +31,10 @@ import pl.confitura.jelatyna.identity.user.web.SecurityHelper;
 import pl.confitura.jelatyna.identity.user.domain.User;
 import pl.confitura.jelatyna.identity.user.domain.UserRepository;
 
-// A past Edition's talks and workshops are read-only for their speakers; admins can still change
-// them (ADR-0004). Every speaker endpoint that changes an existing talk is listed in Change.
+// A past Edition's talks and workshops (ADR-0004), and accepted ones, are read-only for their speakers;
+// admins can still change them. Every speaker endpoint that changes an existing talk is listed in Change.
 @Transactional
-class PastEditionTalksTest extends BaseIntegrationTest {
+class ReadOnlyTalksTest extends BaseIntegrationTest {
 
     @Autowired
     private PresentationRepository presentationRepository;
@@ -79,6 +79,24 @@ class PastEditionTalksTest extends BaseIntegrationTest {
         Presentation talk = talk(editionRepository.findCurrent(), change);
 
         make(change, talk, user(speaker)).andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void aSpeakerCannotChangeAnAcceptedTalk(Change change) throws Exception {
+        Presentation talk = talk(editionRepository.findCurrent(), change);
+        talk.setAccepted(true);
+
+        make(change, talk, user(speaker)).andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void anAdminCanChangeAnAcceptedTalk(Change change) throws Exception {
+        Presentation talk = talk(editionRepository.findCurrent(), change);
+        talk.setAccepted(true);
+
+        make(change, talk, admin()).andExpect(status().isOk());
     }
 
     private ResultActions make(Change change, Presentation talk, RequestPostProcessor signedIn) throws Exception {
