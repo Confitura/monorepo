@@ -115,4 +115,18 @@ class UserAdminControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.isVolunteer").value(false));
         SecurityHelper.cleanSecurity();
     }
+
+    @Test
+    void createManualSavesTheWebsiteAsAnHttpAddress() throws Exception {
+        SecurityHelper.asAdmin();
+        mockMvc.perform(post("/users/manual")
+                        .content("{\"name\":\"Ann\",\"email\":\"ann@example.com\",\"www\":\"ann.example.com\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.www").value("https://ann.example.com"));
+        mockMvc.perform(post("/users/manual")
+                        .content("{\"name\":\"Bob\",\"email\":\"bob@example.com\",\"www\":\"ftp://bob.example.com\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+        SecurityHelper.cleanSecurity();
+    }
 }
