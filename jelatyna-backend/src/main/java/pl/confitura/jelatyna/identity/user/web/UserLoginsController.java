@@ -5,6 +5,7 @@ import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
+import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.List;
 
@@ -227,7 +228,15 @@ public class UserLoginsController {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                storage.delete(absorbed.getId(), "photos");
+                try {
+                    storage.delete(absorbed.getId(), "photos");
+                } catch (UncheckedIOException e) {
+                    // The merge has committed, so it still succeeds; a file left behind is only unused.
+                    log.atWarn().setMessage("Could not delete a merged user's photos")
+                            .addKeyValue("absorbedUserId", absorbed.getId())
+                            .setCause(e)
+                            .log();
+                }
             }
         });
     }

@@ -17,6 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
@@ -38,6 +40,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.FileSystemUtils;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -663,6 +666,19 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
         cancelMerge(signedIn, tokenService.asToken(brandNew)).andExpect(status().isNoContent());
 
         photo(brandNew, "png").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aPhotoThatCannotBeDeletedStillLetsTheCancelSucceed() throws Exception {
+        User signedIn = userRepository.save(new User().setName("Signed in"));
+        User brandNew = oauthUserService.mapToUser(gitHubUser(uniqueId()));
+        // A non-empty directory where the photo would be, so deleting it fails.
+        Path photo = Files.createDirectories(Path.of(resources.folder(), "photos", brandNew.getId() + ".png", "inside"));
+
+        cancelMerge(signedIn, tokenService.asToken(brandNew)).andExpect(status().isNoContent());
+
+        assertThat(userRepository.existsById(brandNew.getId())).isFalse();
+        FileSystemUtils.deleteRecursively(photo.getParent());
     }
 
     @ParameterizedTest
