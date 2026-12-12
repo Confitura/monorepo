@@ -72,5 +72,4 @@ voting:
   ballots-per-client-per-hour: ${VOTING_BALLOTS_PER_CLIENT_PER_HOUR:30}
 
 rating:
-  # New ratings one client address may send per hour; changing a rating doesn't count.
   ratings-per-client-per-hour: ${RATING_RATINGS_PER_CLIENT_PER_HOUR:500}
