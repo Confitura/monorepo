@@ -78,6 +78,15 @@ public class User extends AuditedEntity {
         return Boolean.TRUE.equals(privacyPolicyAccepted) || isAdmin || isVolunteer || isParticipant();
     }
 
+    // Stores a website without a scheme as https://, so every consumer gets an http(s) address; false for another scheme.
+    // A scheme has no dot, which tells it from a host with a port (example.com:8080).
+    public boolean normalizeWebsite() {
+        if (hasText(www) && !www.matches("(?i)[a-z][a-z0-9+-]*:.*")) {
+            www = "https://" + www;
+        }
+        return !hasText(www) || www.matches("(?i)https?://.*");
+    }
+
     // Merge (users): keeps this User's own profile values and takes the absorbed User's only where these are empty;
     // roles and privacy consent combine. The caller moves the Logins, the talks (AbsorbedUserTalks) and the ticket (takeTicket).
     public void absorb(User absorbed) {

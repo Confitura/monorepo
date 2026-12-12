@@ -13,6 +13,12 @@ const actionLoading = ref(false)
 const presentation = ref<FullPresentation | null>(null)
 const cospeakers = ref<User[]>([])
 
+// Profiles saved before the backend stored a bare host with https:// still hold one; the webpage links it over https too.
+function websiteUrl(www?: string) {
+  const url = www && !/^[a-z][a-z0-9+-]*:/i.test(www) ? `https://${www}` : www
+  return /^https?:\/\//i.test(url ?? '') ? url : undefined
+}
+
 async function loadData() {
   try {
     // There is no get-by-id in PresentationControllerApi, fetch all and find one
@@ -169,7 +175,7 @@ onMounted(() => {
                           <div>
                             <div class="text-subtitle-1">{{ sp.name }}</div>
                             <div v-if="sp.www || sp.twitter || sp.github" class="text-caption">
-                              <a v-if="sp.www" :href="sp.www" target="_blank">Website</a>
+                              <a v-if="websiteUrl(sp.www)" :href="websiteUrl(sp.www)" target="_blank" rel="noopener noreferrer">Website</a>
                               <span v-if="sp.twitter"> • @{{ sp.twitter }}</span>
                               <span v-if="sp.github"> • {{ sp.github }}</span>
                             </div>
