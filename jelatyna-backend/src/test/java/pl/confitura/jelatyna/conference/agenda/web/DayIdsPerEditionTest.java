@@ -10,6 +10,7 @@ import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.conference.agenda.domain.*;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
+import pl.confitura.jelatyna.webpage.archive.domain.DumpFolder;
 import pl.confitura.jelatyna.webpage.archive.domain.WebpageDataDumper;
 import pl.confitura.jelatyna.identity.user.web.SecurityHelper;
 
@@ -117,7 +118,7 @@ class DayIdsPerEditionTest extends BaseIntegrationTest {
 
     @Test
     void theDumpedDayIsTheCurrentEditionsDay(@TempDir Path folder) throws Exception {
-        webpageDataDumper.dumpAgendaByDay(editionRepository.findCurrent(), folder.toString());
+        webpageDataDumper.dumpAgendaByDay(editionRepository.findCurrent(), new DumpFolder(folder));
 
         String day = Files.readString(folder.resolve("agenda/" + DAY_ID + ".json"));
         assertThat(JsonPath.<List<String>>read(day, "$.rooms[*].label")).containsExactly("This Year's Room");

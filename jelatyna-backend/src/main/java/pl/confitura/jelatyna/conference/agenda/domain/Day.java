@@ -43,6 +43,11 @@ public class Day extends AuditedEntity {
     @JsonIgnore
     private Edition edition;
 
+    // The id names the Day's dump file, agenda/<id>.json, so it is a plain identifier.
+    public static boolean isValidId(String id) {
+        return id != null && id.matches("[A-Za-z0-9_-]+");
+    }
+
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
