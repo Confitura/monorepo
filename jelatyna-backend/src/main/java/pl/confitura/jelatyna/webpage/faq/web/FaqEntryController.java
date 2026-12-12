@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import pl.confitura.jelatyna.identity.user.domain.Security;
 import pl.confitura.jelatyna.webpage.faq.domain.FaqCategory;
 import pl.confitura.jelatyna.webpage.faq.domain.FaqCategoryRepository;
 import pl.confitura.jelatyna.webpage.faq.domain.FaqEntry;
@@ -37,7 +36,6 @@ public class FaqEntryController {
     private final FaqEntryRepository repository;
     private final FaqCategoryRepository categoryRepository;
     private final PageRepository pageRepository;
-    private final Security security;
     private final FaqMarkdownParser parser = new FaqMarkdownParser();
 
     /**
@@ -70,10 +68,10 @@ public class FaqEntryController {
         return repository.findAllOrdered().stream().map(FaqEntryDto::from).toList();
     }
 
-    /** Public: a published entry; admins also get unpublished ones, for editing. */
+    /** Public: a published entry; admins find unpublished ones in GET /all. */
     @GetMapping("/{id}")
     public ResponseEntity<FaqEntryDto> getFaqEntry(@PathVariable String id) {
-        FaqEntry entry = security.isAdmin() ? repository.findById(id) : repository.findPublishedById(id);
+        FaqEntry entry = repository.findPublishedById(id);
         return entry == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(FaqEntryDto.from(entry));
     }
 

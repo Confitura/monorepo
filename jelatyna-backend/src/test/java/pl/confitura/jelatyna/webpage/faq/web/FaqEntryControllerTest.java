@@ -14,6 +14,7 @@ import pl.confitura.jelatyna.webpage.faq.domain.FaqEntry;
 import pl.confitura.jelatyna.webpage.faq.domain.FaqEntryRepository;
 import pl.confitura.jelatyna.webpage.page.web.PageController;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -89,24 +90,23 @@ class FaqEntryControllerTest extends BaseIntegrationTest {
     }
 
     @Test
-    void anUnpublishedEntryIsNotFoundExceptForAdmins() throws Exception {
+    void anUnpublishedEntryIsNotFoundButStaysInTheAdminsList() throws Exception {
         SecurityHelper.cleanSecurity();
         mockMvc.perform(get("/faq-entries/" + hidden.getId()))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/faq-entries/" + hidden.getId()).with(admin()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.question", is("Hidden")));
+        mockMvc.perform(get("/faq-entries/all").with(admin()))
+                .andExpect(jsonPath("$[*].question", hasItem("Hidden")));
     }
 
     @Test
-    void anEntryInAnUnpublishedCategoryIsNotFoundExceptForAdmins() throws Exception {
+    void anEntryInAnUnpublishedCategoryIsNotFoundButStaysInTheAdminsList() throws Exception {
         categoryRepository.save(first.getCategory().setPublished(false));
         SecurityHelper.cleanSecurity();
 
         mockMvc.perform(get("/faq-entries/" + first.getId()))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/faq-entries/" + first.getId()).with(admin()))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/faq-entries/all").with(admin()))
+                .andExpect(jsonPath("$[*].question", hasItem("First")));
     }
 
     @Test

@@ -13,8 +13,6 @@ public interface PartnerRepository extends Repository<Partner, String> {
 
     Partner findById(String id);
 
-    Partner findByIdAndPublishedTrue(String id);
-
     @PreAuthorize("@security.isAdmin()")
     List<Partner> findAll();
 
@@ -23,6 +21,9 @@ public interface PartnerRepository extends Repository<Partner, String> {
 
     @Query("SELECT p FROM Partner p WHERE p.published = true")
     List<Partner> findPublished();
+
+    @Query("SELECT p FROM Partner p WHERE p.id = :id AND p.published = true")
+    Partner findPublishedById(String id);
 
 
 }

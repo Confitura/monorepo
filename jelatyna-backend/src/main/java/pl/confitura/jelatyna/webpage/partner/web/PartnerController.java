@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import pl.confitura.jelatyna.identity.user.domain.Security;
 import pl.confitura.jelatyna.platform.storage.ResourceStorage;
 import pl.confitura.jelatyna.webpage.partner.domain.Partner;
 import pl.confitura.jelatyna.webpage.partner.domain.PartnerDto;
@@ -40,7 +39,6 @@ public class PartnerController {
 
     private final PartnerRepository repository;
     private final ResourceStorage storage;
-    private final Security security;
 
     @GetMapping("/partners")
     public List<PartnerDto> getPublishedPartners() {
@@ -53,10 +51,10 @@ public class PartnerController {
         return repository.findAll().stream().map(PartnerDto::from).toList();
     }
 
-    /** Public: a published partner; admins also get unpublished ones, for editing. */
+    /** Public: a published partner; admins find unpublished ones in GET /partners/all. */
     @GetMapping("/partners/{id}")
     public ResponseEntity<PartnerDto> getPartner(@PathVariable String id) {
-        Partner partner = security.isAdmin() ? repository.findById(id) : repository.findByIdAndPublishedTrue(id);
+        Partner partner = repository.findPublishedById(id);
         return partner == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(PartnerDto.from(partner));
     }
 
