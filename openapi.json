@@ -2628,6 +2628,42 @@
         "tags" : [ "edition-controller" ]
       }
     },
+    "/editions/{id}/clone" : {
+      "post" : {
+        "operationId" : "cloneEdition",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EditionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EditionDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "edition-controller" ]
+      }
+    },
     "/editions/{id}/make-current" : {
       "post" : {
         "operationId" : "makeEditionCurrent",

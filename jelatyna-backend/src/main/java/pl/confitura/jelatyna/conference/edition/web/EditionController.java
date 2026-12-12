@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
+import pl.confitura.jelatyna.conference.edition.domain.EditionCloned;
 import pl.confitura.jelatyna.conference.edition.domain.EditionContent;
 import pl.confitura.jelatyna.conference.edition.domain.EditionMadeCurrent;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
@@ -67,14 +68,41 @@ public class EditionController {
         if (repository.existsByYear(request.year())) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        Edition edition = new Edition()
+        return ResponseEntity.status(HttpStatus.CREATED).body(EditionDto.from(repository.save(newEdition(request))));
+    }
+
+    /**
+     * Creates a new Edition from the request, as {@link #createEdition} does, with a copy of the source Edition's
+     * agenda grid: in one transaction, {@link EditionCloned} listeners copy it, so a failed copy leaves no Edition.
+     */
+    @PostMapping("/{id}/clone")
+    public ResponseEntity<EditionDto> cloneEdition(@PathVariable String id, @RequestBody EditionRequest request) {
+        Edition source = repository.findById(id);
+        if (source == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (request.year() == null || !isValid(request)) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (repository.existsByYear(request.year())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+        Edition clone = transactionTemplate.execute(status -> {
+            Edition saved = repository.save(newEdition(request));
+            events.publishEvent(new EditionCloned(source, saved));
+            return saved;
+        });
+        return ResponseEntity.status(HttpStatus.CREATED).body(EditionDto.from(clone));
+    }
+
+    private static Edition newEdition(EditionRequest request) {
+        return new Edition()
                 .setYear(request.year())
                 .setName(request.name())
                 .setConferenceStart(request.conferenceStart())
                 .setLastDay(request.lastDay())
                 .setC4pStart(request.c4pStart())
                 .setC4pEnd(request.c4pEnd());
-        return ResponseEntity.status(HttpStatus.CREATED).body(EditionDto.from(repository.save(edition)));
     }
 
     /**

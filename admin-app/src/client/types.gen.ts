@@ -1311,6 +1311,24 @@ export type UpdateEditionResponses = {
 
 export type UpdateEditionResponse = UpdateEditionResponses[keyof UpdateEditionResponses];
 
+export type CloneEditionData = {
+    body: EditionRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/editions/{id}/clone';
+};
+
+export type CloneEditionResponses = {
+    /**
+     * OK
+     */
+    200: EditionDto;
+};
+
+export type CloneEditionResponse = CloneEditionResponses[keyof CloneEditionResponses];
+
 export type MakeEditionCurrentData = {
     body?: never;
     path: {
