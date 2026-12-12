@@ -77,6 +77,8 @@ export type EditionDto = {
     id?: string;
     lastDay?: string;
     name?: string;
+    v4pEnd?: string;
+    v4pStart?: string;
     year?: number;
 };
 
@@ -86,6 +88,8 @@ export type EditionRequest = {
     conferenceStart?: string;
     lastDay?: string;
     name?: string;
+    v4pEnd?: string;
+    v4pStart?: string;
     year?: number;
 };
 

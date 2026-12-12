@@ -38,10 +38,19 @@ public class Edition {
     private Instant c4pStart;
     private Instant c4pEnd;
 
+    // The vote-for-papers period; unset means closed.
+    private Instant v4pStart;
+    private Instant v4pEnd;
+
     private boolean current;
 
     public boolean isC4pOpen() {
         Instant now = Instant.now();
         return c4pStart != null && c4pEnd != null && now.isAfter(c4pStart) && now.isBefore(c4pEnd);
+    }
+
+    public boolean isV4pOpen() {
+        Instant now = Instant.now();
+        return v4pStart != null && v4pEnd != null && now.isAfter(v4pStart) && now.isBefore(v4pEnd);
     }
 }
