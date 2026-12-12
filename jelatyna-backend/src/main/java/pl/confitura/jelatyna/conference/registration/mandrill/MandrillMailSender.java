@@ -9,6 +9,8 @@ import org.springframework.http.MediaType;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.html.HtmlEscapers;
 import com.microtripit.mandrillapp.lutung.MandrillApi;
 import com.microtripit.mandrillapp.lutung.model.MandrillApiError;
 import com.microtripit.mandrillapp.lutung.view.MandrillMessage;
@@ -23,7 +25,11 @@ class MandrillMailSender implements MailSender {
     private final MailConfigurationProperties properties;
 
     public MandrillMailSender(MailConfigurationProperties properties) {
-        this.api = new MandrillApi(properties.getApiKey());
+        this(new MandrillApi(properties.getApiKey()), properties);
+    }
+
+    MandrillMailSender(MandrillApi api, MailConfigurationProperties properties) {
+        this.api = api;
         this.properties = properties;
     }
 
@@ -43,7 +49,9 @@ class MandrillMailSender implements MailSender {
         log.info("Sending email of template {} to {}", template, messageInfo.maskedEmail());
         MandrillMessage message = new MandrillMessage();
         MandrillTemplate info = api.templates().info(template);
-        message.setHtml(api.templates().render(template, ImmutableMap.of("content", "fake"), messageInfo.getVariables()));
+        // No merge language is set, so Mandrill's default (mailchimp, *|NAME|*) puts values into the HTML as they are.
+        message.setHtml(api.templates().render(template, ImmutableMap.of("content", "fake"),
+                Maps.transformValues(messageInfo.getVariables(), HtmlEscapers.htmlEscaper()::escape)));
         message.setFromEmail(properties.getFromEmail());
         message.setFromName(properties.getFromName());
         message.setTo(recipients(address));

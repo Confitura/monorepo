@@ -125,26 +125,14 @@ public class RegistrationController {
     @Transactional
     public ResponseEntity<Object> arrived(
             @PathVariable String id,
-            @AuthenticationPrincipal Authentication authentication) {
+            @AuthenticationPrincipal JelatynaPrincipal registerer) {
+        boolean checkedIn = repository.markArrived(id, LocalDateTime.now(), registerer.getId()) == 1;
         ParticipationData user = repository.findById(id);
         if (user == null) {
             return ResponseEntity.notFound().build();
-        } else {
-            return arrived(user, (JelatynaPrincipal) authentication.getPrincipal());
         }
-    }
-
-    private ResponseEntity<Object> arrived(ParticipationData participationData, JelatynaPrincipal registerer) {
-        HttpStatus status = HttpStatus.OK;
-        if (participationData.alreadyArrived()) {
-            status = HttpStatus.CONFLICT;
-        } else {
-            participationData
-                    .setArrivalDate(LocalDateTime.now())
-                    .setRegisteredBy(registerer.getId());
-        }
-        Participant participant = new Participant(participationData, registerer);
-        return ResponseEntity.status(status).body(participant);
+        HttpStatus status = checkedIn ? HttpStatus.OK : HttpStatus.CONFLICT;
+        return ResponseEntity.status(status).body(new Participant(user, registerer));
     }
 
     private void sendTicketTo(ParticipationData user) {
