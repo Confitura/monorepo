@@ -1109,39 +1109,6 @@
         },
         "type" : "object"
       },
-      "Room" : {
-        "properties" : {
-          "createdBy" : {
-            "type" : "string"
-          },
-          "createdDate" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "day" : {
-            "$ref" : "#/components/schemas/Day"
-          },
-          "displayOrder" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "id" : {
-            "type" : "string"
-          },
-          "label" : {
-            "type" : "string"
-          },
-          "lastModifiedBy" : {
-            "type" : "string"
-          },
-          "lastModifiedDate" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [ "day", "displayOrder" ],
-        "type" : "object"
-      },
       "Speaker" : {
         "properties" : {
           "id" : {
@@ -1932,7 +1899,7 @@
     },
     "/agenda/{dayId}/rooms" : {
       "get" : {
-        "operationId" : "getAllRooms_1",
+        "operationId" : "getAllRooms",
         "parameters" : [ {
           "in" : "path",
           "name" : "dayId",
@@ -4098,96 +4065,6 @@
         },
         "summary" : "Store speaker photo",
         "tags" : [ "user-controller" ]
-      }
-    },
-    "/rooms" : {
-      "get" : {
-        "operationId" : "getAllRooms",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/InlineRoom"
-                  },
-                  "type" : "array"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
-      },
-      "post" : {
-        "operationId" : "saveRoom",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/Room"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/InlineRoom"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
-      }
-    },
-    "/rooms/{id}" : {
-      "delete" : {
-        "operationId" : "deleteRoom",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
-      },
-      "get" : {
-        "operationId" : "getRoomById",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/InlineRoom"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
       }
     },
     "/tags" : {
