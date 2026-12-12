@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.identity.user.web.SecurityHelper;
 import pl.confitura.jelatyna.conference.registration.domain.ParticipationData;
@@ -17,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.admin;
+import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.nonAdmins;
 
 class RegistrationControllerTest extends BaseIntegrationTest {
 
@@ -105,7 +108,7 @@ class RegistrationControllerTest extends BaseIntegrationTest {
     }
 
     @Test
-    void user_is_able_to_update_participation_data() throws Exception {
+    void admin_is_able_to_update_participation_data() throws Exception {
         //given user with participationData
         SecurityHelper.asAdmin();
         ParticipationData participationData = participationRepository.save(new ParticipationData().setVoucher(validVoucher));
@@ -116,6 +119,7 @@ class RegistrationControllerTest extends BaseIntegrationTest {
         //when user assigns token
         mockMvc.perform(
                 put("/participants/" + participationData.getId())
+                        .with(admin())
                         .content(voucherJson(voucher))
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().is2xxSuccessful());
@@ -139,6 +143,7 @@ class RegistrationControllerTest extends BaseIntegrationTest {
         //when user assigns token
         mockMvc.perform(
                 put("/participants/" + participationData.getId())
+                        .with(admin())
                         .content(voucherJson(voucher))
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isConflict());
@@ -146,5 +151,25 @@ class RegistrationControllerTest extends BaseIntegrationTest {
         //then token is assigned to participationData
         ParticipationData found = participationRepository.findById(participationData.getId());
         assertThat(found.getVoucher()).isNotEqualTo(voucher);
+    }
+
+    @Test
+    void only_admin_can_update_participation_data() throws Exception {
+        SecurityHelper.asAdmin();
+        ParticipationData participationData = participationRepository.save(new ParticipationData().setVoucher(validVoucher));
+        Voucher voucher = voucherService.generateVoucher("");
+        SecurityHelper.cleanSecurity();
+
+        for (RequestPostProcessor nonAdmin : nonAdmins()) {
+            mockMvc.perform(
+                    put("/participants/" + participationData.getId())
+                            .with(nonAdmin)
+                            .content(voucherJson(voucher))
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isForbidden());
+        }
+
+        ParticipationData found = participationRepository.findById(participationData.getId());
+        assertThat(found.getVoucher().getId()).isEqualTo(validVoucher.getId());
     }
 }

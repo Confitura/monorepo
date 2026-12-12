@@ -104,6 +104,7 @@ public class RegistrationController {
     }
 
     @PutMapping("/participants/{id}")
+    @PreAuthorize("@security.isAdmin()")
     @Transactional
     public ResponseEntity<Object> save(@RequestBody ParticipationData participationData, @PathVariable String id) {
         if (participationData.getVoucher() != null) {
