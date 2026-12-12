@@ -2,14 +2,13 @@ package pl.confitura.jelatyna.conference.presentation.domain;
 
 import jakarta.validation.constraints.Size;
 
-// The same limits as PresentationRequest.
 public record WorkshopRequest(
-        @Size(max = 255) String title,
-        @Size(max = 5000) String shortDescription,
-        @Size(max = 20000) String description,
-        @Size(max = 255) String level,
-        @Size(max = 255) String language,
-        @Size(max = 20) String[] tags,
+        @Size(max = PresentationRequest.TITLE_MAX) String title,
+        @Size(max = PresentationRequest.SHORT_DESCRIPTION_MAX) String shortDescription,
+        @Size(max = PresentationRequest.DESCRIPTION_MAX) String description,
+        @Size(max = PresentationRequest.LEVEL_MAX) String level,
+        @Size(max = PresentationRequest.LANGUAGE_MAX) String language,
+        @Size(max = PresentationRequest.TAGS_MAX) String[] tags,
         Boolean isFree,
         Double expectedPrice,
         Integer durationInMinutes,

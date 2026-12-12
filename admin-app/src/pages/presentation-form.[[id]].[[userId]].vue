@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {getAllTags, getPresentation, updatePresentation, addPresentationToUser} from "@/utils/api.ts";
+import {talkLimits} from "@/utils/talk-limits.ts";
 import {ref,onMounted} from 'vue'
 import type {PresentationRequest, Tag} from "@/utils/api";
 import {useAuthStore} from "@/stores/auth.ts";
@@ -83,7 +84,7 @@ function handleSubmit() {
       v-model="presentation.title"
       label="Title"
       counter
-      maxlength="255"
+      :maxlength="talkLimits.title"
       outlined
       required
       :rules="[requiredRule]"
@@ -93,7 +94,7 @@ function handleSubmit() {
       v-model="presentation.shortDescription"
       label="Short Description"
       counter
-      maxlength="5000"
+      :maxlength="talkLimits.shortDescription"
       outlined
       required
       :rules="[requiredRule]"
@@ -103,7 +104,7 @@ function handleSubmit() {
       v-model="presentation.description"
       label="Description"
       counter
-      maxlength="20000"
+      :maxlength="talkLimits.description"
       outlined
       rows="4"
       required

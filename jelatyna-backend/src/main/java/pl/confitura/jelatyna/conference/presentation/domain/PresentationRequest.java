@@ -2,14 +2,15 @@ package pl.confitura.jelatyna.conference.presentation.domain;
 
 import jakarta.validation.constraints.Size;
 
-// Title, level and language fit their varchar(255) columns; the descriptions leave room
-// well above the longest published talk.
 public record PresentationRequest(
-        @Size(max = 255) String title,
-        @Size(max = 5000) String shortDescription,
-        @Size(max = 20000) String description,
-        @Size(max = 255) String level,
-        @Size(max = 255) String language,
-        @Size(max = 20) String[] tags
+        @Size(max = TITLE_MAX) String title,
+        @Size(max = SHORT_DESCRIPTION_MAX) String shortDescription,
+        @Size(max = DESCRIPTION_MAX) String description,
+        @Size(max = LEVEL_MAX) String level,
+        @Size(max = LANGUAGE_MAX) String language,
+        @Size(max = TAGS_MAX) String[] tags
 ) {
+    // 255 is the varchar column length.
+    public static final int TITLE_MAX = 255, SHORT_DESCRIPTION_MAX = 5000, DESCRIPTION_MAX = 20000,
+            LEVEL_MAX = 255, LANGUAGE_MAX = 255, TAGS_MAX = 20;
 }

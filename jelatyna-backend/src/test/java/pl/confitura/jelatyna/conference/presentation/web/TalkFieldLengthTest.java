@@ -8,10 +8,8 @@ import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.user;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +24,7 @@ import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.conference.presentation.domain.Presentation;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRepository;
+import pl.confitura.jelatyna.conference.presentation.domain.PresentationRequest;
 import pl.confitura.jelatyna.identity.user.domain.User;
 import pl.confitura.jelatyna.identity.user.domain.UserRepository;
 
@@ -35,7 +34,11 @@ import pl.confitura.jelatyna.identity.user.domain.UserRepository;
 class TalkFieldLengthTest extends BaseIntegrationTest {
 
     private static final Map<String, Integer> LIMITS = Map.of(
-            "title", 255, "shortDescription", 5000, "description", 20000, "level", 255, "language", 255);
+            "title", PresentationRequest.TITLE_MAX,
+            "shortDescription", PresentationRequest.SHORT_DESCRIPTION_MAX,
+            "description", PresentationRequest.DESCRIPTION_MAX,
+            "level", PresentationRequest.LEVEL_MAX,
+            "language", PresentationRequest.LANGUAGE_MAX);
 
     @Autowired
     private PresentationRepository presentationRepository;
@@ -78,8 +81,9 @@ class TalkFieldLengthTest extends BaseIntegrationTest {
 
     @ParameterizedTest
     @EnumSource
-    void moreThanTwentyTagsAreRefused(Endpoint endpoint) throws Exception {
-        send(endpoint, Map.of("tags", Collections.nCopies(21, "java"))).andExpect(status().isBadRequest());
+    void tagsOverTheirLimitAreRefused(Endpoint endpoint) throws Exception {
+        send(endpoint, Map.of("tags", Collections.nCopies(PresentationRequest.TAGS_MAX + 1, "java")))
+                .andExpect(status().isBadRequest());
     }
 
     static Stream<Arguments> everyFieldOnEveryEndpoint() {
@@ -102,14 +106,6 @@ class TalkFieldLengthTest extends BaseIntegrationTest {
     }
 
     private Presentation talk(boolean workshop) {
-        return presentationRepository.save(new Presentation()
-                .setTitle("Talk")
-                .setShortDescription("short")
-                .setDescription("description")
-                .setLevel("beginner")
-                .setLanguage("Polish")
-                .setWorkshop(workshop)
-                .setSpeakers(new HashSet<>(Set.of(speaker)))
-                .setEdition(editionRepository.findCurrent()));
+        return presentationRepository.save(TestTalks.of(editionRepository.findCurrent(), workshop, speaker));
     }
 }
