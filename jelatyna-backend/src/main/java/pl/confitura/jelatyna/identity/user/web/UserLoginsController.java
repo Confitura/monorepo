@@ -4,7 +4,6 @@ import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
-import static org.springframework.util.StringUtils.hasText;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -214,10 +213,10 @@ public class UserLoginsController {
         List<Login> logins = loginRepository.findByUserId(absorbed.getId());
         logins.forEach(login -> login.moveTo(survivor));
         userRepository.delete(absorbed);
-        // A survivor that had no photo now shows the absorbed User's, so that one stays.
-        if (!hasText(absorbed.getPhoto()) || !absorbed.getPhoto().equals(survivor.getPhoto())) {
-            storage.delete(absorbed.getId(), "photos");
-        }
+        // A survivor that had no photo took the absorbed User's: its file is renamed after the survivor, so the
+        // survivor's next photo replaces it. The absorbed User's other files go.
+        survivor.setPhoto(storage.rename(survivor.getPhoto(), absorbed.getId(), survivor.getId(), "photos"));
+        storage.delete(absorbed.getId(), "photos");
         return new Moved(logins, talksMoved);
     }
 

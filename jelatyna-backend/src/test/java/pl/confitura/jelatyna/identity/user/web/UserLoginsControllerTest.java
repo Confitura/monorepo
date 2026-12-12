@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -252,23 +253,31 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
     void theAbsorbedUsersUploadedPhotoIsNoLongerServed() throws Exception {
         User signedIn = userRepository.save(new User().setName("Signed in").setPhoto("https://example.com/own.png"));
         User other = oauthUserService.mapToUser(gitHubUser(uniqueId()));
-        uploadPhoto(other);
+        uploadPhoto(other, "me.png");
 
         merge(signedIn, tokenService.asToken(other)).andExpect(status().isOk());
 
-        photo(other).andExpect(status().isNotFound());
+        photo(other, "png").andExpect(status().isNotFound());
     }
 
     @Test
-    void aSurvivorWithoutAPhotoKeepsServingTheOneItTakesFromTheAbsorbedUser() throws Exception {
+    void aSurvivorWithoutAPhotoTakesTheAbsorbedUsersAndItsNextPhotoReplacesIt() throws Exception {
         User admin = userRepository.save(new User().setName("Admin").setAdmin(true));
         User manual = userRepository.save(new User().setName("Added by an admin"));
         User signedIn = oauthUserService.mapToUser(gitHubUser(uniqueId()));
-        uploadPhoto(signedIn);
+        uploadPhoto(signedIn, "me.png");
 
         adminMerge(admin, manual, signedIn).andExpect(status().isNoContent());
 
-        photo(signedIn).andExpect(status().isOk());
+        mockMvc.perform(get("/users/" + manual.getId()).header(AUTHORIZATION, bearer(admin)))
+                .andExpect(jsonPath("$.photo").value(endsWith("/photos/" + manual.getId() + ".png")));
+        photo(manual, "png").andExpect(status().isOk());
+
+        uploadPhoto(manual, "me.jpg");
+
+        photo(signedIn, "png").andExpect(status().isNotFound());
+        photo(manual, "png").andExpect(status().isNotFound());
+        photo(manual, "jpg").andExpect(status().isOk());
     }
 
     @Test
@@ -625,11 +634,11 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
     void cancellingStopsServingThePhotoTheDeletedUserUploaded() throws Exception {
         User signedIn = userRepository.save(new User().setName("Signed in"));
         User brandNew = oauthUserService.mapToUser(gitHubUser(uniqueId()));
-        uploadPhoto(brandNew);
+        uploadPhoto(brandNew, "me.png");
 
         cancelMerge(signedIn, tokenService.asToken(brandNew)).andExpect(status().isNoContent());
 
-        photo(brandNew).andExpect(status().isNotFound());
+        photo(brandNew, "png").andExpect(status().isNotFound());
     }
 
     @ParameterizedTest
@@ -787,15 +796,15 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
                 .content(json(new UserLoginsController.MergeUsersRequest(secondToken))));
     }
 
-    private void uploadPhoto(User owner) throws Exception {
+    private void uploadPhoto(User owner, String fileName) throws Exception {
         mockMvc.perform(multipart("/resources/" + owner.getId())
-                        .file(new MockMultipartFile("file", "me.png", "image/png", new byte[]{1, 2, 3}))
+                        .file(new MockMultipartFile("file", fileName, "image/png", new byte[]{1, 2, 3}))
                         .header(AUTHORIZATION, bearer(owner)))
                 .andExpect(status().isOk());
     }
 
-    private ResultActions photo(User owner) throws Exception {
-        return mockMvc.perform(get(resources.path() + "/photos/" + owner.getId() + ".png"));
+    private ResultActions photo(User owner, String extension) throws Exception {
+        return mockMvc.perform(get(resources.path() + "/photos/" + owner.getId() + "." + extension));
     }
 
     private String bearer(User user) {

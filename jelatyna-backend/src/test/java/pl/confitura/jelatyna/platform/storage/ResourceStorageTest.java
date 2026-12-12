@@ -75,6 +75,19 @@ class ResourceStorageTest {
     }
 
     @Test
+    void renamesTheStoredFileAUrlPointsToAndLeavesAnyOtherUrlAsItIs() throws IOException {
+        String url = storage().storePhoto("u1", file("me.png"), "photos");
+
+        assertThat(storage().rename(url, "u1", "u2", "photos")).isEqualTo("https://res.example/resources/photos/u2.png");
+        assertThat(folder.resolve("photos").resolve("u1.png")).doesNotExist();
+        assertThat(folder.resolve("photos").resolve("u2.png")).exists();
+
+        String elsewhere = "https://avatars.example/u/12345";
+        assertThat(storage().rename(elsewhere, "u2", "u3", "photos")).isEqualTo(elsewhere);
+        assertThat(folder.resolve("photos").resolve("u2.png")).exists();
+    }
+
+    @Test
     void deletesTheFilesStoredUnderANameWhateverTheirExtension() throws IOException {
         storage().store("u1", file("me.png"), "photos");
         storage().store("u1", file("me.svg"), "photos");
