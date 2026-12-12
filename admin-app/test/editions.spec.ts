@@ -22,6 +22,8 @@ const editions = [
     lastDay: '2026-09-26',
     c4pStart: '2026-01-10T09:30:00Z',
     c4pEnd: '2026-12-31T22:30:00Z',
+    v4pStart: '2026-08-10T08:00:00Z',
+    v4pEnd: '2026-08-31T21:59:00Z',
   },
   {
     id: 'e2025',
@@ -246,6 +248,8 @@ describe('admin editions page', () => {
         lastDay: '2027-09-26',
         c4pStart: '2027-01-10T09:30:00.000Z',
         c4pEnd: '2027-12-31T22:30:00.000Z',
+        v4pStart: '2027-08-10T08:00:00.000Z',
+        v4pEnd: '2027-08-31T21:59:00.000Z',
       },
     })
     expect(api.createEdition).not.toHaveBeenCalled()
@@ -287,6 +291,19 @@ describe('admin editions page', () => {
     expect(body.c4pEnd).toBe('2027-03-01T22:30:00.000Z')
   })
 
+  it('sends a vote-for-papers start without an end, leaving voting open afterwards', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    const vm = wrapper.vm as any
+    fillNew2027(vm)
+    vm.form.v4pStart = '2027-08-10T10:00'
+    vm.save()
+    await flushPromises()
+    const body = api.createEdition.mock.calls[0][0].body
+    expect(body.v4pStart).toBe('2027-08-10T08:00:00.000Z')
+    expect(body.v4pEnd).toBeUndefined()
+  })
+
   it('edits an edition with its dates shown in Warsaw time, repeating the stored year', async () => {
     const wrapper = mountPage()
     await flushPromises()
@@ -298,6 +315,8 @@ describe('admin editions page', () => {
       lastDay: '2026-09-26',
       c4pStart: '2026-01-10T10:30',
       c4pEnd: '2026-12-31T23:30',
+      v4pStart: '2026-08-10T10:00',
+      v4pEnd: '2026-08-31T23:59',
     })
     vm.form.name = 'Confitura 2026!'
     vm.save()
@@ -311,6 +330,8 @@ describe('admin editions page', () => {
         lastDay: '2026-09-26',
         c4pStart: '2026-01-10T09:30:00Z',
         c4pEnd: '2026-12-31T22:30:00Z',
+        v4pStart: '2026-08-10T08:00:00Z',
+        v4pEnd: '2026-08-31T21:59:00Z',
       },
     })
     expect(vm.dialog).toBe(false)
@@ -382,6 +403,7 @@ describe('admin editions page', () => {
   it.each([
     ['only one C4P date is entered', (f: any) => (f.c4pEnd = '')],
     ['the C4P ends when it starts', (f: any) => (f.c4pEnd = f.c4pStart)],
+    ['the vote for papers ends when it starts', (f: any) => (f.v4pEnd = f.v4pStart)],
     ['the last day is before the conference starts', (f: any) => (f.lastDay = '2026-09-24')],
     ['the name is empty', (f: any) => (f.name = ' ')],
   ])('does not save when %s', async (_, change) => {
