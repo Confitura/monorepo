@@ -117,8 +117,12 @@ class UserAdminControllerTest extends BaseIntegrationTest {
     }
 
     @Test
-    void createManualRefusesAWebsiteThatIsNotAnHttpAddress() throws Exception {
+    void createManualSavesTheWebsiteAsAnHttpAddress() throws Exception {
         SecurityHelper.asAdmin();
+        mockMvc.perform(post("/users/manual")
+                        .content("{\"name\":\"Ann\",\"email\":\"ann@example.com\",\"www\":\"ann.example.com\"}")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.www").value("https://ann.example.com"));
         mockMvc.perform(post("/users/manual")
                         .content("{\"name\":\"Bob\",\"email\":\"bob@example.com\",\"www\":\"ftp://bob.example.com\"}")
                         .contentType(MediaType.APPLICATION_JSON))

@@ -65,7 +65,7 @@ public class UserAdminController {
     @Transactional
     // Documented as the API's User (registration's UserWithTicket) by reference: the entity alone would replace that schema.
     public ResponseEntity<FullUser> createManual(@RequestBody @Schema(ref = "#/components/schemas/User") User user) {
-        if (!user.hasValidWebsite()) {
+        if (!user.normalizeWebsite()) {
             return ResponseEntity.badRequest().build();
         }
         if (user.getPhoto() == null || user.getPhoto().isBlank()) {

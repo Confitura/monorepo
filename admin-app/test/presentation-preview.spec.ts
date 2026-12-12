@@ -44,19 +44,20 @@ describe('admin presentation preview', () => {
     expect(wrapper.text()).toContain('@ada')
   })
 
-  it('links a speaker website only when it is an http(s) address', async () => {
+  it('links a speaker website over http(s) only', async () => {
     const profiles: Record<string, object> = {
       u1: { id: 'u1', name: 'Ada', www: 'https://ada.example.test' },
       u2: { id: 'u2', name: 'Grace', www: 'ftp://grace.example.test' },
+      u3: { id: 'u3', name: 'Linus', www: 'linus.example.test' },
     }
     api.getAllPresentations.mockResolvedValue({ data: [{ id: 'p1', title: 'Talk' }] })
-    api.getCospeakers.mockResolvedValue({ data: [{ id: 'u1' }, { id: 'u2' }] })
+    api.getCospeakers.mockResolvedValue({ data: [{ id: 'u1' }, { id: 'u2' }, { id: 'u3' }] })
     api.getById.mockImplementation(({ path }: { path: { id: string } }) => Promise.resolve({ data: profiles[path.id] }))
 
     const wrapper = await mountPreview()
 
     const links = wrapper.findAll('a')
-    expect(links.map((link) => link.attributes('href'))).toEqual(['https://ada.example.test'])
+    expect(links.map((link) => link.attributes('href'))).toEqual(['https://ada.example.test', 'https://linus.example.test'])
     expect(links[0]!.attributes('rel')).toBe('noopener noreferrer')
   })
 })
