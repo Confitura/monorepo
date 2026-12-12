@@ -2,6 +2,8 @@ package pl.confitura.jelatyna.conference.agenda.web;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -135,6 +137,19 @@ class DayControllerTest extends BaseIntegrationTest {
                 .andExpect(status().isCreated());
 
         assertThat(dayRepository.findInCurrentEditionById("day-3")).isNotNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"day 3", "day/3", "../day-3", "dzień-3", ""})
+    @WithMockUser(roles = "ADMIN")
+    void aDayIdMustBeLettersDigitsHyphensAndUnderscores(String id) throws Exception {
+        mockMvc.perform(post("/days")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"id":"%s","label":"Day 3","date":"2025-09-03","displayOrder":3}""".formatted(id)))
+                .andExpect(status().isBadRequest());
+
+        assertThat(dayRepository.findAllInCurrentEdition()).extracting(Day::getId).containsExactlyInAnyOrder("day-1", "day-2");
     }
 
     @Test

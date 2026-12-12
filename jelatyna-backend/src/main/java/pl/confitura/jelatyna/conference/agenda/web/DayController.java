@@ -43,6 +43,9 @@ public class DayController {
 
     @PostMapping
     public ResponseEntity<InlineDay> saveDay(@RequestBody Day day) {
+        if (!Day.isValidId(day.getId())) {
+            return ResponseEntity.badRequest().build();
+        }
         Day savedDay = dayRepository.save(day.setEdition(editionRepository.findCurrent()));
         return ResponseEntity.status(CREATED).body(InlineDay.from(savedDay));
     }
