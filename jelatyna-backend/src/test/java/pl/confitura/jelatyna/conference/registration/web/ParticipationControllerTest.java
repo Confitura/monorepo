@@ -70,10 +70,10 @@ class ParticipationControllerTest extends BaseIntegrationTest {
     void aTicketWithoutAnEmailGoesOnlyToTheFirstUserWhoTakesIt() throws Exception {
         User first = userRepository.save(new User().setName("First"));
         User second = userRepository.save(new User().setName("Second"));
-        ParticipationData ticket = ticket();
+        ParticipationData ticket = ticketFor(" ");
         assign(ticket, first, first).andExpect(status().isOk());
 
-        assign(ticket, second, second).andExpect(status().isForbidden());
+        assign(ticket, second, second).andExpect(status().isConflict());
         assign(ticket, first, first).andExpect(status().isOk());
     }
 
@@ -95,7 +95,7 @@ class ParticipationControllerTest extends BaseIntegrationTest {
         ParticipationData ticket = ticketFor("owner@example.com");
         assign(ticket, first, first).andExpect(status().isOk());
 
-        assign(ticket, second, second).andExpect(status().isForbidden());
+        assign(ticket, second, second).andExpect(status().isConflict());
     }
 
     @Test

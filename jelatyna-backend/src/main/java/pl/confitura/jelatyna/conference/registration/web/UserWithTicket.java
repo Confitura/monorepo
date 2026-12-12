@@ -12,7 +12,6 @@ import pl.confitura.jelatyna.identity.user.domain.User;
 @Schema(name = "User")
 public record UserWithTicket(@JsonUnwrapped User user, ParticipationDataPublic participationData, boolean speaker) {
 
-    // The ticket shows only its id, names and email.
     UserWithTicket(User user, ParticipationData ticket, boolean speaker) {
         this(user, ticket == null ? null : new ParticipationDataPublic(ticket), speaker);
     }

@@ -1,9 +1,11 @@
 package pl.confitura.jelatyna.conference.registration.web;
 
+import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
-import static org.springframework.util.StringUtils.hasText;
 
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,21 +38,21 @@ public class ParticipationController {
         User current = userRepository.findById(userId);
         ParticipationData ticket = participationRepository.findById(participationData.getId());
         // An admin sees every ticket anyway, so may give any of them.
-        if (ticket != null && !security.isAdmin() && !mayHold(current, ticket)) {
+        if (ticket != null && !security.isAdmin() && !ticket.isClaimableBy(current.getEmail())) {
             return ResponseEntity.status(FORBIDDEN).build();
         }
         // An unknown ticket id clears the User's ticket, as it did when User mapped the ticket itself.
         current.setParticipationDataId(ticket == null ? null : ticket.getId());
-        return ResponseEntity.ok(new UserWithTicket(userRepository.save(current), ticket, speakers.isSpeaker(userId)));
-    }
-
-    // A ticket goes to one User only: the one with its email (ignoring case and surrounding spaces), or for a ticket
-    // without an email, the first who takes it.
-    private boolean mayHold(User user, ParticipationData ticket) {
-        if (userRepository.existsByParticipationDataIdAndIdNot(ticket.getId(), user.getId())) {
-            return false;
+        try {
+            User saved = userRepository.saveAndFlush(current);
+            return ResponseEntity.ok(new UserWithTicket(saved, ticket, speakers.isSpeaker(userId)));
+        } catch (DataIntegrityViolationException e) {
+            if (e.getCause() instanceof ConstraintViolationException violation
+                    && "users_participation_data_id_key".equals(violation.getConstraintName())) {
+                // Another User holds the ticket.
+                return ResponseEntity.status(CONFLICT).build();
+            }
+            throw e;
         }
-        return !hasText(ticket.getEmail())
-                || user.getEmail() != null && ticket.getEmail().trim().equalsIgnoreCase(user.getEmail().trim());
     }
 }
