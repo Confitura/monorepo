@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import pl.confitura.jelatyna.BaseIntegrationTest;
@@ -53,7 +54,7 @@ class ChatControllerTest extends BaseIntegrationTest {
         stubDatalinksAnswer("{\"response\":\"The talk is by spk-1\"}");
 
         var mvcResult = mockMvc.perform(post("/chat/ask")
-                        .header("X-Forwarded-For", "10.0.0.1")
+                        .with(remoteAddr("10.0.0.1"))
                         .contentType(APPLICATION_JSON)
                         .content("{\"question\":\"who speaks about kafka?\"}"))
                 .andReturn();
@@ -72,7 +73,7 @@ class ChatControllerTest extends BaseIntegrationTest {
         stubDatalinksAnswer("{\"response\":\"kłamstwa\"}");
 
         var mvcResult = mockMvc.perform(post("/chat/ask")
-                        .header("X-Forwarded-For", "10.0.0.9")
+                        .with(remoteAddr("10.0.0.9"))
                         .contentType(APPLICATION_JSON)
                         .content("{\"question\":\"q\"}"))
                 .andReturn();
@@ -105,7 +106,7 @@ class ChatControllerTest extends BaseIntegrationTest {
         stubDatalinksAnswer("{\"response\":\"ok\"}");
 
         var mvcResult = mockMvc.perform(post("/chat/ask")
-                        .header("X-Forwarded-For", "10.0.0.2")
+                        .with(remoteAddr("10.0.0.2"))
                         .contentType(APPLICATION_JSON)
                         .content("{\"question\":\"What is Artur Laskowski presenting?\"}"))
                 .andReturn();
@@ -122,14 +123,14 @@ class ChatControllerTest extends BaseIntegrationTest {
 
         // rate-limit-per-minute=1: the second request from the same client is throttled.
         var first = mockMvc.perform(post("/chat/ask")
-                        .header("X-Forwarded-For", "10.0.0.3")
+                        .with(remoteAddr("10.0.0.3"))
                         .contentType(APPLICATION_JSON)
                         .content("{\"question\":\"first\"}"))
                 .andReturn();
         mockMvc.perform(asyncDispatch(first)).andExpect(status().isOk());
 
         mockMvc.perform(post("/chat/ask")
-                        .header("X-Forwarded-For", "10.0.0.3")
+                        .with(remoteAddr("10.0.0.3"))
                         .contentType(APPLICATION_JSON)
                         .content("{\"question\":\"second\"}"))
                 .andExpect(status().isTooManyRequests());
@@ -139,7 +140,7 @@ class ChatControllerTest extends BaseIntegrationTest {
     void rejectsOverlongQuestionWithPayloadTooLarge() throws Exception {
         String longQuestion = "q".repeat(600); // default max is 500
         mockMvc.perform(post("/chat/ask")
-                        .header("X-Forwarded-For", "10.0.0.4")
+                        .with(remoteAddr("10.0.0.4"))
                         .contentType(APPLICATION_JSON)
                         .content("{\"question\":\"" + longQuestion + "\"}"))
                 .andExpect(status().isContentTooLarge());
@@ -150,6 +151,14 @@ class ChatControllerTest extends BaseIntegrationTest {
         mockMvc.perform(get("/chat/status"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enabled").value(true));
+    }
+
+    // Each test calls from its own address, so the rate limit of one doesn't throttle the next.
+    private static RequestPostProcessor remoteAddr(String address) {
+        return request -> {
+            request.setRemoteAddr(address);
+            return request;
+        };
     }
 
     private void stubDatalinksAnswer(String answerJson) {

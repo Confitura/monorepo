@@ -2,6 +2,9 @@ server:
   port: 8080
   servlet:
     context-path: /api
+  # Tomcat takes the client address from X-Forwarded-For only for hops sent by a proxy on a private
+  # network (server.tomcat.remoteip.internal-proxies), like the one in front of the backend in prod.
+  forward-headers-strategy: native
 
 twitter:
   api-key: KEY
