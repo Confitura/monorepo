@@ -652,7 +652,6 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
 
         mockMvc.perform(get("/users/" + user.getId() + "/logins").header(AUTHORIZATION, earlier))
                 .andExpect(status().isUnauthorized());
-        // A token's issue time holds whole seconds, so the next sign-in counts from the next one.
         mockMvc.perform(get("/users/" + user.getId() + "/logins")
                         .header(AUTHORIZATION, "Bearer " + tokenSignedInAt(user, Instant.now().plusSeconds(1))))
                 .andExpect(status().isOk());

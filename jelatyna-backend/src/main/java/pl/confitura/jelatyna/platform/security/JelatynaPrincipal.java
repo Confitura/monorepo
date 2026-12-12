@@ -19,6 +19,5 @@ public class JelatynaPrincipal {
     public boolean volunteer;
     // When the person signed in; null for tokens issued before it was recorded.
     public Instant authTime;
-    // When the token was issued, in whole seconds.
     public Instant issuedAt;
 }

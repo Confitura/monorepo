@@ -43,12 +43,10 @@ class JwtAuthenticationFilter extends AuthenticationFilter {
             throws IOException, ServletException {
         HttpServletRequest request = (HttpServletRequest) servletRequest;
         try {
-            String refusal = doAuthorize(request);
-            if (refusal == null) {
-                filterChain.doFilter(servletRequest, servletResponse);
-            } else {
-                unauthorized((HttpServletResponse) servletResponse, refusal);
-            }
+            doAuthorize(request);
+            filterChain.doFilter(servletRequest, servletResponse);
+        } catch (TokenRefused ex) {
+            unauthorized((HttpServletResponse) servletResponse, ex.getMessage());
         } catch (ExpiredJwtException ex) {
             log.error("Error on parsing token", ex);
             unauthorized((HttpServletResponse) servletResponse, "Token Expired!");
@@ -61,26 +59,24 @@ class JwtAuthenticationFilter extends AuthenticationFilter {
 
     // Tokens live for months, so the User they name may have been deleted (or merged into
     // another) since, its roles changed and its sessions ended; loading it by primary key is the
-    // one lookup per request, and its roles replace those the token carries. Answers why the
-    // token is refused, or null.
-    private String doAuthorize(HttpServletRequest request) {
+    // one lookup per request, and its roles replace those the token carries.
+    private void doAuthorize(HttpServletRequest request) {
         String authorization = request.getHeader("Authorization");
         if (authorization != null) {
             var principal = tokenService.toUser(authorization.replaceFirst("Bearer ", ""));
             User user = userRepository.findById(principal.getId());
             if (user == null) {
                 log.info("Rejected token of user {} that no longer exists", principal.getId());
-                return "User no longer exists!";
+                throw new TokenRefused("User no longer exists!");
             }
             if (user.refusesTokenIssuedAt(principal.getIssuedAt())) {
                 log.info("Rejected token of user {} issued before its session cutoff", principal.getId());
-                return "Session ended!";
+                throw new TokenRefused("Session ended!");
             }
             principal.setAdmin(user.isAdmin()).setVolunteer(user.isVolunteer());
             var authenticationToken = new PreAuthenticatedAuthenticationToken(principal, "", getAuthorities(principal));
             SecurityContextHolder.getContext().setAuthentication(authenticationToken);
         }
-        return null;
     }
 
     private void unauthorized(HttpServletResponse response, String message) throws IOException {
@@ -94,6 +90,12 @@ class JwtAuthenticationFilter extends AuthenticationFilter {
             return Collections.singletonList(new SimpleGrantedAuthority(SecurityConfiguration.ADMIN));
         } else {
             return Collections.emptyList();
+        }
+    }
+
+    private static class TokenRefused extends RuntimeException {
+        TokenRefused(String message) {
+            super(message);
         }
     }
 }
