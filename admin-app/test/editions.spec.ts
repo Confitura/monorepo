@@ -291,19 +291,6 @@ describe('admin editions page', () => {
     expect(body.c4pEnd).toBe('2027-03-01T22:30:00.000Z')
   })
 
-  it('sends a vote-for-papers start without an end, leaving voting open afterwards', async () => {
-    const wrapper = mountPage()
-    await flushPromises()
-    const vm = wrapper.vm as any
-    fillNew2027(vm)
-    vm.form.v4pStart = '2027-08-10T10:00'
-    vm.save()
-    await flushPromises()
-    const body = api.createEdition.mock.calls[0][0].body
-    expect(body.v4pStart).toBe('2027-08-10T08:00:00.000Z')
-    expect(body.v4pEnd).toBeUndefined()
-  })
-
   it('edits an edition with its dates shown in Warsaw time, repeating the stored year', async () => {
     const wrapper = mountPage()
     await flushPromises()
@@ -403,6 +390,7 @@ describe('admin editions page', () => {
   it.each([
     ['only one C4P date is entered', (f: any) => (f.c4pEnd = '')],
     ['the C4P ends when it starts', (f: any) => (f.c4pEnd = f.c4pStart)],
+    ['only one vote-for-papers date is entered', (f: any) => (f.v4pEnd = '')],
     ['the vote for papers ends when it starts', (f: any) => (f.v4pEnd = f.v4pStart)],
     ['the last day is before the conference starts', (f: any) => (f.lastDay = '2026-09-24')],
     ['the name is empty', (f: any) => (f.name = ' ')],

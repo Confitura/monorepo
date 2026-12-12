@@ -48,7 +48,8 @@ const problem = computed(() => {
   if (!f.name.trim() || !f.conferenceStart || !f.lastDay || (!editing.value && !f.year)) return 'Fill in all required fields'
   if (!f.c4pStart !== !f.c4pEnd) return 'Enter both C4P dates, or neither'
   if (f.c4pStart && f.c4pEnd <= f.c4pStart) return 'C4P must end after it starts'
-  if (f.v4pStart && f.v4pEnd && f.v4pEnd <= f.v4pStart) return 'Vote for papers must end after it starts'
+  if (!f.v4pStart !== !f.v4pEnd) return 'Enter both vote-for-papers dates, or neither'
+  if (f.v4pStart && f.v4pEnd <= f.v4pStart) return 'Vote for papers must end after it starts'
   if (f.lastDay < f.conferenceStart.slice(0, 10)) return 'The last day cannot be before the conference starts'
   return ''
 })
@@ -173,7 +174,7 @@ function save() {
     name: f.name.trim(),
     conferenceStart: instantOf('conferenceStart'),
     lastDay: f.lastDay,
-    // The update replaces the whole Edition: leaving both out closes the C4P.
+    // The update replaces the whole Edition: leaving both dates of a period out closes it.
     c4pStart: instantOf('c4pStart'),
     c4pEnd: instantOf('c4pEnd'),
     v4pStart: instantOf('v4pStart'),
@@ -330,7 +331,7 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, openClone,
             v-model="form.v4pStart"
             type="datetime-local"
             label="Vote for papers start (Europe/Warsaw)"
-            hint="An empty vote-for-papers date leaves voting open on that side"
+            hint="Leave both vote-for-papers dates empty to keep voting closed"
             persistent-hint
           />
           <v-text-field v-model="form.v4pEnd" type="datetime-local" label="Vote for papers end (Europe/Warsaw)" />
