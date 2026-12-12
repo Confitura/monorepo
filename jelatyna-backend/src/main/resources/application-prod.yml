@@ -70,3 +70,7 @@ chat:
 voting:
   # New ballots one client address may start per hour; reopening a ballot doesn't count.
   ballots-per-client-per-hour: ${VOTING_BALLOTS_PER_CLIENT_PER_HOUR:30}
+
+rating:
+  # New ratings one client address may send per hour; changing a rating doesn't count.
+  ratings-per-client-per-hour: ${RATING_RATINGS_PER_CLIENT_PER_HOUR:500}
