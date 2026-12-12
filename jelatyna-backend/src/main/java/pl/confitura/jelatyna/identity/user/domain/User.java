@@ -2,6 +2,7 @@ package pl.confitura.jelatyna.identity.user.domain;
 
 import static org.springframework.util.StringUtils.hasText;
 
+import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.UUID;
@@ -54,8 +55,20 @@ public class User extends AuditedEntity {
     @JsonIgnore
     private String participationDataId;
 
+    @JsonIgnore
+    private Instant sessionCutoff;
+
     public boolean isParticipant() {
         return participationDataId != null;
+    }
+
+    public void endSessions() {
+        sessionCutoff = Instant.now();
+    }
+
+    // A token's issue time holds whole seconds, so one from the cutoff's own second may predate it and is refused too.
+    public boolean refusesTokenIssuedAt(Instant issuedAt) {
+        return sessionCutoff != null && (issuedAt == null || issuedAt.isBefore(sessionCutoff));
     }
 
 

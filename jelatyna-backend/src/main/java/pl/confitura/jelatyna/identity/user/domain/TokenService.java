@@ -71,6 +71,7 @@ public class TokenService {
                                 .setAdmin((Boolean) body.get("isAdmin"))
                                 .setVolunteer((Boolean) body.get("isVolunteer"))
                                 .setAuthTime(authTime(body))
+                                .setIssuedAt(body.getIssuedAt() == null ? null : body.getIssuedAt().toInstant())
                                 ;
                     }
                 });
