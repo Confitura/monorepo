@@ -6,9 +6,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.admin;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.identity.user.domain.TokenService;
 import pl.confitura.jelatyna.identity.user.domain.User;
@@ -24,6 +32,9 @@ class JwtAuthenticationFilterTest extends BaseIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Value("${app.jwt.secret-key}")
+    private String jwtSecretKey;
 
     @Test
     void acceptsTheTokenOfAnExistingUser() throws Exception {
@@ -43,6 +54,21 @@ class JwtAuthenticationFilterTest extends BaseIntegrationTest {
         mockMvc.perform(post("/tokens/refresh-token")
                         .header(AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aTokenIssuedBeforeTheUsersSessionCutoffIsRefusedAndOneIssuedAfterItWorks() throws Exception {
+        Instant cutoff = Instant.now().minus(Duration.ofHours(1));
+        User user = userRepository.save(new User().setName("Signed out").setSessionCutoff(cutoff));
+        String issuedBefore = Jwts.builder().claim("isAdmin", false).claim("isVolunteer", false)
+                .id(user.getId()).issuedAt(Date.from(cutoff.minusSeconds(1)))
+                .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecretKey)))
+                .compact();
+
+        mockMvc.perform(post("/tokens/refresh-token").header(AUTHORIZATION, "Bearer " + issuedBefore))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/tokens/refresh-token").header(AUTHORIZATION, "Bearer " + tokenService.asToken(user)))
+                .andExpect(status().isOk());
     }
 
     // Tokens live for months, so the roles they carry may be outdated by the next request.
