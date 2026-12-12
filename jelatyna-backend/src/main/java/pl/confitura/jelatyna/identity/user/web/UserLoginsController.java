@@ -6,7 +6,6 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -80,7 +79,7 @@ public class UserLoginsController {
             throw new ResponseStatusException(CONFLICT, "The last login cannot be removed: the user could not sign in again");
         }
         loginRepository.delete(login);
-        login.getUser().setSessionCutoff(Instant.now());
+        login.getUser().endSessions();
         log.atInfo().setMessage("Unlinked login")
                 .addKeyValue("actorUserId", principal.getId())
                 .addKeyValue("userId", id)

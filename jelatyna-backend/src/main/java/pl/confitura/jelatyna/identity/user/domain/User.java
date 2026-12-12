@@ -55,12 +55,15 @@ public class User extends AuditedEntity {
     @JsonIgnore
     private String participationDataId;
 
-    // Tokens issued before it are refused, so every session started earlier ends; null refuses none.
     @JsonIgnore
     private Instant sessionCutoff;
 
     public boolean isParticipant() {
         return participationDataId != null;
+    }
+
+    public void endSessions() {
+        sessionCutoff = Instant.now();
     }
 
     // A token's issue time holds whole seconds, so one from the cutoff's own second may predate it and is refused too.
