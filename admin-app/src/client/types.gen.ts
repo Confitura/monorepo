@@ -328,6 +328,13 @@ export type ParticipationData = {
     voucher?: Voucher;
 };
 
+export type ParticipationDataPublic = {
+    email?: string;
+    firstName?: string;
+    id?: string;
+    lastName?: string;
+};
+
 export type PartnerDto = {
     description?: string;
     id?: string;
@@ -491,7 +498,7 @@ export type User = {
     lastModifiedDate?: string;
     name?: string;
     participant?: boolean;
-    participationData?: ParticipationData;
+    participationData?: ParticipationDataPublic;
     photo?: string;
     privacyPolicyAccepted?: boolean;
     speaker?: boolean;
