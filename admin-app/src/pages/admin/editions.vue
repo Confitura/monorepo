@@ -195,7 +195,7 @@ function save() {
 function refusalReason(e: any) {
   switch (e?.response?.status) {
     case 409:
-      return 'Cannot delete this Edition: it is the current one or has talks, workshops or agenda days'
+      return 'Cannot delete this Edition: it is the current one or has talks, workshops or agenda entries'
     case 404:
       return 'This Edition no longer exists'
     default:

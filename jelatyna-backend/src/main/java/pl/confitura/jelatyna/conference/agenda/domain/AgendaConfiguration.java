@@ -25,4 +25,10 @@ class AgendaConfiguration {
                                       TimeSlotsRepository timeSlotsRepository) {
         return new AgendaGridCloner(dayRepository, roomRepository, timeSlotsRepository);
     }
+
+    @Bean
+    AgendaGridRemover agendaGridRemover(DayRepository dayRepository, RoomRepository roomRepository,
+                                        TimeSlotsRepository timeSlotsRepository) {
+        return new AgendaGridRemover(dayRepository, roomRepository, timeSlotsRepository);
+    }
 }

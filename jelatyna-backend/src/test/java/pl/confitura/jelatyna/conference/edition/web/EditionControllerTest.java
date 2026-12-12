@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.FileSystemUtils;
 import pl.confitura.jelatyna.BaseIntegrationTest;
+import pl.confitura.jelatyna.conference.agenda.domain.AgendaEntry;
 import pl.confitura.jelatyna.conference.agenda.domain.Day;
 import pl.confitura.jelatyna.conference.agenda.domain.DayRepository;
 import pl.confitura.jelatyna.conference.agenda.domain.Room;
@@ -103,6 +104,7 @@ class EditionControllerTest extends BaseIntegrationTest {
             String notCurrent = "(select e from Edition e where e.current = false)";
             entityManager.createQuery("delete from Presentation p where p.edition in " + notCurrent).executeUpdate();
             String notCurrentIds = "(select id from edition where current = false)";
+            entityManager.createNativeQuery("delete from agenda where time_slot_edition_id in " + notCurrentIds).executeUpdate();
             entityManager.createNativeQuery("delete from agenda_time_slot where edition_id in " + notCurrentIds).executeUpdate();
             entityManager.createNativeQuery("delete from agenda_room where edition_id in " + notCurrentIds).executeUpdate();
             entityManager.createQuery("delete from Day d where d.edition in " + notCurrent).executeUpdate();
@@ -419,14 +421,36 @@ class EditionControllerTest extends BaseIntegrationTest {
     }
 
     @Test
-    void refusesToDeleteTheCurrentEditionOrOneWithATalkWorkshopOrAgendaDay() throws Exception {
-        Edition withDay = persist(edition(2028));
+    void deletesAnEditionWithItsAgendaGridWhenNothingIsScheduledInIt() throws Exception {
+        Edition cloned = persist(edition(2028));
+        Day day = persist(new Day().setId("edition-test-day").setDate(LocalDate.parse("2028-09-22")).setLabel("Day 1")
+                .setDisplayOrder(1).setEdition(cloned));
+        persist(new Room().setId("edition-test-room").setLabel("Room A").setDisplayOrder(1).setDay(day));
+        persist(new TimeSlot().setId(day, 0).setStart(LocalTime.of(9, 0)).setEnd(LocalTime.of(10, 0)));
+
+        mockMvc.perform(delete("/editions/" + cloned.getId()).with(admin()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/editions").with(admin()))
+                .andExpect(jsonPath("$[*].year", contains(2027, 2026, 2025)));
+        assertThat(dayRepository.findAllIn(cloned)).isEmpty();
+        assertThat(roomRepository.findByDay(day)).isEmpty();
+        assertThat(timeSlotsRepository.findByDay(day)).isEmpty();
+    }
+
+    @Test
+    void refusesToDeleteTheCurrentEditionOrOneWithATalkWorkshopOrAgendaEntry() throws Exception {
+        Edition withEntry = persist(edition(2028));
         persist(presentation(past).setWorkshop(false));
         persist(presentation(next).setWorkshop(true));
-        persist(new Day().setId("edition-test-day").setDate(LocalDate.parse("2028-09-22")).setLabel("Day 1")
-                .setDisplayOrder(1).setEdition(withDay));
+        Day day = persist(new Day().setId("edition-test-day").setDate(LocalDate.parse("2028-09-22")).setLabel("Day 1")
+                .setDisplayOrder(1).setEdition(withEntry));
+        TimeSlot slot = persist(new TimeSlot().setId(day, 0).setStart(LocalTime.of(12, 0)).setEnd(LocalTime.of(13, 0))
+                .setForAllRooms(true));
+        // Not a talk, but still something an admin put on the agenda.
+        persist(new AgendaEntry().setTimeSlot(slot).setLabel("Lunch"));
 
-        for (Edition kept : List.of(editionRepository.findCurrent(), past, next, withDay)) {
+        for (Edition kept : List.of(editionRepository.findCurrent(), past, next, withEntry)) {
             mockMvc.perform(delete("/editions/" + kept.getId()).with(admin()))
                     .andExpect(status().isConflict());
         }
