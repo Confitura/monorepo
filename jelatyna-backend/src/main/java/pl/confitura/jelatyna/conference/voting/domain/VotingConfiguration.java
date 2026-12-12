@@ -10,9 +10,4 @@ class VotingConfiguration {
     VoterIpsCleaner voterIpsCleaner(VoteRepository voteRepository) {
         return new VoterIpsCleaner(voteRepository);
     }
-
-    @Bean
-    TalkVotesRemover talkVotesRemover(VoteRepository voteRepository) {
-        return new TalkVotesRemover(voteRepository);
-    }
 }

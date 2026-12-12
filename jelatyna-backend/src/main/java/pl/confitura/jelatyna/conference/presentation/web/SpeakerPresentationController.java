@@ -14,10 +14,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -27,7 +25,6 @@ import pl.confitura.jelatyna.conference.edition.domain.Edition;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.identity.user.domain.Security;
 import pl.confitura.jelatyna.conference.presentation.domain.Presentation;
-import pl.confitura.jelatyna.conference.presentation.domain.PresentationDeleted;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRepository;
 import pl.confitura.jelatyna.conference.presentation.domain.Tag;
 import pl.confitura.jelatyna.conference.presentation.domain.TagRepository;
@@ -45,8 +42,6 @@ public class SpeakerPresentationController {
     private final Security security;
     private final EditionRepository editionRepository;
     private final TagRepository tagRepository;
-    private final TransactionTemplate transactionTemplate;
-    private final ApplicationEventPublisher events;
 
     @GetMapping("/users/{id}/presentations")
     @PreAuthorize("@security.isOwner(#id)")
@@ -110,7 +105,7 @@ public class SpeakerPresentationController {
             + " && !@presentationSecurity.isWorkshop(#presentationId)"
             + " && @presentationSecurity.canChangePresentation(#presentationId)")
     public void deletePresentation(@PathVariable String userId, @PathVariable String presentationId) {
-        delete(presentationId);
+        presentationRepository.deleteById(presentationId);
     }
 
     @PostMapping("/users/{userId}/presentations/{presentationId}/resubmit")
@@ -162,7 +157,7 @@ public class SpeakerPresentationController {
             + " && @presentationSecurity.isWorkshop(#workshopId)"
             + " && @presentationSecurity.canChangePresentation(#workshopId)")
     public void deleteWorkshop(@PathVariable String userId, @PathVariable String workshopId) {
-        delete(workshopId);
+        presentationRepository.deleteById(workshopId);
     }
 
     @PostMapping("/users/{userId}/workshops/{workshopId}/resubmit")
@@ -198,14 +193,6 @@ public class SpeakerPresentationController {
         return Stream.of(tags)
                 .map(tagRepository::getReferenceById)
                 .collect(Collectors.toSet());
-    }
-
-    // In one transaction, PresentationDeleted listeners delete what the talk owns, such as its votes, then the talk goes.
-    private void delete(String presentationId) {
-        transactionTemplate.executeWithoutResult(status -> {
-            events.publishEvent(new PresentationDeleted(presentationId));
-            presentationRepository.deleteById(presentationId);
-        });
     }
 
     private void retainStatus(Presentation presentation) {

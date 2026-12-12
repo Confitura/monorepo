@@ -28,6 +28,9 @@ import pl.confitura.jelatyna.conference.edition.domain.Edition;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.identity.user.web.SecurityHelper;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRepository;
+import pl.confitura.jelatyna.conference.rating.domain.Rate;
+import pl.confitura.jelatyna.conference.rating.domain.RateRepository;
+import pl.confitura.jelatyna.conference.rating.domain.RateValue;
 import pl.confitura.jelatyna.conference.voting.domain.Vote;
 import pl.confitura.jelatyna.conference.voting.domain.VoteRepository;
 import pl.confitura.jelatyna.identity.user.domain.User;
@@ -48,6 +51,9 @@ class SpeakerPresentationControllerTest extends BaseIntegrationTest {
 
     @Autowired
     private VoteRepository voteRepository;
+
+    @Autowired
+    private RateRepository rateRepository;
 
     private Edition before;
 
@@ -132,9 +138,9 @@ class SpeakerPresentationControllerTest extends BaseIntegrationTest {
     }
 
     @Test
-    void aSpeakerCanDeleteATalkThatHasVotes() throws Exception {
+    void aSpeakerCanDeleteATalkThatHasVotesAndRatings() throws Exception {
         User speaker = userRepository.save(new User().setName("Voted Speaker"));
-        Presentation talk = votedOn(talkOf(speaker, false));
+        Presentation talk = votedOnAndRated(talkOf(speaker, false));
 
         mockMvc.perform(delete("/users/" + speaker.getId() + "/presentations/" + talk.getId()).with(user(speaker)))
                 .andExpect(status().isOk());
@@ -143,9 +149,9 @@ class SpeakerPresentationControllerTest extends BaseIntegrationTest {
     }
 
     @Test
-    void aSpeakerCanDeleteAWorkshopThatHasVotes() throws Exception {
+    void aSpeakerCanDeleteAWorkshopThatHasVotesAndRatings() throws Exception {
         User speaker = userRepository.save(new User().setName("Voted Workshop Speaker"));
-        Presentation workshop = votedOn(talkOf(speaker, true));
+        Presentation workshop = votedOnAndRated(talkOf(speaker, true));
 
         mockMvc.perform(delete("/users/" + speaker.getId() + "/workshops/" + workshop.getId()).with(user(speaker)))
                 .andExpect(status().isOk());
@@ -179,8 +185,9 @@ class SpeakerPresentationControllerTest extends BaseIntegrationTest {
                 .setEdition(editionRepository.findCurrent()));
     }
 
-    private Presentation votedOn(Presentation talk) {
+    private Presentation votedOnAndRated(Presentation talk) {
         voteRepository.saveAll(List.of(new Vote().setToken("voter").setOrder(0).setPresentation(talk)));
+        rateRepository.save(new Rate().setValue(RateValue.AWESOME).setReviewerToken("reviewer").setPresentation(talk));
         return talk;
     }
 
