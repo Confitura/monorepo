@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,8 @@ import pl.confitura.jelatyna.BaseIntegrationTest;
 
 @Transactional
 @TestPropertySource(properties = "voting.ballots-per-client-per-hour=2")
+// Its own context; closing it after the class frees its connections, as the shared container's are all in use.
+@DirtiesContext
 class VoteBallotLimitTest extends BaseIntegrationTest {
 
     // Each test starts from its own address, so the limit used up by one doesn't refuse the next.
