@@ -49,7 +49,7 @@ public class UserController {
     @PreAuthorize("@security.isOwner(#userId)")
     public String storeUserProfilePicture(@RequestParam("file") MultipartFile file, @PathVariable String userId) throws IOException {
         User user = repository.findById(userId);
-        String path = storage.store(user.getId(), file, "photos");
+        String path = storage.storePhoto(user.getId(), file, "photos");
         user.setPhoto(path);
         repository.save(user);
         return user.getPhoto();
