@@ -1,7 +1,5 @@
 package pl.confitura.jelatyna.conference.registration.domain;
 
-import static org.springframework.util.StringUtils.hasText;
-
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -68,10 +66,5 @@ public class ParticipationData extends AuditedEntity {
 
     public String getFullName() {
         return firstName + " " + lastName;
-    }
-
-    // The User with its email (ignoring case and surrounding spaces) may take it; anyone may take one without an email.
-    public boolean isClaimableBy(String userEmail) {
-        return !hasText(email) || userEmail != null && email.trim().equalsIgnoreCase(userEmail.trim());
     }
 }

@@ -75,45 +75,14 @@ class ParticipationControllerTest extends BaseIntegrationTest {
     }
 
     @Test
-    void aUserTakesATicketInTheirEmailWhateverItsCaseAndSpaces() throws Exception {
-        User owner = userRepository.save(new User().setName("Owner").setEmail("Owner@Example.com"));
-        ParticipationData ticket = ticketFor(" owner@example.com ");
-
-        assign(ticket, owner, owner)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.participationData.id").value(ticket.getId()));
-    }
-
-    @Test
-    void aTicketWithoutAnEmailGoesOnlyToTheFirstUserWhoTakesIt() throws Exception {
+    void aTicketIsRefusedWhileAnotherUserHoldsIt() throws Exception {
         User first = userRepository.save(new User().setName("First"));
         User second = userRepository.save(new User().setName("Second"));
-        ParticipationData ticket = ticketFor(" ");
+        ParticipationData ticket = ticket();
         assign(ticket, first, first).andExpect(status().isOk());
 
         assign(ticket, second, second).andExpect(status().isConflict());
         assign(ticket, first, first).andExpect(status().isOk());
-    }
-
-    @Test
-    void anAdminGivesAUserATicketInAnotherEmail() throws Exception {
-        User owner = userRepository.save(new User().setName("Owner").setEmail("owner@example.com"));
-        ParticipationData ticket = ticketFor("someone@example.com");
-
-        mockMvc.perform(post("/users/" + owner.getId() + "/participationData").with(admin())
-                        .contentType(APPLICATION_JSON).content("{\"id\":\"" + ticket.getId() + "\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.participationData.id").value(ticket.getId()));
-    }
-
-    @Test
-    void aTicketInTheirEmailIsRefusedWhileAnotherUserHoldsIt() throws Exception {
-        User first = userRepository.save(new User().setName("First").setEmail("owner@example.com"));
-        User second = userRepository.save(new User().setName("Second").setEmail("owner@example.com"));
-        ParticipationData ticket = ticketFor("owner@example.com");
-        assign(ticket, first, first).andExpect(status().isOk());
-
-        assign(ticket, second, second).andExpect(status().isConflict());
     }
 
     @Test
@@ -129,13 +98,15 @@ class ParticipationControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.participationData.firstName").value("Ada"));
     }
 
+    // One person may buy a ticket for another, so the ticket's email need not be the User's.
     @Test
-    void aUserCannotTakeATicketInAnotherEmail() throws Exception {
+    void aUserTakesATicketInAnotherEmail() throws Exception {
         User owner = userRepository.save(new User().setName("Owner").setEmail("owner@example.com"));
+        ParticipationData ticket = ticketFor("someone@example.com");
 
-        assign(ticketFor("someone@example.com"), owner, owner).andExpect(status().isForbidden());
+        assign(ticket, owner, owner).andExpect(status().isOk());
         mockMvc.perform(get("/current-user").with(user(owner)))
-                .andExpect(jsonPath("$.participant").value(false));
+                .andExpect(jsonPath("$.participationData.id").value(ticket.getId()));
     }
 
     private String body(RequestBuilder request) throws Exception {
