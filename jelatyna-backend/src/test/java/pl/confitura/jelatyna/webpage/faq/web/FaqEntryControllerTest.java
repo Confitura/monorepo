@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.support.TransactionTemplate;
 import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.identity.user.web.SecurityHelper;
@@ -14,11 +15,14 @@ import pl.confitura.jelatyna.webpage.faq.domain.FaqEntry;
 import pl.confitura.jelatyna.webpage.faq.domain.FaqEntryRepository;
 import pl.confitura.jelatyna.webpage.page.web.PageController;
 
+import java.util.List;
+
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.user;
 
 class FaqEntryControllerTest extends BaseIntegrationTest {
 
@@ -202,5 +206,25 @@ class FaqEntryControllerTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].question", is("Second")))
                 .andExpect(jsonPath("$[1].question", is("First")));
+    }
+
+    @Test
+    void refusesEntryWritesAndReorderToNonAdmins() throws Exception {
+        SecurityHelper.cleanSecurity();
+        RequestPostProcessor anonymous = request -> request;
+        String body = "{\"question\":\"Changed\"}";
+        for (RequestPostProcessor nonAdmin : List.of(anonymous, user("not-an-admin"))) {
+            mockMvc.perform(post("/faq-entries").with(nonAdmin).contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isForbidden());
+            // an unknown id: the admin check comes before the lookup
+            mockMvc.perform(put("/faq-entries/does-not-exist").with(nonAdmin)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(put("/faq-entries/order").with(nonAdmin)
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"ids\":[\"does-not-exist\"]}"))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(delete("/faq-entries/" + first.getId()).with(nonAdmin))
+                    .andExpect(status().isForbidden());
+        }
     }
 }
