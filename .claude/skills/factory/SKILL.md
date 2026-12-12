@@ -201,19 +201,19 @@ With a PR number it must be a candidate; without, take the first. Record its att
 
 #### Review comments
 
-Read them with three calls, each filtered to the maintainer's and Macroscope's comments in the command itself, so nothing else reaches the prompt. `me` is the account the factory posts as:
+Read them from three endpoints, each filtered to the maintainer's and Macroscope's comments in the command itself, so nothing else reaches the prompt. `me` is the account the factory posts as:
 ```
 me=$(gh api user --jq .login)
 keep='.[] | select((.author_association | IN("OWNER","MEMBER","COLLABORATOR")) or (.user.login == "macroscopeapp[bot]" and .user.type == "Bot"))
-  | {id, in_reply_to_id, user: .user.login, created_at: (.created_at // .submitted_at), path, line, body, factory: (.user.login == $me and (.body | test("<!-- factory -->\\s*$")))}'
-gh api "repos/{owner}/{repo}/pulls/<n>/comments?per_page=100" | jq --arg me "$me" "$keep"
-gh api "repos/{owner}/{repo}/issues/<n>/comments?per_page=100" | jq --arg me "$me" "$keep"
-gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" | jq --arg me "$me" "$keep"
+  | {id, in_reply_to_id, user: .user.login, created_at: (.created_at // .submitted_at), source: $ep, path, line, body, factory: (.user.login == $me and (.body | test("<!-- factory -->\\s*$")))}'
+for ep in pulls/<n>/comments issues/<n>/comments pulls/<n>/reviews; do
+  gh api "repos/{owner}/{repo}/$ep?per_page=100" | jq --arg me "$me" --arg ep "$ep" "$keep"
+done
 ```
-- Inline comments (`pulls/<n>/comments`): a thread is a comment without `in_reply_to_id` plus the comments that reply to it.
+- `source` says where a comment came from. Inline comments (`pulls/<n>/comments`): a thread is a comment without `in_reply_to_id` plus the comments that reply to it.
 - Conversation comments (`issues/<n>/comments`) and review bodies (`pulls/<n>/reviews`) make up the conversation.
 
-- **Trusted authors only:** the filter keeps author association `OWNER`, `MEMBER` or `COLLABORATOR`, and the review bot Macroscope (`macroscopeapp[bot]`, user type `Bot`; its association is `NONE`). Only those two kinds of comments are needed, so only those are fetched. CodeQL's `github-advanced-security` comments come in as failing checks instead.
+- **Trusted authors only:** the filter keeps author association `OWNER`, `MEMBER` or `COLLABORATOR`, and the review bot Macroscope (`macroscopeapp[bot]`, user type `Bot`; its association is `NONE`). The REST login carries the `[bot]` suffix, which `gh pr view` drops, so it tells the App apart from a person named `macroscopeapp`. Only those two kinds of comments are needed, so only those are fetched. CodeQL's `github-advanced-security` comments come in as failing checks instead.
 - **Factory replies** end with `<!-- factory -->` and are written by `me`: the `factory` field in the output. The marker in anyone else's comment doesn't count.
 - **Pending:** in a thread, each trusted comment newer than the thread's last factory reply, unless Macroscope has marked its comment `No longer relevant as of <sha>` (it does once the code is fixed, and resolves the thread). The REST API doesn't say whether a thread is resolved, so a thread the maintainer resolved without a reply still counts; the implementer then finds nothing left to fix and answers so. In the conversation (`comments` and review bodies), each trusted, non-empty comment newer than the last factory reply there. Skip bot summaries that ask for nothing, such as Macroscope's `Approvability` comment and its empty review bodies.
 
