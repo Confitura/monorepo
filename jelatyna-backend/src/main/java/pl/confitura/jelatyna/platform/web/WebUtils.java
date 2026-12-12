@@ -1,7 +1,5 @@
 package pl.confitura.jelatyna.platform.web;
 
-import static java.util.Optional.ofNullable;
-
 import jakarta.servlet.http.HttpServletRequest;
 
 public class WebUtils {
@@ -12,10 +10,9 @@ public class WebUtils {
         this.request = request;
     }
 
+    // Already resolved from the trusted proxy's forwarded headers (server.forward-headers-strategy).
     public String getClientIp() {
-        return ofNullable(request.getHeader("X-FORWARDED-FOR"))
-                .filter(s -> !s.isEmpty())
-                .orElse(request.getRemoteAddr());
+        return request.getRemoteAddr();
     }
 
 }
