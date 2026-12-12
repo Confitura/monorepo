@@ -176,7 +176,6 @@ function save() {
     // The update replaces the whole Edition: leaving both out closes the C4P.
     c4pStart: instantOf('c4pStart'),
     c4pEnd: instantOf('c4pEnd'),
-    // An empty vote-for-papers date leaves voting open on that side.
     v4pStart: instantOf('v4pStart'),
     v4pEnd: instantOf('v4pEnd'),
   }
