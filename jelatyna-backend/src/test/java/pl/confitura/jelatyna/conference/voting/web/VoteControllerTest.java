@@ -30,6 +30,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.StreamSupport;
 
+import static java.time.temporal.ChronoUnit.HOURS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -141,6 +142,39 @@ public class VoteControllerTest extends BaseIntegrationTest {
         Vote vote = unratedVote(talk(pastEdition()));
 
         saveVote(vote).andExpect(status().isForbidden());
+    }
+
+    // The Current Edition from the migration has no vote-for-papers window, so the tests above vote at any time.
+    @Test
+    void startingABallotBeforeOrAfterTheVoteForPapersWindowIsRefused() throws Exception {
+        voteForPapersWindow(Instant.now().plus(1, HOURS), null);
+        mockMvc.perform(post("/votes/start/early-voter")).andExpect(status().isForbidden());
+
+        voteForPapersWindow(null, Instant.now().minus(1, HOURS));
+        mockMvc.perform(post("/votes/start/late-voter")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void savingAVoteAfterTheVoteForPapersWindowIsRefused() throws Exception {
+        Vote vote = unratedVote(talk(editionRepository.findCurrent()));
+        voteForPapersWindow(null, Instant.now().minus(1, HOURS));
+
+        saveVote(vote).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void votingInsideTheVoteForPapersWindowIsAccepted() throws Exception {
+        Vote vote = unratedVote(talk(editionRepository.findCurrent()));
+        voteForPapersWindow(Instant.now().minus(1, HOURS), Instant.now().plus(1, HOURS));
+
+        mockMvc.perform(post("/votes/start/voter-in-window")).andExpect(status().isOk());
+        saveVote(vote).andExpect(status().isOk());
+    }
+
+    private void voteForPapersWindow(Instant start, Instant end) {
+        SecurityHelper.asAdmin();
+        editionRepository.save(editionRepository.findCurrent().setV4pStart(start).setV4pEnd(end));
+        SecurityHelper.cleanSecurity();
     }
 
     private String start(String token) throws Exception {
