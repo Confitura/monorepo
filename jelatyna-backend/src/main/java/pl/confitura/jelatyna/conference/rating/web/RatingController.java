@@ -14,12 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import pl.confitura.jelatyna.conference.rating.domain.Rate;
+import pl.confitura.jelatyna.conference.rating.domain.RateRepository;
 import pl.confitura.jelatyna.conference.rating.domain.RatingService;
 import pl.confitura.jelatyna.conference.rating.domain.RatingWindowService;
 import pl.confitura.jelatyna.conference.rating.domain.ViewPresentationRate;
 import pl.confitura.jelatyna.conference.rating.domain.ViewPresentationRateRepository;
 import pl.confitura.jelatyna.conference.presentation.domain.Presentation;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRepository;
+import pl.confitura.jelatyna.platform.web.RateLimiter;
+import pl.confitura.jelatyna.platform.web.WebUtils;
 
 // The tag these endpoints had while PresentationController served them, so openapi.json stays the same.
 @Tag(name = "presentation-controller")
@@ -31,6 +34,9 @@ public class RatingController {
     private final RatingService ratingService;
     private final RatingWindowService ratingWindowService;
     private final ViewPresentationRateRepository ratesRepository;
+    private final RateRepository rateRepository;
+    private final WebUtils webUtils;
+    private final RateLimiter ratingRateLimiter;
 
     @PostMapping("/presentations/{presentationId}/ratings")
     @Transactional
@@ -52,6 +58,11 @@ public class RatingController {
         }
         if (!presentation.isRatingEnabled()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Rating is disabled for this presentation");
+        }
+        // Only a new rating counts, so a reviewer changing theirs is never refused.
+        boolean newRating = rateRepository.findByReviewerTokenAndPresentationId(rate.getReviewerToken(), presentationId).isEmpty();
+        if (newRating && !ratingRateLimiter.tryAcquire(webUtils.getClientIp())) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body("Too many ratings from this address, please try again later");
         }
         Rate createdRate = ratingService.rate(presentationId, rate.toRate(rate.getReviewerToken()));
         return ResponseEntity
