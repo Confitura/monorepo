@@ -49,7 +49,7 @@ public class ChatController {
         // Auth + pre-flight in the request thread so failures map to an HTTP status,
         // before any streaming begins and without calling Datalinks.
         chatService.authorize(httpRequest.getHeader("X-Chat-Secret"));
-        chatService.preflight(request, clientKey(httpRequest));
+        chatService.preflight(request, httpRequest.getRemoteAddr());
 
         SseEmitter emitter = new SseEmitter(TIMEOUT_MS);
         chatExecutor.execute(() -> {
@@ -84,13 +84,5 @@ public class ChatController {
     ResponseEntity<Map<String, String>> handle(ChatException e) {
         return ResponseEntity.status(e.reason().status())
                 .body(Map.of("error", e.reason().name(), "message", e.getMessage()));
-    }
-
-    private String clientKey(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }

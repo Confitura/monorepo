@@ -25,7 +25,6 @@ import pl.confitura.jelatyna.conference.presentation.domain.PresentationReposito
 import pl.confitura.jelatyna.identity.user.domain.PublicProfile;
 import pl.confitura.jelatyna.identity.user.domain.UserRepository;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Collection;
@@ -61,11 +60,12 @@ public class WebpageDataDumper {
 
     private final AtomicReference<Instant> lastDumpAt = new AtomicReference<>();
 
+    // Synchronized, so one run's cleanup never removes a file an overlapping run just wrote.
     @Scheduled(fixedRate = 600000)
     @Transactional
-    public void dumpAll() {
+    public synchronized void dumpAll() {
         Edition edition = editionRepository.findCurrent();
-        String folder = resourcesFolder + "/edition-" + edition.getYear();
+        DumpFolder folder = new DumpFolder(Path.of(resourcesFolder, "edition-" + edition.getYear()));
         dumpEdition(edition, folder);
         dumpAdmins(folder);
         dumpVolunteers(folder);
@@ -77,6 +77,8 @@ public class WebpageDataDumper {
         dumpAgendaByDay(edition, folder);
         dumpFaqEntries(folder);
         dumpPartners(folder);
+        // Only once every write succeeded: a failed run leaves the published files as they were.
+        folder.removeUnwritten("users", "pages", "agenda");
         lastDumpAt.set(Instant.now());
     }
 
@@ -96,48 +98,48 @@ public class WebpageDataDumper {
         return lastDumpAt.get();
     }
 
-    void dumpEdition(Edition edition, String folder) {
+    void dumpEdition(Edition edition, DumpFolder folder) {
         dumbData(folder, DumpedEdition.from(edition), "edition.json");
     }
 
-    void dumpFaqEntries(String folder) {
+    void dumpFaqEntries(DumpFolder folder) {
         var entries = faqEntryRepository.findPublishedOrdered().stream()
                 .map(FaqEntryDto::from)
                 .toList();
         dumbData(folder, entries, "/faq/entries.json");
     }
 
-    void dumpPartners(String folder) {
+    void dumpPartners(DumpFolder folder) {
         var partners = partnerRepository.findPublished().stream()
                 .map(PartnerDto::from)
                 .toList();
         dumbData(folder, partners, "/partners/list.json");
     }
 
-    void dumpPages(String folder) {
+    void dumpPages(DumpFolder folder) {
         for (Page page : pageRepository.findAll()) {
             dumbData(folder, page.getContent(), "/pages/" + page.getId() + ".json");
         }
     }
 
-    public void dumpAdmins(String folder) {
+    public void dumpAdmins(DumpFolder folder) {
         var users = userRepository.findAdmins().stream().map(PublicProfile::from).collect(toSet());
         dumbData(folder, users, "/users/search/admins.json");
     }
 
-    public void dumpVolunteers(String folder) {
+    public void dumpVolunteers(DumpFolder folder) {
         var users = userRepository.findVolunteers().stream().map(PublicProfile::from).collect(toSet());
         dumbData(folder, users, "/users/search/volunteers.json");
     }
 
     @Transactional
-    public void dumpSpeakers(Edition edition, String folder) {
+    public void dumpSpeakers(Edition edition, DumpFolder folder) {
         var speakers = PublicSpeaker.of(presentationRepository.findAcceptedIn(edition));
         dumpEachSpeaker(speakers, folder);
         dumbData(folder, speakers, "/users/search/speakers.json");
     }
 
-    public void dumpEachSpeaker(Collection<PublicSpeaker> speakers, String folder) {
+    public void dumpEachSpeaker(Collection<PublicSpeaker> speakers, DumpFolder folder) {
         if (speakers == null) {
             return;
         }
@@ -146,7 +148,7 @@ public class WebpageDataDumper {
         }
     }
 
-    public void dumpAcceptedPresentations(Edition edition, String folder) {
+    public void dumpAcceptedPresentations(Edition edition, DumpFolder folder) {
         List<Presentation> accepted = presentationRepository.findAcceptedIn(edition);
         List<InlinePresentationWithSpeakers> presentations = accepted.stream()
                 .filter(p -> !p.isWorkshop())
@@ -156,7 +158,7 @@ public class WebpageDataDumper {
         dumbData(folder, presentations, "/presentations/accepted.json");
     }
 
-    public void dumpAcceptedWorkshops(Edition edition, String folder) {
+    public void dumpAcceptedWorkshops(Edition edition, DumpFolder folder) {
         List<Presentation> accepted = presentationRepository.findAcceptedIn(edition);
         List<InlinePresentationWithSpeakers> workshops = accepted.stream()
                 .filter(Presentation::isWorkshop)
@@ -166,11 +168,11 @@ public class WebpageDataDumper {
         dumbData(folder, workshops, "/workshops/accepted.json");
     }
 
-    private void dumpNews(String folder) {
+    private void dumpNews(DumpFolder folder) {
         dumbData(folder, DumpedNews.from(newsEntryRepository.findPublicAt(Instant.now())), "news.json");
     }
 
-    public void dumpAgendaByDay(Edition edition, String folder) {
+    public void dumpAgendaByDay(Edition edition, DumpFolder folder) {
         if (dayRepository == null || timeSlotsRepository == null || roomRepository == null || agendaService == null) {
             // Agenda repositories not wired (e.g., in tests using legacy constructor) - skip dumping agenda.
             return;
@@ -205,19 +207,7 @@ public class WebpageDataDumper {
     }
 
     @SneakyThrows
-    private void dumbData(String folder, Object data, String targetPath) {
-        String json = objectMapper.writeValueAsString(data);
-        dumpData(folder, json, targetPath);
-    }
-
-
-    @SneakyThrows
-    private void dumpData(String folder, String json, String targetPath) {
-        Path filePath = Path.of(folder, targetPath);
-        if (Files.notExists(filePath)) {
-            Files.createDirectories(filePath.getParent());
-            Files.createFile(filePath);
-        }
-        Files.writeString(filePath, json);
+    private void dumbData(DumpFolder folder, Object data, String targetPath) {
+        folder.write(targetPath, objectMapper.writeValueAsString(data));
     }
 }
