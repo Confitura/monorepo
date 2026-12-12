@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {getAllTags, getWorkshop, updateWorkshop, addWorkshopToUser} from "@/utils/api.ts";
+import {talkLimits} from "@/utils/talk-limits.ts";
 import {ref,onMounted} from 'vue'
 import type {WorkshopRequest, Tag} from "@/utils/api";
 import {useAuthStore} from "@/stores/auth.ts";
@@ -86,6 +87,8 @@ function handleSubmit() {
     <v-text-field
       v-model="workshop.title"
       label="Title"
+      counter
+      :maxlength="talkLimits.title"
       outlined
       required
       :rules="[requiredRule]"
@@ -94,6 +97,8 @@ function handleSubmit() {
     <v-text-field
       v-model="workshop.shortDescription"
       label="Short Description"
+      counter
+      :maxlength="talkLimits.shortDescription"
       outlined
       required
       :rules="[requiredRule]"
@@ -102,6 +107,8 @@ function handleSubmit() {
     <v-textarea
       v-model="workshop.description"
       label="Description"
+      counter
+      :maxlength="talkLimits.description"
       outlined
       rows="4"
       required

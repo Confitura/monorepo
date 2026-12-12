@@ -9,8 +9,6 @@ import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.user;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -100,15 +98,7 @@ class PastEditionTalksTest extends BaseIntegrationTest {
 
     private Presentation talk(Edition edition, Change change) {
         boolean workshop = change == Change.EDIT_WORKSHOP || change == Change.DELETE_WORKSHOP;
-        return presentationRepository.save(new Presentation()
-                .setTitle("Talk")
-                .setShortDescription("short")
-                .setDescription("description")
-                .setLevel("beginner")
-                .setLanguage("Polish")
-                .setWorkshop(workshop)
-                .setSpeakers(new HashSet<>(Set.of(speaker, coSpeaker)))
-                .setEdition(edition));
+        return presentationRepository.save(TestTalks.of(edition, workshop, speaker, coSpeaker));
     }
 
     private Edition pastEdition() {
