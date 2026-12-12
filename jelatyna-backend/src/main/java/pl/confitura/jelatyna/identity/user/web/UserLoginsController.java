@@ -5,6 +5,7 @@ import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
+import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.List;
 
@@ -12,6 +13,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +34,7 @@ import pl.confitura.jelatyna.identity.user.domain.Speakers;
 import pl.confitura.jelatyna.identity.user.domain.User;
 import pl.confitura.jelatyna.identity.user.domain.UserRepository;
 import pl.confitura.jelatyna.platform.security.JelatynaPrincipal;
+import pl.confitura.jelatyna.platform.storage.ResourceStorage;
 import pl.confitura.jelatyna.identity.user.domain.TokenService;
 
 /**
@@ -52,6 +56,7 @@ public class UserLoginsController {
     private final TokenService tokenService;
     private final AbsorbedUserTalks absorbedUserTalks;
     private final Speakers speakers;
+    private final ResourceStorage storage;
 
     @GetMapping("/users/{id}/logins")
     @PreAuthorize("@security.isOwner(#id)")
@@ -159,6 +164,7 @@ public class UserLoginsController {
         }
         loginRepository.findByUserId(absorbed.getId()).forEach(loginRepository::delete);
         userRepository.delete(absorbed);
+        deletePhotosAfterCommit(absorbed);
         return ResponseEntity.noContent().build();
     }
 
@@ -203,13 +209,36 @@ public class UserLoginsController {
     // Merge (users): the survivor absorbs the other User's profile gaps, roles, talks, ticket and Logins, and the other
     // User is deleted. Answers what moved, for the log.
     private Moved merge(User survivor, User absorbed) {
-        survivor.absorb(absorbed);
+        boolean tookPhoto = survivor.absorb(absorbed);
         int talksMoved = absorbedUserTalks.takeTalks(survivor, absorbed);
         survivor.takeTicket(absorbed);
         List<Login> logins = loginRepository.findByUserId(absorbed.getId());
         logins.forEach(login -> login.moveTo(survivor));
         userRepository.delete(absorbed);
+        if (tookPhoto) {
+            storage.copy(absorbed.getId(), survivor.getId(), "photos").ifPresent(survivor::setPhoto);
+        }
+        deletePhotosAfterCommit(absorbed);
         return new Moved(logins, talksMoved);
+    }
+
+    // Files don't roll back, so the absorbed User's photos go only once the transaction commits; a merge copies the one
+    // the survivor takes rather than moving it, for the same reason.
+    private void deletePhotosAfterCommit(User absorbed) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    storage.delete(absorbed.getId(), "photos");
+                } catch (UncheckedIOException e) {
+                    // The merge has committed, so it still succeeds; a file left behind is only unused.
+                    log.atWarn().setMessage("Could not delete a merged user's photos")
+                            .addKeyValue("absorbedUserId", absorbed.getId())
+                            .setCause(e)
+                            .log();
+                }
+            }
+        });
     }
 
     private record Moved(List<Login> logins, int talks) {

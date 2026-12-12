@@ -6,15 +6,19 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
@@ -33,7 +37,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.FileSystemUtils;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -42,6 +49,7 @@ import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRequest;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.platform.security.JelatynaPrincipal;
+import pl.confitura.jelatyna.platform.storage.ResourceConfigurationProperties;
 import pl.confitura.jelatyna.identity.user.domain.Login;
 import pl.confitura.jelatyna.identity.user.domain.LoginRepository;
 import pl.confitura.jelatyna.identity.user.domain.TokenService;
@@ -80,6 +88,12 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
 
     @Autowired
     private ParticipationRepository participationRepository;
+
+    @Autowired
+    private ResourceConfigurationProperties resources;
+
+    @Autowired
+    private TransactionTemplate txTemplate;
 
     @Value("${app.jwt.secret-key}")
     private String jwtSecretKey;
@@ -240,6 +254,57 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.email").value("other@example.com"))
                 .andExpect(jsonPath("$.bio").value("Other bio"))
                 .andExpect(jsonPath("$.privacyPolicyAccepted").value(true));
+    }
+
+    @Test
+    void theAbsorbedUsersUploadedPhotoIsNoLongerServed() throws Exception {
+        User signedIn = userRepository.save(new User().setName("Signed in").setPhoto("https://example.com/own.png"));
+        User other = oauthUserService.mapToUser(gitHubUser(uniqueId()));
+        uploadPhoto(other, "me.png");
+
+        merge(signedIn, tokenService.asToken(other)).andExpect(status().isOk());
+
+        photo(other, "png").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aSurvivorWithoutAPhotoTakesTheAbsorbedUsersAndItsNextPhotoReplacesIt() throws Exception {
+        User admin = userRepository.save(new User().setName("Admin").setAdmin(true));
+        User manual = userRepository.save(new User().setName("Added by an admin"));
+        User signedIn = oauthUserService.mapToUser(gitHubUser(uniqueId()));
+        uploadPhoto(signedIn, "me.png");
+
+        adminMerge(admin, manual, signedIn).andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/users/" + manual.getId()).header(AUTHORIZATION, bearer(admin)))
+                .andExpect(jsonPath("$.photo").value(endsWith("/photos/" + manual.getId() + ".png")));
+        photo(manual, "png").andExpect(status().isOk());
+
+        uploadPhoto(manual, "me.jpg");
+
+        photo(signedIn, "png").andExpect(status().isNotFound());
+        photo(manual, "png").andExpect(status().isNotFound());
+        photo(manual, "jpg").andExpect(status().isOk());
+    }
+
+    @Test
+    void aMergeThatRollsBackLeavesTheAbsorbedUsersPhotoInPlace() throws Exception {
+        User signedIn = userRepository.save(new User().setName("Signed in"));
+        User other = oauthUserService.mapToUser(gitHubUser(uniqueId()));
+        uploadPhoto(other, "me.png");
+
+        // The merge joins this transaction, which then rolls back as a failed commit would.
+        txTemplate.executeWithoutResult(transaction -> {
+            try {
+                merge(signedIn, tokenService.asToken(other)).andExpect(status().isOk());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            transaction.setRollbackOnly();
+        });
+
+        assertThat(userRepository.existsById(other.getId())).isTrue();
+        photo(other, "png").andExpect(status().isOk());
     }
 
     @Test
@@ -592,6 +657,30 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
         assertThat(userRepository.existsById(signedIn.getId())).isTrue();
     }
 
+    @Test
+    void cancellingStopsServingThePhotoTheDeletedUserUploaded() throws Exception {
+        User signedIn = userRepository.save(new User().setName("Signed in"));
+        User brandNew = oauthUserService.mapToUser(gitHubUser(uniqueId()));
+        uploadPhoto(brandNew, "me.png");
+
+        cancelMerge(signedIn, tokenService.asToken(brandNew)).andExpect(status().isNoContent());
+
+        photo(brandNew, "png").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aPhotoThatCannotBeDeletedStillLetsTheCancelSucceed() throws Exception {
+        User signedIn = userRepository.save(new User().setName("Signed in"));
+        User brandNew = oauthUserService.mapToUser(gitHubUser(uniqueId()));
+        // A non-empty directory where the photo would be, so deleting it fails.
+        Path photo = Files.createDirectories(Path.of(resources.folder(), "photos", brandNew.getId() + ".png", "inside"));
+
+        cancelMerge(signedIn, tokenService.asToken(brandNew)).andExpect(status().isNoContent());
+
+        assertThat(userRepository.existsById(brandNew.getId())).isFalse();
+        FileSystemUtils.deleteRecursively(photo.getParent());
+    }
+
     @ParameterizedTest
     @EnumSource
     void cancellingLeavesAUserWithContentAlone(Content content) throws Exception {
@@ -745,6 +834,17 @@ class UserLoginsControllerTest extends BaseIntegrationTest {
                 .header(AUTHORIZATION, "Bearer " + signedInToken)
                 .contentType(APPLICATION_JSON)
                 .content(json(new UserLoginsController.MergeUsersRequest(secondToken))));
+    }
+
+    private void uploadPhoto(User owner, String fileName) throws Exception {
+        mockMvc.perform(multipart("/resources/" + owner.getId())
+                        .file(new MockMultipartFile("file", fileName, "image/png", new byte[]{1, 2, 3}))
+                        .header(AUTHORIZATION, bearer(owner)))
+                .andExpect(status().isOk());
+    }
+
+    private ResultActions photo(User owner, String extension) throws Exception {
+        return mockMvc.perform(get(resources.path() + "/photos/" + owner.getId() + "." + extension));
     }
 
     private String bearer(User user) {

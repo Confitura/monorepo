@@ -80,7 +80,9 @@ public class User extends AuditedEntity {
 
     // Merge (users): keeps this User's own profile values and takes the absorbed User's only where these are empty;
     // roles and privacy consent combine. The caller moves the Logins, the talks (AbsorbedUserTalks) and the ticket (takeTicket).
-    public void absorb(User absorbed) {
+    // Answers whether this User took the absorbed User's photo, so the caller can take its stored file too.
+    public boolean absorb(User absorbed) {
+        boolean takesPhoto = !hasText(photo) && hasText(absorbed.photo);
         name = ownOr(name, absorbed.name);
         email = ownOr(email, absorbed.email);
         bio = ownOr(bio, absorbed.bio);
@@ -92,6 +94,7 @@ public class User extends AuditedEntity {
         isAdmin = isAdmin || absorbed.isAdmin;
         isVolunteer = isVolunteer || absorbed.isVolunteer;
         privacyPolicyAccepted = Boolean.TRUE.equals(privacyPolicyAccepted) || Boolean.TRUE.equals(absorbed.privacyPolicyAccepted);
+        return takesPhoto;
     }
 
     // Moves the absorbed User's ticket to this one, which keeps its own if it has one; the merge refuses two tickets.
