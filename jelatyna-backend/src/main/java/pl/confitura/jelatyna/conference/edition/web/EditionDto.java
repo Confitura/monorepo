@@ -14,10 +14,12 @@ public record EditionDto(
         LocalDate lastDay,
         Instant c4pStart,
         Instant c4pEnd,
+        Instant v4pStart,
+        Instant v4pEnd,
         boolean current) {
 
     public static EditionDto from(Edition e) {
         return new EditionDto(e.getId(), e.getYear(), e.getName(), e.getConferenceStart(), e.getLastDay(),
-                e.getC4pStart(), e.getC4pEnd(), e.isCurrent());
+                e.getC4pStart(), e.getC4pEnd(), e.getV4pStart(), e.getV4pEnd(), e.isCurrent());
     }
 }

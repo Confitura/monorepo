@@ -24,6 +24,7 @@ import pl.confitura.jelatyna.conference.edition.domain.EditionMadeCurrent;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.platform.security.JelatynaPrincipal;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -103,12 +104,14 @@ public class EditionController {
                 .setConferenceStart(request.conferenceStart())
                 .setLastDay(request.lastDay())
                 .setC4pStart(request.c4pStart())
-                .setC4pEnd(request.c4pEnd());
+                .setC4pEnd(request.c4pEnd())
+                .setV4pStart(request.v4pStart())
+                .setV4pEnd(request.v4pEnd());
     }
 
     /**
-     * Replaces the name, conference dates and C4P period, so a null C4P date closes it. The year can't change,
-     * and neither does whether the Edition is current.
+     * Replaces the name, dates and both windows. The year can't change, and neither does whether the Edition
+     * is current.
      */
     @PutMapping("/{id}")
     public ResponseEntity<EditionDto> updateEdition(@PathVariable String id, @RequestBody EditionRequest request) {
@@ -123,7 +126,9 @@ public class EditionController {
                 .setConferenceStart(request.conferenceStart())
                 .setLastDay(request.lastDay())
                 .setC4pStart(request.c4pStart())
-                .setC4pEnd(request.c4pEnd());
+                .setC4pEnd(request.c4pEnd())
+                .setV4pStart(request.v4pStart())
+                .setV4pEnd(request.v4pEnd());
         return ResponseEntity.ok(EditionDto.from(repository.save(edition)));
     }
 
@@ -181,14 +186,18 @@ public class EditionController {
 
     /**
      * Whether the request has a name and the conference dates, with the last day no earlier than the
-     * conference starts in Warsaw, and any C4P period ending after it starts.
+     * conference starts in Warsaw, and any C4P or vote-for-papers period ending after it starts.
      */
     private static boolean isValid(EditionRequest request) {
         if (request.name() == null || request.conferenceStart() == null || request.lastDay() == null) {
             return false;
         }
-        boolean c4pEndsAfterItStarts = request.c4pStart() == null || request.c4pEnd() == null
-                || request.c4pEnd().isAfter(request.c4pStart());
-        return c4pEndsAfterItStarts && !request.lastDay().isBefore(LocalDate.ofInstant(request.conferenceStart(), WARSAW));
+        return endsAfterItStarts(request.c4pStart(), request.c4pEnd())
+                && endsAfterItStarts(request.v4pStart(), request.v4pEnd())
+                && !request.lastDay().isBefore(LocalDate.ofInstant(request.conferenceStart(), WARSAW));
+    }
+
+    private static boolean endsAfterItStarts(Instant start, Instant end) {
+        return start == null || end == null || end.isAfter(start);
     }
 }

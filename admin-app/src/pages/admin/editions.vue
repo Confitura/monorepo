@@ -26,6 +26,8 @@ const emptyForm = () => ({
   lastDay: '',
   c4pStart: '',
   c4pEnd: '',
+  v4pStart: '',
+  v4pEnd: '',
 })
 const dialog = ref(false)
 const editing = ref(false)
@@ -35,7 +37,7 @@ const form = ref(emptyForm())
 // The form shows minutes only. On edit, the stored instants are kept with their form text, so a date the
 // admin did not touch is sent back exactly as stored instead of rounded down to the minute.
 let stored: Record<string, { instant: string; text: string }> = {}
-const dateTimeFields = ['conferenceStart', 'c4pStart', 'c4pEnd'] as const
+const dateTimeFields = ['conferenceStart', 'c4pStart', 'c4pEnd', 'v4pStart', 'v4pEnd'] as const
 // A save in flight: blocks a second Save and closing the dialog until it completes.
 const saving = ref(false)
 const requiredRule = (value: unknown) => !!String(value ?? '').trim() || 'This field is required'
@@ -46,6 +48,7 @@ const problem = computed(() => {
   if (!f.name.trim() || !f.conferenceStart || !f.lastDay || (!editing.value && !f.year)) return 'Fill in all required fields'
   if (!f.c4pStart !== !f.c4pEnd) return 'Enter both C4P dates, or neither'
   if (f.c4pStart && f.c4pEnd <= f.c4pStart) return 'C4P must end after it starts'
+  if (f.v4pStart && f.v4pEnd && f.v4pEnd <= f.v4pStart) return 'Vote for papers must end after it starts'
   if (f.lastDay < f.conferenceStart.slice(0, 10)) return 'The last day cannot be before the conference starts'
   return ''
 })
@@ -105,6 +108,8 @@ function openEdit(item: EditionDto) {
     lastDay: item.lastDay!,
     c4pStart: item.c4pStart ? toWarsawInput(item.c4pStart) : '',
     c4pEnd: item.c4pEnd ? toWarsawInput(item.c4pEnd) : '',
+    v4pStart: item.v4pStart ? toWarsawInput(item.v4pStart) : '',
+    v4pEnd: item.v4pEnd ? toWarsawInput(item.v4pEnd) : '',
   }
   stored = {}
   for (const field of dateTimeFields) {
@@ -134,6 +139,8 @@ function openClone(item: EditionDto) {
     lastDay: nextYear(item.lastDay!),
     c4pStart: item.c4pStart ? nextYear(toWarsawInput(item.c4pStart)) : '',
     c4pEnd: item.c4pEnd ? nextYear(toWarsawInput(item.c4pEnd)) : '',
+    v4pStart: item.v4pStart ? nextYear(toWarsawInput(item.v4pStart)) : '',
+    v4pEnd: item.v4pEnd ? nextYear(toWarsawInput(item.v4pEnd)) : '',
   }
   dialog.value = true
 }
@@ -169,6 +176,8 @@ function save() {
     // The update replaces the whole Edition: leaving both out closes the C4P.
     c4pStart: instantOf('c4pStart'),
     c4pEnd: instantOf('c4pEnd'),
+    v4pStart: instantOf('v4pStart'),
+    v4pEnd: instantOf('v4pEnd'),
   }
   saving.value = true
   const request = editing.value
@@ -317,6 +326,14 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, openClone,
             persistent-hint
           />
           <v-text-field v-model="form.c4pEnd" type="datetime-local" label="C4P end (Europe/Warsaw)" />
+          <v-text-field
+            v-model="form.v4pStart"
+            type="datetime-local"
+            label="Vote for papers start (Europe/Warsaw)"
+            hint="An empty vote-for-papers date leaves voting open on that side"
+            persistent-hint
+          />
+          <v-text-field v-model="form.v4pEnd" type="datetime-local" label="Vote for papers end (Europe/Warsaw)" />
           <v-alert v-if="problem" type="warning" variant="tonal" density="compact">{{ problem }}</v-alert>
         </v-card-text>
         <v-card-actions>
