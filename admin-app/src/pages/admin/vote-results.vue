@@ -214,7 +214,7 @@ onMounted(reload)
             <v-textarea
               v-model="votersText"
               label="One voter per line, format: Name=token"
-              placeholder="Dominik=eb2d7dc7-c5f1-417f-876f-7706ed3610ec"
+              placeholder="Alice=00000000-0000-0000-0000-000000000000"
               rows="3"
               auto-grow
               hide-details
