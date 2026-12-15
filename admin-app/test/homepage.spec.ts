@@ -168,6 +168,27 @@ describe('homepage Editions', () => {
     expect(wrapper.text()).toContain("This year's workshop")
   })
 
+  function acceptTalks() {
+    const accepted = (title: string) => Promise.resolve({ data: [{ ...talk(title), status: 'accepted' }] })
+    api.getUserPresentations.mockImplementation(() => accepted('Accepted talk'))
+    api.getUserWorkshops.mockImplementation(() => accepted('Accepted workshop'))
+  }
+
+  it("shows a speaker's accepted talks without changing controls", async () => {
+    acceptTalks()
+    const wrapper = await mountPage([current])
+
+    expect(wrapper.text()).toContain('Accepted talk')
+    expect(controls(wrapper)).toEqual(['edit', 'submit new workshop', 'submit new presentation'])
+  })
+
+  it('gives an admin the changing controls on accepted talks', async () => {
+    acceptTalks()
+    const wrapper = await mountPage([current], '/homepage/u2', { jti: 'admin', isAdmin: true })
+
+    expect(controls(wrapper)).toEqual(expect.arrayContaining(['mdi-delete', 'mdi-pencil-outline', 'mdi-account-multiple']))
+  })
+
   it("gives an admin viewing a user's homepage the same picker", async () => {
     const wrapper = await mountPage([current, past], '/homepage/u2', { jti: 'admin', isAdmin: true })
 
