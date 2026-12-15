@@ -13,9 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 public interface ParticipationRepository extends Repository<ParticipationData, String> {
     ParticipationData save(ParticipationData participationData);
 
-    @PreAuthorize("@security.isAdmin()")
-    Collection<ParticipationData> findAll();
-
     ParticipationData findById(String id);
 
     @Query("FROM ParticipationData WHERE registrationDate IS NULL")
