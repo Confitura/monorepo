@@ -896,6 +896,23 @@
         },
         "type" : "object"
       },
+      "ParticipationDataPublic" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PartnerDto" : {
         "properties" : {
           "description" : {
@@ -1298,7 +1315,7 @@
             "type" : "boolean"
           },
           "participationData" : {
-            "$ref" : "#/components/schemas/ParticipationData"
+            "$ref" : "#/components/schemas/ParticipationDataPublic"
           },
           "photo" : {
             "type" : "string"

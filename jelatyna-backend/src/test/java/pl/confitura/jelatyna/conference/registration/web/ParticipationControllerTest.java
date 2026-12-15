@@ -1,9 +1,8 @@
 package pl.confitura.jelatyna.conference.registration.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
-import static org.hamcrest.Matchers.hasKey;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -54,31 +53,15 @@ class ParticipationControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.participationData.id").value(ticket.getId()));
     }
 
-    @Test
-    void aUsersTicketLeavesOutTheVouchersAdminFields() throws Exception {
-        User owner = userRepository.save(new User().setName("Owner"));
-        ParticipationData ticket = ticket();
-        assign(ticket, owner, owner).andExpect(status().isOk());
-
-        mockMvc.perform(get("/current-user").with(user(owner)))
-                .andExpect(jsonPath("$.participationData.voucher.id").value(ticket.getVoucher().getId()))
-                .andExpect(jsonPath("$.participationData.voucher", not(hasKey("originalBuyer"))))
-                .andExpect(jsonPath("$.participationData.voucher", not(hasKey("comment"))))
-                .andExpect(jsonPath("$.participationData.voucher", not(hasKey("allegro"))))
-                .andExpect(jsonPath("$.participationData.voucher", not(hasKey("createdBy"))));
-        mockMvc.perform(get("/vouchers").with(admin()))
-                .andExpect(jsonPath("$[*].originalBuyer", hasItem("buyer@example.com")));
-    }
-
-    // The spec's PublicVoucher (@Schema) and the wire format (@JsonSerialize) are declared apart; this keeps them equal.
+    // The spec's PublicVoucher (@Schema) and the wire format (@JsonSerialize) are declared apart; this keeps them equal,
+    // and keeps the trimming on the ticket: the admin's voucher list still shows every field.
     @Test
     void aTicketsVoucherHasExactlyTheFieldsTheSpecDocuments() throws Exception {
-        User owner = userRepository.save(new User().setName("Owner"));
-        assign(ticket(), owner, owner).andExpect(status().isOk());
-
-        Map<String, Object> voucher = JsonPath.read(body(get("/current-user").with(user(owner))), "$.participationData.voucher");
+        Map<String, Object> voucher = JsonPath.read(json(ticket()), "$.voucher");
         Map<String, Object> documented = JsonPath.read(body(get("/v3/api-docs")), "$.components.schemas.PublicVoucher.properties");
         assertThat(voucher.keySet()).isEqualTo(documented.keySet());
+        mockMvc.perform(get("/vouchers").with(admin()))
+                .andExpect(jsonPath("$[*].originalBuyer", hasItem("buyer@example.com")));
     }
 
     @Test
@@ -89,6 +72,41 @@ class ParticipationControllerTest extends BaseIntegrationTest {
         assign(ticket(), owner, other).andExpect(status().isForbidden());
         mockMvc.perform(get("/current-user").with(user(owner)))
                 .andExpect(jsonPath("$.participant").value(false));
+    }
+
+    @Test
+    void aTicketIsRefusedWhileAnotherUserHoldsIt() throws Exception {
+        User first = userRepository.save(new User().setName("First"));
+        User second = userRepository.save(new User().setName("Second"));
+        ParticipationData ticket = ticket();
+        assign(ticket, first, first).andExpect(status().isOk());
+
+        assign(ticket, second, second).andExpect(status().isConflict());
+        assign(ticket, first, first).andExpect(status().isOk());
+    }
+
+    @Test
+    void theProfileShowsOnlyTheTicketsIdNamesAndEmail() throws Exception {
+        User owner = userRepository.save(new User().setName("Owner").setEmail("owner@example.com"));
+        ParticipationData ticket = participationRepository.save(ticketFor("owner@example.com")
+                .setFirstName("Ada").setLastName("Lovelace").setSize("M").setGender("F").setInfo("vegan"));
+
+        assign(ticket, owner, owner)
+                .andExpect(jsonPath("$.participationData.keys()", containsInAnyOrder("id", "firstName", "lastName", "email")));
+        mockMvc.perform(get("/current-user").with(user(owner)))
+                .andExpect(jsonPath("$.participationData.keys()", containsInAnyOrder("id", "firstName", "lastName", "email")))
+                .andExpect(jsonPath("$.participationData.firstName").value("Ada"));
+    }
+
+    // One person may buy a ticket for another, so the ticket's email need not be the User's.
+    @Test
+    void aUserTakesATicketInAnotherEmail() throws Exception {
+        User owner = userRepository.save(new User().setName("Owner").setEmail("owner@example.com"));
+        ParticipationData ticket = ticketFor("someone@example.com");
+
+        assign(ticket, owner, owner).andExpect(status().isOk());
+        mockMvc.perform(get("/current-user").with(user(owner)))
+                .andExpect(jsonPath("$.participationData.id").value(ticket.getId()));
     }
 
     private String body(RequestBuilder request) throws Exception {
@@ -107,5 +125,9 @@ class ParticipationControllerTest extends BaseIntegrationTest {
                 .setVoucher(voucherService.generateVoucher("buyer@example.com", Voucher.VoucherType.PARTICIPANT, "paid by transfer")));
         SecurityHelper.cleanSecurity();
         return ticket;
+    }
+
+    private ParticipationData ticketFor(String email) {
+        return participationRepository.save(ticket().setEmail(email));
     }
 }
