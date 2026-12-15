@@ -4,9 +4,11 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRepository;
+import pl.confitura.jelatyna.platform.web.RateLimiter;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -39,7 +41,7 @@ public class ChatConfiguration {
 
     @Bean
     RateLimiter chatRateLimiter(ChatConfigurationProperties properties, Clock chatClock) {
-        return new RateLimiter(properties.getRateLimitPerMinute(), chatClock);
+        return new RateLimiter(properties.getRateLimitPerMinute(), Duration.ofMinutes(1), chatClock);
     }
 
     @Bean

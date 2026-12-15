@@ -1,5 +1,6 @@
 package pl.confitura.jelatyna.webpage.chat.domain;
 
+import pl.confitura.jelatyna.platform.web.RateLimiter;
 import pl.confitura.jelatyna.webpage.chat.domain.ChatTypes.AskRequest;
 import pl.confitura.jelatyna.webpage.chat.domain.ChatTypes.EventSink;
 import pl.confitura.jelatyna.webpage.chat.domain.ChatTypes.SseEvent;

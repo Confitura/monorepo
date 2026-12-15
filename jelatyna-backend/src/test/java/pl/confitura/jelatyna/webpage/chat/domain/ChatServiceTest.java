@@ -1,12 +1,14 @@
 package pl.confitura.jelatyna.webpage.chat.domain;
 
 import org.junit.jupiter.api.Test;
+import pl.confitura.jelatyna.platform.web.RateLimiter;
 import pl.confitura.jelatyna.webpage.chat.domain.ChatTypes.AskRequest;
 import pl.confitura.jelatyna.webpage.chat.domain.ChatTypes.SseEvent;
 
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -43,7 +45,7 @@ class ChatServiceTest {
                 props,
                 client,
                 () -> SPEAKERS,
-                new RateLimiter(props.getRateLimitPerMinute(), CLOCK),
+                new RateLimiter(props.getRateLimitPerMinute(), Duration.ofMinutes(1), CLOCK),
                 new MonthlyGate(props.getMonthlyCallCap(), CLOCK),
                 new AnswerCache(50),
                 JsonMapper.builder().build());

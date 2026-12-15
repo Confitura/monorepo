@@ -66,3 +66,7 @@ chat:
     token: ${CHAT_DATALINKS_TOKEN:}
     username: ${CHAT_DATALINKS_USERNAME:}
     namespace: ${CHAT_DATALINKS_NAMESPACE:}
+
+voting:
+  # New ballots one client address may start per hour; reopening a ballot doesn't count.
+  ballots-per-client-per-hour: ${VOTING_BALLOTS_PER_CLIENT_PER_HOUR:30}
