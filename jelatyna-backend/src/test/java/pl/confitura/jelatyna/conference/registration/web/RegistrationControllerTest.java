@@ -15,6 +15,7 @@ import pl.confitura.jelatyna.identity.user.domain.User;
 import pl.confitura.jelatyna.identity.user.domain.UserRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -61,6 +62,19 @@ class RegistrationControllerTest extends BaseIntegrationTest {
         //then participationData is saved
         ParticipationData byVoucher = participationRepository.findByVoucher(validVoucher);
         assertThat(byVoucher).isNotNull();
+    }
+
+    @Test
+    void participants_cannot_be_listed() throws Exception {
+        mockMvc.perform(get("/participants").with(admin()))
+                .andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    void a_participant_shows_the_voucher_without_its_admin_fields() {
+        String participant = json(new Participant(new ParticipationData().setVoucher(validVoucher), SecurityHelper.ADMIN));
+
+        assertThat(participant).contains(validVoucher.getId()).doesNotContain("originalBuyer", "createdBy");
     }
 
     private String voucherJson(Voucher voucher) {

@@ -3,7 +3,7 @@ import {
   getAgendaEntriesByDay,
   getAllDays,
   getAllPresentations,
-  getAllRooms1,
+  getAllRooms,
   getAllTimeSlots,
   type FullPresentation,
   type InlineAgendaEntry,
@@ -224,7 +224,7 @@ export function useRoomDoor(loadErrorMessage = 'Failed to load schedule') {
       }
 
       const [roomsRes, slotsRes, entriesRes, presRes] = await Promise.all([
-        getAllRooms1({ path: { dayId: todayDay.id } }),
+        getAllRooms({ path: { dayId: todayDay.id } }),
         getAllTimeSlots({ path: { dayId: todayDay.id } }),
         getAgendaEntriesByDay({ path: { dayId: todayDay.id } }),
         getAllPresentations(),

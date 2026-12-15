@@ -215,10 +215,12 @@ public class UserLoginsController {
     private Moved merge(User survivor, User absorbed) {
         boolean tookPhoto = survivor.absorb(absorbed);
         int talksMoved = absorbedUserTalks.takeTalks(survivor, absorbed);
-        survivor.takeTicket(absorbed);
         List<Login> logins = loginRepository.findByUserId(absorbed.getId());
         logins.forEach(login -> login.moveTo(survivor));
         userRepository.delete(absorbed);
+        // A ticket has one User, and a flush updates before it deletes, so the absorbed User goes before its ticket moves.
+        userRepository.flush();
+        survivor.takeTicket(absorbed);
         if (tookPhoto) {
             storage.copy(absorbed.getId(), survivor.getId(), "photos").ifPresent(survivor::setPhoto);
         }

@@ -13,6 +13,10 @@ public interface UserRepository extends Repository<User, String> {
 
     User save(User user);
 
+    User saveAndFlush(User user);
+
+    void flush();
+
     User findById(String userId);
 
     User getReferenceById(String id);
