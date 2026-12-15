@@ -28,6 +28,7 @@
         <jjwt.version>0.13.0</jjwt.version>
         <guava.version>33.8.0-jre</guava.version>
         <querydsl.version>5.1.0</querydsl.version>
+        <opentelemetry-proto.version>1.10.0-alpha</opentelemetry-proto.version>
     </properties>
 
     <dependencies>
@@ -240,6 +241,19 @@
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
             <version>1.5.1</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The tracing tests decode OTLP requests. Micrometer's OTLP registry stopped bringing
+             these in with Boot 4.2, so they are declared here. -->
+        <dependency>
+            <groupId>io.opentelemetry.proto</groupId>
+            <artifactId>opentelemetry-proto</artifactId>
+            <version>${opentelemetry-proto.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.google.protobuf</groupId>
+            <artifactId>protobuf-java</artifactId>
             <scope>test</scope>
         </dependency>
 
