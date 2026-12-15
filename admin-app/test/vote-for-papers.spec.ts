@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { createVuetify } from 'vuetify'
 import { createTestingPinia } from '@pinia/testing'
 import VoteForPapersPage from '@/pages/vote-for-papers.vue'
+import { useNotificationStore } from '@/stores/notification'
 
 const api = vi.hoisted(() => ({
   start: vi.fn(),
@@ -30,6 +31,35 @@ describe('vote-for-papers page', () => {
     await startButton.trigger('click')
 
     expect(api.start).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  // The backend refuses a new ballot when the voter's network has started too many (429).
+  it('asks to try again later and keeps the Start button when voting cannot start', async () => {
+    api.start.mockRejectedValue(new Error('Request failed with status code 429'))
+    const wrapper = mount(VoteForPapersPage, {
+      global: { plugins: [createVuetify(), createTestingPinia({ createSpy: vi.fn })] },
+    })
+
+    await wrapper.findAll('button').find((button) => button.text() === 'Start')!.trigger('click')
+    await flushPromises()
+
+    const notifications = useNotificationStore().addNotification as ReturnType<typeof vi.fn>
+    expect(notifications.mock.calls).toEqual([['Voting could not start, please try again later', 'error']])
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain('Start')
+    wrapper.unmount()
+  })
+
+  it('shows the Start button, not the summary, when a saved ballot cannot be reopened', async () => {
+    localStorage.setItem('v4p-position', '3')
+    api.start.mockRejectedValue(new Error('Request failed with status code 429'))
+    const wrapper = mount(VoteForPapersPage, {
+      global: { plugins: [createVuetify(), createTestingPinia({ createSpy: vi.fn })] },
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Thank you!')
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain('Start')
     wrapper.unmount()
   })
 })

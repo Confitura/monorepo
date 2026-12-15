@@ -1,11 +1,9 @@
 package pl.confitura.jelatyna.conference.registration.web;
 
-import static java.util.stream.Collectors.toList;
 import static pl.confitura.jelatyna.conference.registration.domain.MailSender.MailType.*;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
-import java.util.List;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -14,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,15 +43,6 @@ public class RegistrationController {
     private final VoucherService voucherService;
     private final TicketGenerator generator;
     private final DemographicDataRepository demographicDataRepository;
-
-    @GetMapping("/participants")
-    @PreAuthorize("@security.isAdmin()")
-    ResponseEntity<Iterable<Participant>> getParticipants(@AuthenticationPrincipal Authentication authentication) {
-        List<Participant> list = repository.findAll().stream()
-                .map(it -> new Participant(it, (JelatynaPrincipal) authentication.getPrincipal()))
-                .collect(toList());
-        return ResponseEntity.ok(list);
-    }
 
     @PostMapping("/participants")
     @Transactional
@@ -104,6 +92,7 @@ public class RegistrationController {
     }
 
     @PutMapping("/participants/{id}")
+    @PreAuthorize("@security.isAdmin()")
     @Transactional
     public ResponseEntity<Object> save(@RequestBody ParticipationData participationData, @PathVariable String id) {
         if (participationData.getVoucher() != null) {
@@ -125,26 +114,14 @@ public class RegistrationController {
     @Transactional
     public ResponseEntity<Object> arrived(
             @PathVariable String id,
-            @AuthenticationPrincipal Authentication authentication) {
+            @AuthenticationPrincipal JelatynaPrincipal registerer) {
+        boolean checkedIn = repository.markArrived(id, LocalDateTime.now(), registerer.getId()) == 1;
         ParticipationData user = repository.findById(id);
         if (user == null) {
             return ResponseEntity.notFound().build();
-        } else {
-            return arrived(user, (JelatynaPrincipal) authentication.getPrincipal());
         }
-    }
-
-    private ResponseEntity<Object> arrived(ParticipationData participationData, JelatynaPrincipal registerer) {
-        HttpStatus status = HttpStatus.OK;
-        if (participationData.alreadyArrived()) {
-            status = HttpStatus.CONFLICT;
-        } else {
-            participationData
-                    .setArrivalDate(LocalDateTime.now())
-                    .setRegisteredBy(registerer.getId());
-        }
-        Participant participant = new Participant(participationData, registerer);
-        return ResponseEntity.status(status).body(participant);
+        HttpStatus status = checkedIn ? HttpStatus.OK : HttpStatus.CONFLICT;
+        return ResponseEntity.status(status).body(new Participant(user, registerer));
     }
 
     private void sendTicketTo(ParticipationData user) {

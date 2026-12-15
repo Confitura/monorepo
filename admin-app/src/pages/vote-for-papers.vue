@@ -54,7 +54,15 @@ function startVoting() {
 
 async function loadVotes() {
   const token = getV4Ptoken();
-  const result = await start({ path: { token } })
+  let result
+  try {
+    result = await start({ path: { token } })
+  } catch {
+    // Back to the intro, so the voter can press Start again instead of seeing an empty summary.
+    currentPosition.value = -1
+    Notify.error('Voting could not start, please try again later')
+    return
+  }
   votes.value = (result.data ?? []).map((it: InlineVote) => {
     if (it.rate == undefined) {
       it.rate = 0

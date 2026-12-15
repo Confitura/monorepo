@@ -47,7 +47,7 @@ class FakePresentations {
     @EventListener
     public void onApplicationReady(ApplicationReadyEvent event) {
         loginAsAdmin();
-        openTheCallForPapers();
+        openTheCallAndVoteForPapers();
         clearExistingData();
         createTodaySchedule();
         createPresentations();
@@ -61,12 +61,15 @@ class FakePresentations {
         );
     }
 
-    // The migration gives the Current Edition prod's C4P period; open it so the fake speaker can add talks.
-    private void openTheCallForPapers() {
+    // The migration gives the Current Edition prod's C4P period and no vote-for-papers period; open both so the
+    // fake speaker can add talks and anyone can vote.
+    private void openTheCallAndVoteForPapers() {
         Instant now = Instant.now();
         editionRepository.save(editionRepository.findCurrent()
                 .setC4pStart(now.minus(365, DAYS))
-                .setC4pEnd(now.plus(365, DAYS)));
+                .setC4pEnd(now.plus(365, DAYS))
+                .setV4pStart(now.minus(365, DAYS))
+                .setV4pEnd(now.plus(365, DAYS)));
     }
 
     private void clearExistingData() {

@@ -1,6 +1,10 @@
 package pl.confitura.jelatyna.conference.registration.web;
 
+import static org.springframework.http.HttpStatus.CONFLICT;
+
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,6 +36,16 @@ public class ParticipationController {
         ParticipationData ticket = participationRepository.findById(participationData.getId());
         // An unknown ticket id clears the User's ticket, as it did when User mapped the ticket itself.
         current.setParticipationDataId(ticket == null ? null : ticket.getId());
-        return ResponseEntity.ok(new UserWithTicket(userRepository.save(current), ticket, speakers.isSpeaker(userId)));
+        try {
+            User saved = userRepository.saveAndFlush(current);
+            return ResponseEntity.ok(new UserWithTicket(saved, ticket, speakers.isSpeaker(userId)));
+        } catch (DataIntegrityViolationException e) {
+            if (e.getCause() instanceof ConstraintViolationException violation
+                    && "users_participation_data_id_key".equals(violation.getConstraintName())) {
+                // Another User holds the ticket.
+                return ResponseEntity.status(CONFLICT).build();
+            }
+            throw e;
+        }
     }
 }

@@ -3,10 +3,12 @@ package pl.confitura.jelatyna.conference.agenda.domain;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.security.access.prepost.PreAuthorize;
+import pl.confitura.jelatyna.conference.edition.domain.Edition;
+import pl.confitura.jelatyna.conference.edition.domain.EditionContent;
 
 import java.util.List;
 
-public interface AgendaRepository extends Repository<AgendaEntry, String> {
+public interface AgendaRepository extends Repository<AgendaEntry, String>, EditionContent {
 
     @PreAuthorize("@security.isAdmin()")
     AgendaEntry save(AgendaEntry agendaEntry);
@@ -36,4 +38,8 @@ public interface AgendaRepository extends Repository<AgendaEntry, String> {
 
     @Query("from AgendaEntry where presentation.id = :presentationId")
     List<AgendaEntry> findByPresentationId(String presentationId);
+
+    @Override
+    @Query("select count(entry) > 0 from AgendaEntry entry where entry.timeSlot.id.editionId = :#{#edition.id}")
+    boolean existsByEdition(Edition edition);
 }

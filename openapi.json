@@ -177,6 +177,14 @@
           "name" : {
             "type" : "string"
           },
+          "v4pEnd" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "v4pStart" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
           "year" : {
             "format" : "int32",
             "type" : "integer"
@@ -203,6 +211,14 @@
             "type" : "string"
           },
           "name" : {
+            "type" : "string"
+          },
+          "v4pEnd" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "v4pStart" : {
+            "format" : "date-time",
             "type" : "string"
           },
           "year" : {
@@ -875,7 +891,24 @@
             "type" : "string"
           },
           "voucher" : {
-            "$ref" : "#/components/schemas/Voucher"
+            "$ref" : "#/components/schemas/PublicVoucher"
+          }
+        },
+        "type" : "object"
+      },
+      "ParticipationDataPublic" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -967,24 +1000,36 @@
       "PresentationRequest" : {
         "properties" : {
           "description" : {
+            "maxLength" : 20000,
+            "minLength" : 0,
             "type" : "string"
           },
           "language" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           },
           "level" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           },
           "shortDescription" : {
+            "maxLength" : 5000,
+            "minLength" : 0,
             "type" : "string"
           },
           "tags" : {
             "items" : {
               "type" : "string"
             },
+            "maxItems" : 20,
+            "minItems" : 0,
             "type" : "array"
           },
           "title" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           }
         },
@@ -1017,6 +1062,25 @@
             "type" : "string"
           },
           "www" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicVoucher" : {
+        "properties" : {
+          "emailSent" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "ticketSendDate" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "PARTICIPANT", "SPEAKER", "SPONSOR" ],
             "type" : "string"
           }
         },
@@ -1088,39 +1152,6 @@
             "type" : "array"
           }
         },
-        "type" : "object"
-      },
-      "Room" : {
-        "properties" : {
-          "createdBy" : {
-            "type" : "string"
-          },
-          "createdDate" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "day" : {
-            "$ref" : "#/components/schemas/Day"
-          },
-          "displayOrder" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "id" : {
-            "type" : "string"
-          },
-          "label" : {
-            "type" : "string"
-          },
-          "lastModifiedBy" : {
-            "type" : "string"
-          },
-          "lastModifiedDate" : {
-            "format" : "date-time",
-            "type" : "string"
-          }
-        },
-        "required" : [ "day", "displayOrder" ],
         "type" : "object"
       },
       "Speaker" : {
@@ -1284,7 +1315,7 @@
             "type" : "boolean"
           },
           "participationData" : {
-            "$ref" : "#/components/schemas/ParticipationData"
+            "$ref" : "#/components/schemas/ParticipationDataPublic"
           },
           "photo" : {
             "type" : "string"
@@ -1513,6 +1544,8 @@
       "WorkshopRequest" : {
         "properties" : {
           "description" : {
+            "maxLength" : 20000,
+            "minLength" : 0,
             "type" : "string"
           },
           "durationInMinutes" : {
@@ -1527,9 +1560,13 @@
             "type" : "boolean"
           },
           "language" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           },
           "level" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           },
           "maxGroupSize" : {
@@ -1537,15 +1574,21 @@
             "type" : "integer"
           },
           "shortDescription" : {
+            "maxLength" : 5000,
+            "minLength" : 0,
             "type" : "string"
           },
           "tags" : {
             "items" : {
               "type" : "string"
             },
+            "maxItems" : 20,
+            "minItems" : 0,
             "type" : "array"
           },
           "title" : {
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           }
         },
@@ -1913,7 +1956,7 @@
     },
     "/agenda/{dayId}/rooms" : {
       "get" : {
-        "operationId" : "getAllRooms_1",
+        "operationId" : "getAllRooms",
         "parameters" : [ {
           "in" : "path",
           "name" : "dayId",
@@ -2595,6 +2638,42 @@
       },
       "put" : {
         "operationId" : "updateEdition",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EditionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EditionDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "edition-controller" ]
+      }
+    },
+    "/editions/{id}/clone" : {
+      "post" : {
+        "operationId" : "cloneEdition",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4043,93 +4122,6 @@
         },
         "summary" : "Store speaker photo",
         "tags" : [ "user-controller" ]
-      }
-    },
-    "/rooms" : {
-      "get" : {
-        "operationId" : "getAllRooms",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "object"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
-      },
-      "post" : {
-        "operationId" : "saveRoom",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/Room"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Room"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
-      }
-    },
-    "/rooms/{id}" : {
-      "delete" : {
-        "operationId" : "deleteRoom",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
-      },
-      "get" : {
-        "operationId" : "getRoomById",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Room"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "room-controller" ]
       }
     },
     "/tags" : {

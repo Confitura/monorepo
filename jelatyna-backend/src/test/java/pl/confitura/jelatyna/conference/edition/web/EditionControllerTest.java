@@ -15,7 +15,13 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.FileSystemUtils;
 import pl.confitura.jelatyna.BaseIntegrationTest;
+import pl.confitura.jelatyna.conference.agenda.domain.AgendaEntry;
 import pl.confitura.jelatyna.conference.agenda.domain.Day;
+import pl.confitura.jelatyna.conference.agenda.domain.DayRepository;
+import pl.confitura.jelatyna.conference.agenda.domain.Room;
+import pl.confitura.jelatyna.conference.agenda.domain.RoomRepository;
+import pl.confitura.jelatyna.conference.agenda.domain.TimeSlot;
+import pl.confitura.jelatyna.conference.agenda.domain.TimeSlotsRepository;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.conference.voting.domain.VoterIpsCleaner;
@@ -28,6 +34,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -35,6 +42,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
@@ -62,6 +70,15 @@ class EditionControllerTest extends BaseIntegrationTest {
     @Autowired
     private VoteRepository voteRepository;
 
+    @Autowired
+    private DayRepository dayRepository;
+
+    @Autowired
+    private RoomRepository roomRepository;
+
+    @Autowired
+    private TimeSlotsRepository timeSlotsRepository;
+
     private Edition current;
     private Edition past;
     private Edition next;
@@ -86,6 +103,10 @@ class EditionControllerTest extends BaseIntegrationTest {
         txTemplate.executeWithoutResult(status -> {
             String notCurrent = "(select e from Edition e where e.current = false)";
             entityManager.createQuery("delete from Presentation p where p.edition in " + notCurrent).executeUpdate();
+            String notCurrentIds = "(select id from edition where current = false)";
+            entityManager.createNativeQuery("delete from agenda where time_slot_edition_id in " + notCurrentIds).executeUpdate();
+            entityManager.createNativeQuery("delete from agenda_time_slot where edition_id in " + notCurrentIds).executeUpdate();
+            entityManager.createNativeQuery("delete from agenda_room where edition_id in " + notCurrentIds).executeUpdate();
             entityManager.createQuery("delete from Day d where d.edition in " + notCurrent).executeUpdate();
             entityManager.createQuery("delete from Edition e where e.current = false").executeUpdate();
         });
@@ -226,7 +247,8 @@ class EditionControllerTest extends BaseIntegrationTest {
     @Test
     void createsAnEditionThatIsNotCurrent() throws Exception {
         create(new EditionRequest(2028, "Confitura 2028", Instant.parse("2028-09-22T07:00:00Z"),
-                LocalDate.parse("2028-09-23"), Instant.parse("2028-02-01T00:00:00Z"), Instant.parse("2028-05-01T00:00:00Z")))
+                LocalDate.parse("2028-09-23"), Instant.parse("2028-02-01T00:00:00Z"), Instant.parse("2028-05-01T00:00:00Z"),
+                Instant.parse("2028-05-10T00:00:00Z"), Instant.parse("2028-05-20T00:00:00Z")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.year", is(2028)))
@@ -235,6 +257,8 @@ class EditionControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.lastDay", is("2028-09-23")))
                 .andExpect(jsonPath("$.c4pStart", is("2028-02-01T00:00:00Z")))
                 .andExpect(jsonPath("$.c4pEnd", is("2028-05-01T00:00:00Z")))
+                .andExpect(jsonPath("$.v4pStart", is("2028-05-10T00:00:00Z")))
+                .andExpect(jsonPath("$.v4pEnd", is("2028-05-20T00:00:00Z")))
                 .andExpect(jsonPath("$.current", is(false)));
 
         mockMvc.perform(get("/editions").with(admin()))
@@ -246,10 +270,10 @@ class EditionControllerTest extends BaseIntegrationTest {
     void refusesAnEditionWithoutYearNameConferenceStartOrLastDay() throws Exception {
         Instant start = Instant.parse("2028-09-22T07:00:00Z");
         LocalDate lastDay = LocalDate.parse("2028-09-23");
-        create(new EditionRequest(null, "Confitura", start, lastDay, null, null)).andExpect(status().isBadRequest());
-        create(new EditionRequest(2028, null, start, lastDay, null, null)).andExpect(status().isBadRequest());
-        create(new EditionRequest(2028, "Confitura", null, lastDay, null, null)).andExpect(status().isBadRequest());
-        create(new EditionRequest(2028, "Confitura", start, null, null, null)).andExpect(status().isBadRequest());
+        create(new EditionRequest(null, "Confitura", start, lastDay, null, null, null, null)).andExpect(status().isBadRequest());
+        create(new EditionRequest(2028, null, start, lastDay, null, null, null, null)).andExpect(status().isBadRequest());
+        create(new EditionRequest(2028, "Confitura", null, lastDay, null, null, null, null)).andExpect(status().isBadRequest());
+        create(new EditionRequest(2028, "Confitura", start, null, null, null, null, null)).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -257,15 +281,22 @@ class EditionControllerTest extends BaseIntegrationTest {
         Instant start = Instant.parse("2028-09-22T07:00:00Z");
         LocalDate lastDay = LocalDate.parse("2028-09-23");
         Instant c4p = Instant.parse("2028-02-01T00:00:00Z");
-        create(new EditionRequest(2028, "Confitura", start, lastDay, c4p, c4p)).andExpect(status().isBadRequest());
-        create(new EditionRequest(2028, "Confitura", start, lastDay, c4p, c4p.minusSeconds(1)))
+        create(new EditionRequest(2028, "Confitura", start, lastDay, c4p, c4p, null, null)).andExpect(status().isBadRequest());
+        create(new EditionRequest(2028, "Confitura", start, lastDay, c4p, c4p.minusSeconds(1), null, null))
                 .andExpect(status().isBadRequest());
         // The conference is in Warsaw, where 23:30 UTC on the 21st is already the 22nd.
         create(new EditionRequest(2028, "Confitura", Instant.parse("2028-09-21T23:30:00Z"), LocalDate.parse("2028-09-21"),
-                null, null)).andExpect(status().isBadRequest());
+                null, null, null, null)).andExpect(status().isBadRequest());
 
-        create(new EditionRequest(2028, "Confitura", start, LocalDate.parse("2028-09-22"), c4p, c4p.plusSeconds(1)))
+        create(new EditionRequest(2028, "Confitura", start, LocalDate.parse("2028-09-22"), c4p, c4p.plusSeconds(1), null, null))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void refusesAVoteForPapersEndNotAfterItsStart() throws Exception {
+        Instant v4p = Instant.parse("2028-05-10T00:00:00Z");
+        create(new EditionRequest(2028, "Confitura", Instant.parse("2028-09-22T07:00:00Z"), LocalDate.parse("2028-09-23"),
+                null, null, v4p, v4p)).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -275,9 +306,10 @@ class EditionControllerTest extends BaseIntegrationTest {
     }
 
     @Test
-    void updatesAnEditionsNameDatesAndC4pPeriod() throws Exception {
+    void updatesAnEditionsNameDatesC4pAndVoteForPapersPeriods() throws Exception {
         update(past, new EditionRequest(2025, "Confitura XV", Instant.parse("2025-06-27T07:00:00Z"),
-                LocalDate.parse("2025-06-28"), Instant.parse("2025-01-10T00:00:00Z"), Instant.parse("2025-03-10T00:00:00Z")))
+                LocalDate.parse("2025-06-28"), Instant.parse("2025-01-10T00:00:00Z"), Instant.parse("2025-03-10T00:00:00Z"),
+                Instant.parse("2025-03-20T00:00:00Z"), null))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id", is(past.getId())))
                 .andExpect(jsonPath("$.year", is(2025)))
@@ -289,6 +321,8 @@ class EditionControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.lastDay", is("2025-06-28")))
                 .andExpect(jsonPath("$.c4pStart", is("2025-01-10T00:00:00Z")))
                 .andExpect(jsonPath("$.c4pEnd", is("2025-03-10T00:00:00Z")))
+                .andExpect(jsonPath("$.v4pStart", is("2025-03-20T00:00:00Z")))
+                .andExpect(jsonPath("$.v4pEnd", nullValue()))
                 .andExpect(jsonPath("$.current", is(false)));
     }
 
@@ -304,7 +338,7 @@ class EditionControllerTest extends BaseIntegrationTest {
     @Test
     void updatingTheCurrentEditionsDatesKeepsItCurrent() throws Exception {
         update(current, new EditionRequest(2026, current.getName(), Instant.parse("2026-06-25T07:00:00Z"),
-                LocalDate.parse("2026-06-26"), Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-03-01T00:00:00Z")))
+                LocalDate.parse("2026-06-26"), Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-03-01T00:00:00Z"), null, null))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.current", is(true)));
 
@@ -318,7 +352,7 @@ class EditionControllerTest extends BaseIntegrationTest {
     void refusesAnUpdateChangingTheYearOrOfAnUnknownEdition() throws Exception {
         update(past, inYear(2024)).andExpect(status().isBadRequest());
         update(past, new EditionRequest(null, "Confitura 2025", Instant.parse("2025-09-22T07:00:00Z"),
-                LocalDate.parse("2025-09-23"), null, null)).andExpect(status().isBadRequest());
+                LocalDate.parse("2025-09-23"), null, null, null, null)).andExpect(status().isBadRequest());
         mockMvc.perform(put("/editions/does-not-exist").with(admin()).contentType(APPLICATION_JSON).content(json(inYear(2025))))
                 .andExpect(status().isNotFound());
 
@@ -331,16 +365,61 @@ class EditionControllerTest extends BaseIntegrationTest {
         Instant start = Instant.parse("2025-09-22T07:00:00Z");
         LocalDate lastDay = LocalDate.parse("2025-09-23");
         Instant c4p = Instant.parse("2025-02-01T00:00:00Z");
-        update(past, new EditionRequest(2025, "Renamed", start, lastDay, c4p, c4p)).andExpect(status().isBadRequest());
-        update(past, new EditionRequest(2025, "Renamed", start, lastDay, c4p, c4p.minusSeconds(1)))
+        update(past, new EditionRequest(2025, "Renamed", start, lastDay, c4p, c4p, null, null)).andExpect(status().isBadRequest());
+        update(past, new EditionRequest(2025, "Renamed", start, lastDay, c4p, c4p.minusSeconds(1), null, null))
                 .andExpect(status().isBadRequest());
         // The conference is in Warsaw, where 23:30 UTC on the 21st is already the 22nd.
         update(past, new EditionRequest(2025, "Renamed", Instant.parse("2025-09-21T23:30:00Z"), LocalDate.parse("2025-09-21"),
-                null, null)).andExpect(status().isBadRequest());
-        update(past, new EditionRequest(2025, null, start, lastDay, null, null)).andExpect(status().isBadRequest());
+                null, null, null, null)).andExpect(status().isBadRequest());
+        update(past, new EditionRequest(2025, null, start, lastDay, null, null, null, null)).andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/editions/" + past.getId()).with(admin()))
                 .andExpect(jsonPath("$.name", is("Confitura 2025")));
+    }
+
+    @Test
+    void clonesAnEditionWithItsAgendaGridMovedToTheNewConferenceDates() throws Exception {
+        // The conference starts on 22 September in both; the second Day is the day after.
+        Day first = persist(new Day().setId("day-1").setDate(LocalDate.parse("2025-09-22")).setLabel("Friday")
+                .setDisplayOrder(1).setEdition(past));
+        persist(new Day().setId("day-2").setDate(LocalDate.parse("2025-09-23")).setLabel("Saturday")
+                .setDisplayOrder(2).setEdition(past));
+        Room room = persist(new Room().setId("edition-test-room").setLabel("Room A").setDisplayOrder(3).setDay(first));
+        persist(new TimeSlot().setId(first, 0).setStart(LocalTime.of(9, 0)).setEnd(LocalTime.of(10, 0))
+                .setForAllRooms(true));
+        EditionRequest request = new EditionRequest(2028, "Confitura 2028", Instant.parse("2028-09-22T07:00:00Z"),
+                LocalDate.parse("2028-09-23"), null, null, null, null);
+
+        String response = clone(past, request)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.year", is(2028)))
+                .andExpect(jsonPath("$.current", is(false)))
+                .andReturn().getResponse().getContentAsString();
+
+        Edition clone = editionRepository.findById(JsonPath.read(response, "$.id"));
+        List<Day> days = dayRepository.findAllIn(clone);
+        assertThat(days).extracting(Day::getId, Day::getLabel, Day::getDate).containsExactly(
+                tuple("day-1", "Friday", LocalDate.parse("2028-09-22")),
+                tuple("day-2", "Saturday", LocalDate.parse("2028-09-23")));
+        assertThat(roomRepository.findByDay(days.get(0))).singleElement()
+                .satisfies(copy -> assertThat(copy.getId()).isNotEqualTo(room.getId()))
+                .extracting(Room::getLabel, Room::getDisplayOrder).containsExactly("Room A", 3);
+        assertThat(timeSlotsRepository.findByDay(days.get(0)))
+                .extracting(TimeSlot::getDisplayOrder, TimeSlot::getStart, TimeSlot::getEnd, TimeSlot::isForAllRooms)
+                .containsExactly(tuple(0, LocalTime.of(9, 0), LocalTime.of(10, 0), true));
+        assertThat(roomRepository.findByDay(first)).extracting(Room::getId).containsExactly(room.getId());
+    }
+
+    @Test
+    void refusesToCloneAnUnknownEditionIntoATakenYearOrWithInvalidDates() throws Exception {
+        mockMvc.perform(post("/editions/does-not-exist/clone").with(admin()).contentType(APPLICATION_JSON)
+                .content(json(inYear(2028)))).andExpect(status().isNotFound());
+        clone(past, inYear(2027)).andExpect(status().isConflict());
+        clone(past, new EditionRequest(2028, null, Instant.parse("2028-09-22T07:00:00Z"), LocalDate.parse("2028-09-23"),
+                null, null, null, null)).andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/editions").with(admin()))
+                .andExpect(jsonPath("$[*].year", contains(2027, 2026, 2025)));
     }
 
     @Test
@@ -355,14 +434,36 @@ class EditionControllerTest extends BaseIntegrationTest {
     }
 
     @Test
-    void refusesToDeleteTheCurrentEditionOrOneWithATalkWorkshopOrAgendaDay() throws Exception {
-        Edition withDay = persist(edition(2028));
+    void deletesAnEditionWithItsAgendaGridWhenNothingIsScheduledInIt() throws Exception {
+        Edition cloned = persist(edition(2028));
+        Day day = persist(new Day().setId("edition-test-day").setDate(LocalDate.parse("2028-09-22")).setLabel("Day 1")
+                .setDisplayOrder(1).setEdition(cloned));
+        persist(new Room().setId("edition-test-room").setLabel("Room A").setDisplayOrder(1).setDay(day));
+        persist(new TimeSlot().setId(day, 0).setStart(LocalTime.of(9, 0)).setEnd(LocalTime.of(10, 0)));
+
+        mockMvc.perform(delete("/editions/" + cloned.getId()).with(admin()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/editions").with(admin()))
+                .andExpect(jsonPath("$[*].year", contains(2027, 2026, 2025)));
+        assertThat(dayRepository.findAllIn(cloned)).isEmpty();
+        assertThat(roomRepository.findByDay(day)).isEmpty();
+        assertThat(timeSlotsRepository.findByDay(day)).isEmpty();
+    }
+
+    @Test
+    void refusesToDeleteTheCurrentEditionOrOneWithATalkWorkshopOrAgendaEntry() throws Exception {
+        Edition withEntry = persist(edition(2028));
         persist(presentation(past).setWorkshop(false));
         persist(presentation(next).setWorkshop(true));
-        persist(new Day().setId("edition-test-day").setDate(LocalDate.parse("2028-09-22")).setLabel("Day 1")
-                .setDisplayOrder(1).setEdition(withDay));
+        Day day = persist(new Day().setId("edition-test-day").setDate(LocalDate.parse("2028-09-22")).setLabel("Day 1")
+                .setDisplayOrder(1).setEdition(withEntry));
+        TimeSlot slot = persist(new TimeSlot().setId(day, 0).setStart(LocalTime.of(12, 0)).setEnd(LocalTime.of(13, 0))
+                .setForAllRooms(true));
+        // Not a talk, but still something an admin put on the agenda.
+        persist(new AgendaEntry().setTimeSlot(slot).setLabel("Lunch"));
 
-        for (Edition kept : List.of(editionRepository.findCurrent(), past, next, withDay)) {
+        for (Edition kept : List.of(editionRepository.findCurrent(), past, next, withEntry)) {
             mockMvc.perform(delete("/editions/" + kept.getId()).with(admin()))
                     .andExpect(status().isConflict());
         }
@@ -384,6 +485,8 @@ class EditionControllerTest extends BaseIntegrationTest {
                     .andExpect(status().isForbidden());
             mockMvc.perform(delete(pastUrl).with(nonAdmin)).andExpect(status().isForbidden());
             mockMvc.perform(post(pastUrl + "/make-current").with(nonAdmin)).andExpect(status().isForbidden());
+            mockMvc.perform(post(pastUrl + "/clone").with(nonAdmin).contentType(APPLICATION_JSON).content(json(inYear(2028))))
+                    .andExpect(status().isForbidden());
         }
 
         mockMvc.perform(get("/editions").with(admin()))
@@ -412,7 +515,7 @@ class EditionControllerTest extends BaseIntegrationTest {
 
     private static EditionRequest inYear(int year) {
         return new EditionRequest(year, "Confitura " + year, Instant.parse(year + "-09-22T07:00:00Z"),
-                LocalDate.parse(year + "-09-23"), null, null);
+                LocalDate.parse(year + "-09-23"), null, null, null, null);
     }
 
     private ResultActions create(EditionRequest request) throws Exception {
@@ -421,6 +524,11 @@ class EditionControllerTest extends BaseIntegrationTest {
 
     private ResultActions update(Edition edition, EditionRequest request) throws Exception {
         return mockMvc.perform(put("/editions/" + edition.getId()).with(admin()).contentType(APPLICATION_JSON)
+                .content(json(request)));
+    }
+
+    private ResultActions clone(Edition source, EditionRequest request) throws Exception {
+        return mockMvc.perform(post("/editions/" + source.getId() + "/clone").with(admin()).contentType(APPLICATION_JSON)
                 .content(json(request)));
     }
 

@@ -65,6 +65,9 @@ public class UserAdminController {
     @Transactional
     // Documented as the API's User (registration's UserWithTicket) by reference: the entity alone would replace that schema.
     public ResponseEntity<FullUser> createManual(@RequestBody @Schema(ref = "#/components/schemas/User") User user) {
+        if (!user.normalizeWebsite()) {
+            return ResponseEntity.badRequest().build();
+        }
         if (user.getPhoto() == null || user.getPhoto().isBlank()) {
             var gravatar = new com.timgroup.jgravatar.Gravatar(300, com.timgroup.jgravatar.GravatarRating.GENERAL_AUDIENCES, com.timgroup.jgravatar.GravatarDefaultImage.BLANK);
             String url = gravatar.getUrl(user.getEmail());

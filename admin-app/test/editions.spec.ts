@@ -22,6 +22,8 @@ const editions = [
     lastDay: '2026-09-26',
     c4pStart: '2026-01-10T09:30:00Z',
     c4pEnd: '2026-12-31T22:30:00Z',
+    v4pStart: '2026-08-10T08:00:00Z',
+    v4pEnd: '2026-08-31T21:59:00Z',
   },
   {
     id: 'e2025',
@@ -46,6 +48,7 @@ const editions = [
 const api = vi.hoisted(() => ({
   getAllEditions: vi.fn(),
   createEdition: vi.fn(),
+  cloneEdition: vi.fn(),
   updateEdition: vi.fn(),
   deleteEdition: vi.fn(),
   makeEditionCurrent: vi.fn(),
@@ -78,6 +81,7 @@ describe('admin editions page', () => {
     vi.setSystemTime(new Date('2026-10-22T12:00:00Z'))
     api.getAllEditions.mockResolvedValue({ data: editions, status: 200 })
     api.createEdition.mockResolvedValue({ data: {}, status: 201 })
+    api.cloneEdition.mockResolvedValue({ data: {}, status: 201 })
     api.updateEdition.mockResolvedValue({ data: {}, status: 200 })
     api.deleteEdition.mockResolvedValue({ status: 200 })
     api.makeEditionCurrent.mockResolvedValue({ data: {}, status: 200 })
@@ -164,7 +168,7 @@ describe('admin editions page', () => {
     expect(notifications).toHaveBeenCalledTimes(1)
     expect(notifications.mock.calls[0][1]).toBe('error')
     expect(notifications.mock.calls[0][0]).toContain('current')
-    expect(notifications.mock.calls[0][0]).toContain('talks, workshops or agenda days')
+    expect(notifications.mock.calls[0][0]).toContain('talks, workshops or agenda entries')
     expect(api.getAllEditions).toHaveBeenCalledTimes(1)
   })
 
@@ -227,6 +231,52 @@ describe('admin editions page', () => {
     expect(api.getAllEditions).toHaveBeenCalledTimes(2)
   })
 
+  it('clones an edition with its name and dates a year later, sent in UTC', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    const vm = wrapper.vm as any
+    vm.openClone(editions[0])
+    expect(vm.form).toMatchObject({ year: 2027, name: 'Confitura 2027', conferenceStart: '2027-09-25T09:00', lastDay: '2027-09-26' })
+    vm.save()
+    await flushPromises()
+    expect(api.cloneEdition).toHaveBeenCalledWith({
+      path: { id: 'e2026' },
+      body: {
+        year: 2027,
+        name: 'Confitura 2027',
+        conferenceStart: '2027-09-25T07:00:00.000Z',
+        lastDay: '2027-09-26',
+        c4pStart: '2027-01-10T09:30:00.000Z',
+        c4pEnd: '2027-12-31T22:30:00.000Z',
+        v4pStart: '2027-08-10T08:00:00.000Z',
+        v4pEnd: '2027-08-31T21:59:00.000Z',
+      },
+    })
+    expect(api.createEdition).not.toHaveBeenCalled()
+    expect(notificationsOf().mock.calls[0][0]).toBe('Edition cloned')
+  })
+
+  it('moves 29 February to the 28th when cloning', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    const vm = wrapper.vm as any
+    vm.openClone({ ...editions[2], year: 2028, name: 'Confitura 2028', lastDay: '2028-02-29' })
+    expect(vm.form.lastDay).toBe('2029-02-28')
+  })
+
+  it('creates, not clones, when Add follows a clone', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    const vm = wrapper.vm as any
+    vm.openClone(editions[0])
+    vm.openCreate()
+    fillNew2027(vm)
+    vm.save()
+    await flushPromises()
+    expect(api.createEdition).toHaveBeenCalled()
+    expect(api.cloneEdition).not.toHaveBeenCalled()
+  })
+
   it('sends the C4P period in UTC when both dates are entered', async () => {
     const wrapper = mountPage()
     await flushPromises()
@@ -252,6 +302,8 @@ describe('admin editions page', () => {
       lastDay: '2026-09-26',
       c4pStart: '2026-01-10T10:30',
       c4pEnd: '2026-12-31T23:30',
+      v4pStart: '2026-08-10T10:00',
+      v4pEnd: '2026-08-31T23:59',
     })
     vm.form.name = 'Confitura 2026!'
     vm.save()
@@ -265,6 +317,8 @@ describe('admin editions page', () => {
         lastDay: '2026-09-26',
         c4pStart: '2026-01-10T09:30:00Z',
         c4pEnd: '2026-12-31T22:30:00Z',
+        v4pStart: '2026-08-10T08:00:00Z',
+        v4pEnd: '2026-08-31T21:59:00Z',
       },
     })
     expect(vm.dialog).toBe(false)
@@ -336,6 +390,8 @@ describe('admin editions page', () => {
   it.each([
     ['only one C4P date is entered', (f: any) => (f.c4pEnd = '')],
     ['the C4P ends when it starts', (f: any) => (f.c4pEnd = f.c4pStart)],
+    ['only one vote-for-papers date is entered', (f: any) => (f.v4pEnd = '')],
+    ['the vote for papers ends when it starts', (f: any) => (f.v4pEnd = f.v4pStart)],
     ['the last day is before the conference starts', (f: any) => (f.lastDay = '2026-09-24')],
     ['the name is empty', (f: any) => (f.name = ' ')],
   ])('does not save when %s', async (_, change) => {

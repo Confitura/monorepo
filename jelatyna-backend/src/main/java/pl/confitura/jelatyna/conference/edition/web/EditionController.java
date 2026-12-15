@@ -17,11 +17,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
+import pl.confitura.jelatyna.conference.edition.domain.EditionCloned;
 import pl.confitura.jelatyna.conference.edition.domain.EditionContent;
+import pl.confitura.jelatyna.conference.edition.domain.EditionDeleted;
 import pl.confitura.jelatyna.conference.edition.domain.EditionMadeCurrent;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.platform.security.JelatynaPrincipal;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -67,19 +70,48 @@ public class EditionController {
         if (repository.existsByYear(request.year())) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        Edition edition = new Edition()
+        return ResponseEntity.status(HttpStatus.CREATED).body(EditionDto.from(repository.save(newEdition(request))));
+    }
+
+    /**
+     * Creates a new Edition from the request, as {@link #createEdition} does, with a copy of the source Edition's
+     * agenda grid: in one transaction, {@link EditionCloned} listeners copy it, so a failed copy leaves no Edition.
+     */
+    @PostMapping("/{id}/clone")
+    public ResponseEntity<EditionDto> cloneEdition(@PathVariable String id, @RequestBody EditionRequest request) {
+        Edition source = repository.findById(id);
+        if (source == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (request.year() == null || !isValid(request)) {
+            return ResponseEntity.badRequest().build();
+        }
+        if (repository.existsByYear(request.year())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+        Edition clone = transactionTemplate.execute(status -> {
+            Edition saved = repository.save(newEdition(request));
+            events.publishEvent(new EditionCloned(source, saved));
+            return saved;
+        });
+        return ResponseEntity.status(HttpStatus.CREATED).body(EditionDto.from(clone));
+    }
+
+    private static Edition newEdition(EditionRequest request) {
+        return new Edition()
                 .setYear(request.year())
                 .setName(request.name())
                 .setConferenceStart(request.conferenceStart())
                 .setLastDay(request.lastDay())
                 .setC4pStart(request.c4pStart())
-                .setC4pEnd(request.c4pEnd());
-        return ResponseEntity.status(HttpStatus.CREATED).body(EditionDto.from(repository.save(edition)));
+                .setC4pEnd(request.c4pEnd())
+                .setV4pStart(request.v4pStart())
+                .setV4pEnd(request.v4pEnd());
     }
 
     /**
-     * Replaces the name, conference dates and C4P period, so a null C4P date closes it. The year can't change,
-     * and neither does whether the Edition is current.
+     * Replaces the name, dates and both windows. The year can't change, and neither does whether the Edition
+     * is current.
      */
     @PutMapping("/{id}")
     public ResponseEntity<EditionDto> updateEdition(@PathVariable String id, @RequestBody EditionRequest request) {
@@ -94,11 +126,16 @@ public class EditionController {
                 .setConferenceStart(request.conferenceStart())
                 .setLastDay(request.lastDay())
                 .setC4pStart(request.c4pStart())
-                .setC4pEnd(request.c4pEnd());
+                .setC4pEnd(request.c4pEnd())
+                .setV4pStart(request.v4pStart())
+                .setV4pEnd(request.v4pEnd());
         return ResponseEntity.ok(EditionDto.from(repository.save(edition)));
     }
 
-    /** Refused while the Edition is current or owns a talk, workshop or agenda Day. */
+    /**
+     * Refused while the Edition is current or owns a talk, workshop or agenda entry. Its agenda grid, empty then,
+     * goes with it in one transaction through {@link EditionDeleted}.
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteEdition(@PathVariable String id) {
         Edition edition = repository.findById(id);
@@ -108,7 +145,10 @@ public class EditionController {
         if (edition.isCurrent() || contents.stream().anyMatch(content -> content.existsByEdition(edition))) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        repository.deleteById(id);
+        transactionTemplate.executeWithoutResult(status -> {
+            events.publishEvent(new EditionDeleted(edition));
+            repository.deleteById(id);
+        });
         return ResponseEntity.noContent().build();
     }
 
@@ -146,14 +186,18 @@ public class EditionController {
 
     /**
      * Whether the request has a name and the conference dates, with the last day no earlier than the
-     * conference starts in Warsaw, and any C4P period ending after it starts.
+     * conference starts in Warsaw, and any C4P or vote-for-papers period ending after it starts.
      */
     private static boolean isValid(EditionRequest request) {
         if (request.name() == null || request.conferenceStart() == null || request.lastDay() == null) {
             return false;
         }
-        boolean c4pEndsAfterItStarts = request.c4pStart() == null || request.c4pEnd() == null
-                || request.c4pEnd().isAfter(request.c4pStart());
-        return c4pEndsAfterItStarts && !request.lastDay().isBefore(LocalDate.ofInstant(request.conferenceStart(), WARSAW));
+        return endsAfterItStarts(request.c4pStart(), request.c4pEnd())
+                && endsAfterItStarts(request.v4pStart(), request.v4pEnd())
+                && !request.lastDay().isBefore(LocalDate.ofInstant(request.conferenceStart(), WARSAW));
+    }
+
+    private static boolean endsAfterItStarts(Instant start, Instant end) {
+        return start == null || end == null || end.isAfter(start);
     }
 }

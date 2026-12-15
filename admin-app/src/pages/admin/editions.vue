@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DialogConfirm from '@/components/DialogConfirm.vue'
 import type { DataTableHeaders } from '@/plugins/vuetify'
-import { getAllEditions, createEdition, updateEdition, deleteEdition, makeEditionCurrent } from '@/utils/api.ts'
+import { getAllEditions, createEdition, cloneEdition, updateEdition, deleteEdition, makeEditionCurrent } from '@/utils/api.ts'
 import { fromWarsawInput, toWarsawInput } from '@/utils/warsaw-time'
 import type { EditionDto } from '@/client'
 
@@ -26,14 +26,18 @@ const emptyForm = () => ({
   lastDay: '',
   c4pStart: '',
   c4pEnd: '',
+  v4pStart: '',
+  v4pEnd: '',
 })
 const dialog = ref(false)
 const editing = ref(false)
+// The Edition being cloned, while the dialog creates its copy.
+const cloningFrom = ref<EditionDto>()
 const form = ref(emptyForm())
 // The form shows minutes only. On edit, the stored instants are kept with their form text, so a date the
 // admin did not touch is sent back exactly as stored instead of rounded down to the minute.
 let stored: Record<string, { instant: string; text: string }> = {}
-const dateTimeFields = ['conferenceStart', 'c4pStart', 'c4pEnd'] as const
+const dateTimeFields = ['conferenceStart', 'c4pStart', 'c4pEnd', 'v4pStart', 'v4pEnd'] as const
 // A save in flight: blocks a second Save and closing the dialog until it completes.
 const saving = ref(false)
 const requiredRule = (value: unknown) => !!String(value ?? '').trim() || 'This field is required'
@@ -44,6 +48,8 @@ const problem = computed(() => {
   if (!f.name.trim() || !f.conferenceStart || !f.lastDay || (!editing.value && !f.year)) return 'Fill in all required fields'
   if (!f.c4pStart !== !f.c4pEnd) return 'Enter both C4P dates, or neither'
   if (f.c4pStart && f.c4pEnd <= f.c4pStart) return 'C4P must end after it starts'
+  if (!f.v4pStart !== !f.v4pEnd) return 'Enter both vote-for-papers dates, or neither'
+  if (f.v4pStart && f.v4pEnd <= f.v4pStart) return 'Vote for papers must end after it starts'
   if (f.lastDay < f.conferenceStart.slice(0, 10)) return 'The last day cannot be before the conference starts'
   return ''
 })
@@ -86,6 +92,7 @@ function reload() {
 
 function openCreate() {
   editing.value = false
+  cloningFrom.value = undefined
   stored = {}
   form.value = emptyForm()
   dialog.value = true
@@ -93,6 +100,7 @@ function openCreate() {
 
 function openEdit(item: EditionDto) {
   editing.value = true
+  cloningFrom.value = undefined
   form.value = {
     id: item.id!,
     year: item.year,
@@ -101,10 +109,39 @@ function openEdit(item: EditionDto) {
     lastDay: item.lastDay!,
     c4pStart: item.c4pStart ? toWarsawInput(item.c4pStart) : '',
     c4pEnd: item.c4pEnd ? toWarsawInput(item.c4pEnd) : '',
+    v4pStart: item.v4pStart ? toWarsawInput(item.v4pStart) : '',
+    v4pEnd: item.v4pEnd ? toWarsawInput(item.v4pEnd) : '',
   }
   stored = {}
   for (const field of dateTimeFields) {
     if (item[field]) stored[field] = { instant: item[field], text: form.value[field] }
+  }
+  dialog.value = true
+}
+
+// The same form text a year later; 29 February becomes the 28th, which exists every year.
+function nextYear(text: string) {
+  if (!text) return text
+  const monthDay = text.slice(4, 10) === '-02-29' ? '-02-28' : text.slice(4, 10)
+  return `${Number(text.slice(0, 4)) + 1}${monthDay}${text.slice(10)}`
+}
+
+// The form starts from the source a year later, for the admin to adjust.
+function openClone(item: EditionDto) {
+  editing.value = false
+  cloningFrom.value = item
+  stored = {}
+  const year = item.year! + 1
+  form.value = {
+    id: '',
+    year,
+    name: (item.name ?? '').replaceAll(String(item.year), String(year)),
+    conferenceStart: nextYear(toWarsawInput(item.conferenceStart!)),
+    lastDay: nextYear(item.lastDay!),
+    c4pStart: item.c4pStart ? nextYear(toWarsawInput(item.c4pStart)) : '',
+    c4pEnd: item.c4pEnd ? nextYear(toWarsawInput(item.c4pEnd)) : '',
+    v4pStart: item.v4pStart ? nextYear(toWarsawInput(item.v4pStart)) : '',
+    v4pEnd: item.v4pEnd ? nextYear(toWarsawInput(item.v4pEnd)) : '',
   }
   dialog.value = true
 }
@@ -137,17 +174,21 @@ function save() {
     name: f.name.trim(),
     conferenceStart: instantOf('conferenceStart'),
     lastDay: f.lastDay,
-    // The update replaces the whole Edition: leaving both out closes the C4P.
+    // The update replaces the whole Edition: leaving both dates of a period out closes it.
     c4pStart: instantOf('c4pStart'),
     c4pEnd: instantOf('c4pEnd'),
+    v4pStart: instantOf('v4pStart'),
+    v4pEnd: instantOf('v4pEnd'),
   }
   saving.value = true
   const request = editing.value
     ? updateEdition({ path: { id: f.id }, body })
-    : createEdition({ body })
+    : cloningFrom.value
+      ? cloneEdition({ path: { id: cloningFrom.value.id! }, body })
+      : createEdition({ body })
   request
     .then(() => {
-      Notify.success(editing.value ? 'Edition updated' : 'Edition created')
+      Notify.success(editing.value ? 'Edition updated' : cloningFrom.value ? 'Edition cloned' : 'Edition created')
       dialog.value = false
       reload()
     })
@@ -164,7 +205,7 @@ function save() {
 function refusalReason(e: any) {
   switch (e?.response?.status) {
     case 409:
-      return 'Cannot delete this Edition: it is the current one or has talks, workshops or agenda days'
+      return 'Cannot delete this Edition: it is the current one or has talks, workshops or agenda entries'
     case 404:
       return 'This Edition no longer exists'
     default:
@@ -222,7 +263,7 @@ function makeCurrent() {
 }
 
 onMounted(reload)
-defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, save, form, dialog, openMakeCurrent, makeCurrent, switchDialog })
+defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, openClone, save, form, dialog, openMakeCurrent, makeCurrent, switchDialog })
 </script>
 
 <template>
@@ -252,6 +293,7 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, save, form
         </template>
         <template #item.actions="{ item }">
           <v-btn icon="mdi-pencil-outline" variant="text" size="small" @click.stop="openEdit(item)" />
+          <v-btn icon="mdi-content-copy" variant="text" size="small" title="Clone" @click.stop="openClone(item)" />
           <v-btn icon="mdi-delete-outline" variant="text" size="small" @click.stop="confirmDelete(item)" />
           <v-btn v-if="!item.current" variant="text" size="small" @click.stop="openMakeCurrent(item)">Make current</v-btn>
         </template>
@@ -262,8 +304,12 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, save, form
 
     <v-dialog v-model="dialog" max-width="600px" :persistent="saving">
       <v-card>
-        <v-card-title>{{ editing ? 'Edit Edition' : 'Add Edition' }}</v-card-title>
+        <v-card-title>{{ editing ? 'Edit Edition' : cloningFrom ? `Clone ${cloningFrom.name}` : 'Add Edition' }}</v-card-title>
         <v-card-text>
+          <p v-if="cloningFrom" class="mb-4">
+            The new Edition gets a copy of the agenda's days, rooms and time slots, without talks. Its days move with
+            the conference start.
+          </p>
           <v-text-field v-if="!editing" v-model.number="form.year" type="number" label="Year" :rules="[requiredRule]" />
           <v-text-field v-model="form.name" label="Name" :rules="[requiredRule]" />
           <v-text-field
@@ -281,6 +327,14 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, save, form
             persistent-hint
           />
           <v-text-field v-model="form.c4pEnd" type="datetime-local" label="C4P end (Europe/Warsaw)" />
+          <v-text-field
+            v-model="form.v4pStart"
+            type="datetime-local"
+            label="Vote for papers start (Europe/Warsaw)"
+            hint="Leave both vote-for-papers dates empty to keep voting closed"
+            persistent-hint
+          />
+          <v-text-field v-model="form.v4pEnd" type="datetime-local" label="Vote for papers end (Europe/Warsaw)" />
           <v-alert v-if="problem" type="warning" variant="tonal" density="compact">{{ problem }}</v-alert>
         </v-card-text>
         <v-card-actions>

@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WebpageDataDumperTest extends BaseIntegrationTest {
 
@@ -202,6 +203,36 @@ class WebpageDataDumperTest extends BaseIntegrationTest {
     }
 
     @Test
+    void filesOfSpeakersPagesAndDaysNoLongerPublishedAreRemoved() throws Exception {
+        User speaker = speaker("Current Speaker");
+        talk("This Year's Talk", false, edition2031, speaker);
+        day("day-2031", edition2031);
+        List<Path> unpublished = List.of(write("users/former-speaker/public.json"), write("pages/deleted-page.json"),
+                write("agenda/deleted-day.json"));
+        Path notADump = write("photos/kept.png");
+
+        webpageDataDumper.dumpAll();
+
+        assertThat(unpublished).allSatisfy(file -> assertThat(file).doesNotExist());
+        assertThat(notADump).exists();
+        assertThat(folder.resolve("users/" + speaker.getId() + "/public.json")).exists();
+        assertThat(folder.resolve("agenda/day-2031.json")).exists();
+    }
+
+    @Test
+    void aDumpThatWouldWriteOutsideTheEditionsFolderFailsAndRemovesNothing() throws Exception {
+        Path outside = folder.resolveSibling("dumped-outside.json");
+        Files.deleteIfExists(outside);
+        Path earlierDump = write("agenda/earlier-day.json");
+        day("../../dumped-outside", edition2031);
+
+        assertThatThrownBy(() -> webpageDataDumper.dumpAll()).isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(outside).doesNotExist();
+        assertThat(earlierDump).exists();
+    }
+
+    @Test
     void noDumpCarriesAReviewerToken() throws Exception {
         Presentation talk = talk("Rated Talk", false, edition2031, speaker("Rated Speaker"));
         day("day-2031", edition2031);
@@ -246,6 +277,12 @@ class WebpageDataDumperTest extends BaseIntegrationTest {
         created.push(dayRepository.save(new Day().setId(id).setLabel(id).setDate(LocalDate.of(edition.getYear(), 6, 27))
                 .setDisplayOrder(1).setEdition(edition)));
         SecurityHelper.cleanSecurity();
+    }
+
+    private Path write(String file) throws Exception {
+        Path path = folder.resolve(file);
+        Files.createDirectories(path.getParent());
+        return Files.writeString(path, "{}");
     }
 
     private List<String> read(String file, String jsonPath) throws Exception {
