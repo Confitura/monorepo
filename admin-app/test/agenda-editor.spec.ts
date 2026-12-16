@@ -341,7 +341,7 @@ describe('component agenda-editor.vue', () => {
 
     expect(document.body.textContent).toContain('DELETE time slot 09:00 - 10:00 with 1 entry')
 
-    await clickDialogButton('Confirm')
+    await clickDialogButton('Delete')
 
     expect(api.deleteTimeSlot).toHaveBeenCalledWith({ path: { dayId: DAY_ID, displayOrder: 0 } })
     expect(api.getAgendaEntriesByDay).toHaveBeenCalledTimes(2)

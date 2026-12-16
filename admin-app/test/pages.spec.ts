@@ -584,7 +584,8 @@ describe('admin-app pages render without errors', () => {
 
   it('renders the dashboard page', async () => {
     const wrapper = await mountPage(DashboardPage)
-    expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('dashboard')
+    expect(wrapper.findAll('.stats-value')).toHaveLength(3)
   })
 
   it('renders the homepage page', async () => {

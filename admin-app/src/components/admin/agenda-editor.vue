@@ -223,7 +223,7 @@ function deleteTimeSlot(timeSlot: InlineTimeSlot) {
   const count = entriesInTimeSlot(timeSlot).length;
   const scheduled = count > 0 ? ` with ${entryCount(count)} scheduled in it` : '';
   confirmDialog.value
-    ?.open(`Are you sure you want to DELETE time slot ${timeSlot.label}${scheduled}?`)
+    ?.open(`Are you sure you want to DELETE time slot ${timeSlot.label}${scheduled}?`, 'Delete')
     .then(async (confirmed: boolean) => {
       if (!confirmed) return;
       try {
@@ -275,7 +275,7 @@ function deleteRoom(room: InlineRoom) {
   const count = entriesInRoom(room).length;
   const scheduled = count > 0 ? ` with ${entryCount(count)} scheduled in it` : '';
   confirmDialog.value
-    ?.open(`Are you sure you want to DELETE room ${room.label}${scheduled}?`)
+    ?.open(`Are you sure you want to DELETE room ${room.label}${scheduled}?`, 'Delete')
     .then(async (confirmed: boolean) => {
       if (!confirmed) return;
       try {

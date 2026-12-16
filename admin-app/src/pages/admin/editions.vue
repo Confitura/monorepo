@@ -214,7 +214,7 @@ function refusalReason(e: any) {
 }
 
 function confirmDelete(item: EditionDto) {
-  confirmDialog.value?.open(`Delete Edition "${item.name}"?`).then((confirmed: boolean) => {
+  confirmDialog.value?.open(`Delete Edition "${item.name}"?`, 'Delete').then((confirmed: boolean) => {
     if (!confirmed) return
     deleteEdition({ path: { id: item.id! } })
       .then(() => {

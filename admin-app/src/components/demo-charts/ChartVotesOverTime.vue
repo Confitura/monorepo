@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import type {ECOption} from '@/plugins/echarts'
+import {useChartTheme} from "@/utils/chart-theme.ts";
 
 const props = defineProps<{ source: unknown[] }>()
 
+const chartTheme = useChartTheme()
+
 const option = computed<ECOption>(() => ({
+  ...chartTheme.value,
   backgroundColor: 'transparent',
   title: {
     text: 'Votes over time',
