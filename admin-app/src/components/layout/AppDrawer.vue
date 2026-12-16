@@ -40,7 +40,7 @@ onMounted(() => {
   >
     <template #prepend>
       <v-list>
-        <v-list-item class="pa-1" href="https://confitura.pl"  target="_blank" style="border-radius: 10px" >
+        <v-list-item class="pa-1" href="https://confitura.pl"  target="_blank">
           <template #prepend>
             <v-icon
               icon="custom:confitura"
@@ -53,7 +53,7 @@ onMounted(() => {
             class="text-h5 font-weight-bold"
             style="line-height: 2rem; text-overflow: clip"
           >
-            <span class="text-primary">Welcome</span>
+            <span class="text-primary">welcome</span>
           </v-list-item-title>
         </v-list-item>
       </v-list>
@@ -80,16 +80,6 @@ onMounted(() => {
   overflow: hidden;
 
   &.v-navigation-drawer--rail {
-    border-top-right-radius: 0px;
-    border-bottom-right-radius: 0px;
-
-    &.v-navigation-drawer--is-hovering {
-      border-top-right-radius: 10px;
-      border-bottom-right-radius: 10px;
-      box-shadow: 0px 1px 2px 0px rgb(0 0 0 / 30%),
-      0px 1px 3px 1px rgb(0 0 0 / 15%);
-    }
-
     &:not(.v-navigation-drawer--is-hovering) {
       .drawer-footer {
         transform: translateX(-160px);

@@ -103,7 +103,7 @@ async function cancelLink() {
 <template>
   <v-empty-state
     v-if="rejected"
-    headline="Sign-in failed"
+    headline="sign-in failed"
     title="This sign-in could not be verified"
     text="Please sign in again."
     action-text="Back to login"
@@ -111,21 +111,21 @@ async function cancelLink() {
   ></v-empty-state>
   <v-empty-state
     v-else-if="alreadyLinked"
-    headline="Nothing to add"
+    headline="nothing to add"
     :title="`This ${provider} login already signs in to your account.`"
     action-text="Back to profile"
     to="/profile-form"
   ></v-empty-state>
   <v-empty-state
     v-else-if="refusal"
-    :headline="`Cannot add ${provider} login`"
+    :headline="`cannot add ${provider} login`"
     :text="refusal"
     action-text="Back to profile"
     to="/profile-form"
   ></v-empty-state>
   <v-empty-state
     v-else-if="preview"
-    :headline="`Add ${provider} login`"
+    :headline="`add ${provider} login`"
     :title="`Add your ${provider} login to this account?`"
     :text="`From now on, signing in with ${provider} opens this account, and anything you saved under that login is merged in. Your profile will be:`"
   >
@@ -138,7 +138,7 @@ async function cancelLink() {
   </v-empty-state>
   <v-empty-state
     v-else
-    headline="Loading"
+    headline="loading"
     title="authentication in progress"
   ></v-empty-state>
 </template>

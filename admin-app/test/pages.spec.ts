@@ -205,11 +205,11 @@ async function mountPage(component: any, route = '/') {
 }
 
 // jsdom can't leave the page, so capture where a click sends the browser instead
-async function clickAndCaptureNavigation(wrapper: ReturnType<typeof mount>, selector: string) {
+async function clickAndCaptureNavigation(wrapper: ReturnType<typeof mount>, target: string | ReturnType<typeof button>) {
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
   try {
-    await wrapper.get(selector).trigger('click')
+    await (typeof target === 'string' ? wrapper.get(target) : target).trigger('click')
   } finally {
     vi.unstubAllGlobals()
   }
@@ -254,11 +254,23 @@ describe('admin-app pages render without errors', () => {
     expect(wrapper.html()).toContain('Call for Papers')
   })
 
+  it('titles the login page with a lowercase brand heading and the logo', async () => {
+    const wrapper = await mountPage(LoginPage)
+    expect(wrapper.get('h1.brand-heading').text()).toBe('sign in')
+    expect(wrapper.get('img').attributes('alt')).toBe('Confitura')
+  })
+
+  it('labels every sign-in button with a verb and the provider', async () => {
+    const wrapper = await mountPage(LoginPage)
+    const labels = wrapper.findAll('button').map((b) => b.text())
+    expect(labels).toEqual(['Sign in with GitHub', 'Sign in with Google', 'Sign in with Facebook', 'Sign in with X'])
+  })
+
   it('starts every sign-in with a fresh random state, stored with its intent for this tab', async () => {
     const wrapper = await mountPage(LoginPage)
 
-    const first = await clickAndCaptureNavigation(wrapper, '[aria-label="Sign in with GitHub"]')
-    const second = await clickAndCaptureNavigation(wrapper, '[aria-label="Sign in with GitHub"]')
+    const first = await clickAndCaptureNavigation(wrapper, button(wrapper, 'Sign in with GitHub'))
+    const second = await clickAndCaptureNavigation(wrapper, button(wrapper, 'Sign in with GitHub'))
 
     expect(`${second.origin}${second.pathname}`).toBe(`${import.meta.env.VITE_API_URL}/login/github`)
     expect(second.searchParams.get('redirect_uri')).toBe(`${import.meta.env.VITE_SELF_URL}/login/github`)
@@ -290,7 +302,7 @@ describe('admin-app pages render without errors', () => {
     try {
       const wrapper = await mountPage(LoginProviderPage, `/login/google?state=forged#access_token=${fakeJwt()}`)
       expect(localStorage.getItem('token')).toBeNull()
-      expect(wrapper.text()).toContain('Sign-in failed')
+      expect(wrapper.text()).toContain('sign-in failed')
       expect(wrapper.get('a[href="/login"]').text()).toBe('Back to login')
     } finally {
       localStorage.removeItem('token')
@@ -314,7 +326,7 @@ describe('admin-app pages render without errors', () => {
     ['twitter', 'X'],
   ])('signs in with %s when the callback returns the state the login page sent', async (provider, label) => {
     const loginPage = await mountPage(LoginPage)
-    const sent = await clickAndCaptureNavigation(loginPage, `[aria-label="Sign in with ${label}"]`)
+    const sent = await clickAndCaptureNavigation(loginPage, button(loginPage, `Sign in with ${label}`))
     loginPage.unmount()
     const jwt = fakeJwt()
     try {
@@ -472,7 +484,7 @@ describe('admin-app pages render without errors', () => {
       const second = fakeJwt({ jti: 'attacker', sub: 'Attacker', isAdmin: false })
       const wrapper = await mountPage(LoginProviderPage, `/login/google?state=forged#access_token=${second}`)
 
-      expect(wrapper.text()).toContain('Sign-in failed')
+      expect(wrapper.text()).toContain('sign-in failed')
       expect(wrapper.text()).not.toContain('Add login')
     } finally {
       localStorage.removeItem('token')
@@ -559,7 +571,10 @@ describe('admin-app pages render without errors', () => {
 
   it('renders the catch-all / 404 page', async () => {
     const wrapper = await mountPage(CatchAllPage, '/some-unknown-path')
-    expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('whoops, 404')
+    const home = wrapper.get('a[href="/"]')
+    expect(home.text()).toBe('Go home')
+    expect(home.classes()).toContain('bg-primary')
   })
 
   it('renders the privacy policy page', async () => {

@@ -30,8 +30,11 @@ function logout() {
 </script>
 
 <template>
-  <v-app-bar flat>
+  <v-app-bar flat color="black">
     <v-app-bar-nav-icon @click="drawer = !drawer"/>
+    <a href="https://confitura.pl" target="_blank" class="app-bar-logo">
+      <img src="/confitura-logo-reversed.svg" alt="Confitura" height="32"/>
+    </a>
     <v-breadcrumbs :items="breadcrumbs"/>
     <v-spacer/>
     <div id="app-bar"/>
@@ -65,6 +68,9 @@ function logout() {
 </template>
 
 <style scoped>
+.app-bar-logo {
+  display: flex;
+}
 :deep(.v-breadcrumbs-divider) {
   opacity: 0.5;
 }

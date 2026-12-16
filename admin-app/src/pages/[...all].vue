@@ -32,9 +32,17 @@ onMounted(async () => {
   </v-container>
   <v-empty-state
     v-else
-    headline="Whoops, 404"
     title="Page not found"
-    text="The page you were looking for does not exist"
-    icon="custom:confitura"
-  />
+    text="We could not find the page you were looking for."
+    action-text="Go home"
+    color="primary"
+    to="/"
+  >
+    <template #media>
+      <img src="/favicon.svg" alt="Confitura" height="64"/>
+    </template>
+    <template #headline>
+      <h1 class="brand-heading">whoops, 404</h1>
+    </template>
+  </v-empty-state>
 </template>
