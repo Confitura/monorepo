@@ -18,7 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.github.scribejava.core.model.OAuth1AccessToken;
 import com.github.scribejava.core.model.OAuth1RequestToken;
 import pl.confitura.jelatyna.platform.security.OAuthCallbackContextHolder;
-import pl.confitura.jelatyna.platform.web.RateLimiter;
+import pl.confitura.jelatyna.platform.web.ClientLimit;
 import pl.confitura.jelatyna.identity.login.providers.twitter.TwitterService;
 import pl.confitura.jelatyna.identity.user.domain.TokenService;
 
@@ -37,7 +37,7 @@ public class TwitterLoginController {
     private final OAuthCallbackContextHolder holder;
     private final TwitterService twitter;
     private final TokenService tokenService;
-    private final RateLimiter twitterSignInRateLimiter;
+    private final ClientLimit twitterSignInLimit;
 
     // redirect_uri is still accepted so existing sign-in links work, but ignored: like the other
     // providers, X sign-in always returns to the admin app.
@@ -51,7 +51,7 @@ public class TwitterLoginController {
         if (state.length() > MAX_STATE_LENGTH) {
             return ResponseEntity.badRequest().body("The sign-in state is too long");
         }
-        if (!twitterSignInRateLimiter.tryAcquire(request.getRemoteAddr())) {
+        if (!twitterSignInLimit.tryAcquire(request)) {
             return ResponseEntity.status(TOO_MANY_REQUESTS).body("Too many sign-ins from this address, please try again later");
         }
         OAuth1RequestToken token = twitter.getRequestToken();
