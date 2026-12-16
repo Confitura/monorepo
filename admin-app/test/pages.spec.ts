@@ -254,6 +254,12 @@ describe('admin-app pages render without errors', () => {
     expect(wrapper.html()).toContain('Call for Papers')
   })
 
+  it('keeps the intro free of the edition year and conference dates', async () => {
+    const text = (await mountPage(LoginPage)).text()
+    expect(text).toContain('Thanks for deciding to join Confitura!')
+    expect(text).not.toMatch(/20\d\d|Friday|Saturday|First things first/)
+  })
+
   it('titles the login page with a lowercase brand heading and the logo', async () => {
     const wrapper = await mountPage(LoginPage)
     expect(wrapper.get('h1.brand-heading').text()).toBe('sign in')
