@@ -39,8 +39,16 @@ defineExpose({ open })
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn class="dialog-action" variant="outlined" @click="cancel">Cancel</v-btn>
-        <v-btn class="dialog-action" color="primary" variant="flat" @click="confirm">{{ action }}</v-btn>
+        <v-btn class="dialog-action" variant="outlined" @click="cancel"
+          >Cancel</v-btn
+        >
+        <v-btn
+          class="dialog-action"
+          color="primary"
+          variant="flat"
+          @click="confirm"
+          >{{ action }}</v-btn
+        >
         <v-spacer />
       </v-card-actions>
     </v-card>
