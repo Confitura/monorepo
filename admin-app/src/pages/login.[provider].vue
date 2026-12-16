@@ -103,32 +103,43 @@ async function cancelLink() {
 <template>
   <v-empty-state
     v-if="rejected"
-    headline="sign-in failed"
     title="This sign-in could not be verified"
     text="Please sign in again."
     action-text="Back to login"
     to="/login"
-  ></v-empty-state>
+  >
+    <template #headline>
+      <h1 class="brand-heading">sign-in failed</h1>
+    </template>
+  </v-empty-state>
   <v-empty-state
     v-else-if="alreadyLinked"
-    headline="nothing to add"
     :title="`This ${provider} login already signs in to your account.`"
     action-text="Back to profile"
     to="/profile-form"
-  ></v-empty-state>
+  >
+    <template #headline>
+      <h1 class="brand-heading">nothing to add</h1>
+    </template>
+  </v-empty-state>
   <v-empty-state
     v-else-if="refusal"
-    :headline="`cannot add ${provider} login`"
     :text="refusal"
     action-text="Back to profile"
     to="/profile-form"
-  ></v-empty-state>
+  >
+    <template #headline>
+      <h1 class="brand-heading">cannot add {{ provider }} login</h1>
+    </template>
+  </v-empty-state>
   <v-empty-state
     v-else-if="preview"
-    :headline="`add ${provider} login`"
     :title="`Add your ${provider} login to this account?`"
     :text="`From now on, signing in with ${provider} opens this account, and anything you saved under that login is merged in. Your profile will be:`"
   >
+    <template #headline>
+      <h1 class="brand-heading">add {{ provider }} login</h1>
+    </template>
     <MergePreviewDetails :preview="preview" roles-lead="You also become" talks-heading="These talks move to this account:" />
     <v-alert type="warning" variant="tonal" text="This cannot be undone." />
     <template #actions>
@@ -138,9 +149,12 @@ async function cancelLink() {
   </v-empty-state>
   <v-empty-state
     v-else
-    headline="loading"
     title="authentication in progress"
-  ></v-empty-state>
+  >
+    <template #headline>
+      <h1 class="brand-heading">loading</h1>
+    </template>
+  </v-empty-state>
 </template>
 
 <style scoped lang="scss">

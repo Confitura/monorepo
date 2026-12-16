@@ -85,8 +85,8 @@ function signIn(provider: string) {
             picks, we shape the agenda.</p>
 
           <p>To submit your proposal, sign in or sign up using one of the
-            available options (GitHub, Google, X, or Facebook). Just click the
-            icon above and let the magic happen. Poof!</p>
+            available options (GitHub, Google, X, or Facebook). Just click one
+            of the buttons above and let the magic happen. Poof!</p>
         </div>
       </v-col>
     </v-row>

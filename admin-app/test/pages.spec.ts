@@ -302,7 +302,7 @@ describe('admin-app pages render without errors', () => {
     try {
       const wrapper = await mountPage(LoginProviderPage, `/login/google?state=forged#access_token=${fakeJwt()}`)
       expect(localStorage.getItem('token')).toBeNull()
-      expect(wrapper.text()).toContain('sign-in failed')
+      expect(wrapper.get('h1.brand-heading').text()).toBe('sign-in failed')
       expect(wrapper.get('a[href="/login"]').text()).toBe('Back to login')
     } finally {
       localStorage.removeItem('token')
