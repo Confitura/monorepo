@@ -12,6 +12,7 @@ html {
 .v-sheet,
 .v-list,
 .v-list-item,
+.v-navigation-drawer,
 .v-alert,
 .v-field,
 .v-field__outline *,
@@ -22,11 +23,13 @@ html {
 
 /* Flat: menus and dialogs have a 1px line border instead of a shadow */
 .v-overlay__content > .v-card,
-.v-overlay__content > .v-list {
+.v-overlay__content > .v-list,
+.v-tooltip > .v-overlay__content {
   border: thin solid rgb(var(--v-border-color));
 }
 
 .v-navigation-drawer {
+  box-shadow: none !important;
   border-inline-end: thin solid rgb(var(--v-border-color));
 }
 
@@ -56,11 +59,17 @@ html {
   outline: none;
 }
 
-/* Motion: colour transitions of 150ms or less, none when the user asks for less */
-*,
-::before,
-::after {
-  transition-duration: 150ms !important;
+/* Motion: colour transitions of 150ms or less (only on parts that already transition), none when the user asks for less */
+.v-btn,
+.v-btn__overlay,
+.v-chip,
+.v-chip__overlay,
+.v-list-item,
+.v-list-item__overlay,
+.v-field,
+.v-field__overlay,
+.v-field__outline * {
+  transition-duration: 150ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
