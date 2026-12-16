@@ -16,11 +16,11 @@ withDefaults(
 
 <template>
   <v-card class="stats-card" flat>
-    <div class="stats-label">{{ title }}</div>
     <div class="stats-value">
       {{ value != null ? formatter(value) : '' }}
       <small v-if="unit">{{ unit }}</small>
     </div>
+    <div class="stats-label">{{ title }}</div>
     <div v-if="$slots.footer" class="stats-footer">
       <slot name="footer" />
     </div>

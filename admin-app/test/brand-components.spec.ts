@@ -66,19 +66,55 @@ describe.each(['light', 'dark'])('chart theme in the %s theme', (mode) => {
 
   it('paints jam, ink and the programme flavours, not the ECharts defaults', () => {
     vuetify.theme.change(mode)
-    let chart!: ReturnType<typeof useChartTheme>
+    let themed!: ReturnType<typeof useChartTheme>
     mount(
       defineComponent({
         setup() {
-          chart = useChartTheme()
+          themed = useChartTheme()
           return () => h('div')
         },
       }),
       { global },
     )
-    expect(chart.value.color).toEqual(
+    const ink = token('ink')
+    const option = themed({
+      title: { text: 'Votes', textStyle: { fontSize: 14 } },
+      legend: { bottom: 10 },
+      xAxis: { type: 'time' },
+      yAxis: { type: 'value' },
+    })
+    expect(option.color).toEqual(
       ['jam', 'ink', 'plum', 'apricot', 'gooseberry', 'blueberry'].map(token),
     )
-    expect(chart.value.textStyle.color).toBe(token('ink'))
+    // text keeps the chart's own settings and takes the ink colour
+    expect(option.title).toMatchObject({
+      textStyle: { fontSize: 14, color: ink },
+    })
+    expect(option.legend).toMatchObject({
+      bottom: 10,
+      textStyle: { color: ink },
+    })
+    expect(option.xAxis).toMatchObject({
+      type: 'time',
+      axisLabel: { color: ink },
+    })
+    expect(option.yAxis).toMatchObject({
+      type: 'value',
+      axisLabel: { color: ink },
+    })
+  })
+
+  it('adds no axes to a chart that has none', () => {
+    let themed!: ReturnType<typeof useChartTheme>
+    mount(
+      defineComponent({
+        setup() {
+          themed = useChartTheme()
+          return () => h('div')
+        },
+      }),
+      { global },
+    )
+    expect(themed({ series: [] }).xAxis).toBeUndefined()
   })
 })

@@ -17,7 +17,7 @@ const confirmDialog = useTemplateRef('confirmDialog')
 
 function showDialogApprove(presentation: FullPresentation) {
   confirmDialog.value
-    ?.open(`Are you sure you want to APPROVE ${presentation.title}?`)
+    ?.open(`Are you sure you want to APPROVE ${presentation.title}?`, 'Approve')
     .then(async (confirmed: boolean) => {
       if (confirmed) {
         accept({ path: { presentationId: presentation.id! } })
@@ -30,7 +30,7 @@ function showDialogApprove(presentation: FullPresentation) {
 
 function showDialogReject(presentation: FullPresentation) {
   confirmDialog.value
-    ?.open(`Are you sure you want to REJECT ${presentation.title}?`)
+    ?.open(`Are you sure you want to REJECT ${presentation.title}?`, 'Reject')
     .then(async (confirmed: boolean) => {
       if (confirmed) {
         reject({ path: { presentationId: presentation.id! } })

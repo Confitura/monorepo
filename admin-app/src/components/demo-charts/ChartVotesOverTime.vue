@@ -4,10 +4,9 @@ import {useChartTheme} from "@/utils/chart-theme.ts";
 
 const props = defineProps<{ source: unknown[] }>()
 
-const chartTheme = useChartTheme()
+const themed = useChartTheme()
 
 const option = computed<ECOption>(() => ({
-  ...chartTheme.value,
   backgroundColor: 'transparent',
   title: {
     text: 'Votes over time',
@@ -45,5 +44,5 @@ const option = computed<ECOption>(() => ({
 </script>
 
 <template>
-  <v-chart :option="option" autoresize/>
+  <v-chart :option="themed(option)" autoresize/>
 </template>

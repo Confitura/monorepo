@@ -152,7 +152,7 @@ function save() {
 }
 
 function confirmDelete(item: NewsEntryDto) {
-  confirmDialog.value?.open(`Delete news entry "${item.title}"?`).then((confirmed: boolean) => {
+  confirmDialog.value?.open(`Delete news entry "${item.title}"?`, 'Delete').then((confirmed: boolean) => {
     if (!confirmed) return
     deleteNewsEntry({ path: { id: item.id! } })
       .then(() => {

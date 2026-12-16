@@ -30,7 +30,8 @@ defineProps<{ title: string; lead?: string; band?: boolean }>()
 .section-heading--band .section-heading__lid {
   background: rgb(var(--v-theme-on-primary));
 }
-.section-heading--band .brand-heading {
+.section-heading--band .brand-heading,
+.section-heading--band .section-heading__lead {
   color: rgb(var(--v-theme-on-primary));
 }
 </style>

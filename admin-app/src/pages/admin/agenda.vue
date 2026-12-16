@@ -97,7 +97,7 @@ async function saveDay() {
 
 function deleteDay(day: InlineDay) {
   confirmDialog.value
-      ?.open(`Are you sure you want to DELETE ${day.label} with all its rooms, time slots and agenda entries?`)
+      ?.open(`Are you sure you want to DELETE ${day.label} with all its rooms, time slots and agenda entries?`, 'Delete')
       .then(async (confirmed: boolean) => {
         if (!confirmed) return;
         try {

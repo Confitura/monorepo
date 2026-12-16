@@ -121,7 +121,7 @@ function save() {
 }
 
 function confirmDelete(item: FaqEntryDto) {
-  confirmDialog.value?.open(`Delete question "${item.question}"?`).then((confirmed: boolean) => {
+  confirmDialog.value?.open(`Delete question "${item.question}"?`, 'Delete').then((confirmed: boolean) => {
     if (!confirmed) return
     deleteFaqEntry({ path: { id: item.id! } })
       .then(() => {
@@ -243,7 +243,7 @@ function confirmDeleteCategory(group: Group) {
     return
   }
   confirmDialog.value
-    ?.open(`Delete empty category "${group.category.name}"?`)
+    ?.open(`Delete empty category "${group.category.name}"?`, 'Delete')
     .then((confirmed: boolean) => {
       if (!confirmed) return
       deleteFaqCategory({ path: { id: group.category.id! } })
