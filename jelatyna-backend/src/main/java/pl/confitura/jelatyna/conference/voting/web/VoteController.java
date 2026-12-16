@@ -21,6 +21,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
+import pl.confitura.jelatyna.conference.edition.domain.Edition;
+import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.conference.voting.domain.Vote;
 import pl.confitura.jelatyna.conference.voting.domain.VoteRepository;
 import pl.confitura.jelatyna.platform.web.ClientLimit;
@@ -35,16 +37,19 @@ public class VoteController {
     private LocalValidatorFactoryBean beanValidator;
     private TransactionTemplate transactionTemplate;
     private ClientLimit ballotLimit;
+    private EditionRepository editionRepository;
 
     @Autowired
     public VoteController(PresentationRepository presentationRepository, VoteRepository voteRepository,
                           LocalValidatorFactoryBean beanValidator,
-                          TransactionTemplate transactionTemplate, ClientLimit ballotLimit) {
+                          TransactionTemplate transactionTemplate, ClientLimit ballotLimit,
+                          EditionRepository editionRepository) {
         this.presentationRepository = presentationRepository;
         this.voteRepository = voteRepository;
         this.beanValidator = beanValidator;
         this.transactionTemplate = transactionTemplate;
         this.ballotLimit = ballotLimit;
+        this.editionRepository = editionRepository;
     }
 
     @InitBinder
@@ -54,6 +59,9 @@ public class VoteController {
 
     @RequestMapping(value = "/votes/start/{token}", method = RequestMethod.POST)
     public ResponseEntity<List<InlineVote>> start(@PathVariable String token, HttpServletRequest request) {
+        if (!editionRepository.findCurrent().isV4pOpen()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         try {
             return ResponseEntity.ok(transactionTemplate.execute(status ->
                     InlineVote.from(votesFor(token, request))));
@@ -93,7 +101,8 @@ public class VoteController {
     @Transactional
     public ResponseEntity<InlineVote> save(@RequestBody @Valid VoteController.VoteRequest vote) {
         Vote loaded = voteRepository.findById(vote.id());
-        if (!loaded.getPresentation().getEdition().isCurrent()) {
+        Edition edition = loaded.getPresentation().getEdition();
+        if (!edition.isCurrent() || !edition.isV4pOpen()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         loaded.setRate(vote.rate);

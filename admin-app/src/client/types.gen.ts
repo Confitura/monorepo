@@ -77,6 +77,8 @@ export type EditionDto = {
     id?: string;
     lastDay?: string;
     name?: string;
+    v4pEnd?: string;
+    v4pStart?: string;
     year?: number;
 };
 
@@ -86,6 +88,8 @@ export type EditionRequest = {
     conferenceStart?: string;
     lastDay?: string;
     name?: string;
+    v4pEnd?: string;
+    v4pStart?: string;
     year?: number;
 };
 
@@ -325,7 +329,14 @@ export type ParticipationData = {
     size?: string;
     surveySendDate?: string;
     ticketSendDate?: string;
-    voucher?: Voucher;
+    voucher?: PublicVoucher;
+};
+
+export type ParticipationDataPublic = {
+    email?: string;
+    firstName?: string;
+    id?: string;
+    lastName?: string;
 };
 
 export type PartnerDto = {
@@ -381,6 +392,13 @@ export type PublicSpeaker = {
     www?: string;
 };
 
+export type PublicVoucher = {
+    emailSent?: boolean;
+    id?: string;
+    ticketSendDate?: string;
+    type?: 'PARTICIPANT' | 'SPEAKER' | 'SPONSOR';
+};
+
 export type Rate = {
     comment?: string;
     value?: string;
@@ -408,17 +426,6 @@ export type RegistrationError = {
 
 export type ReorderRequest = {
     ids?: Array<string>;
-};
-
-export type Room = {
-    createdBy?: string;
-    createdDate?: string;
-    day: Day;
-    displayOrder: number;
-    id?: string;
-    label?: string;
-    lastModifiedBy?: string;
-    lastModifiedDate?: string;
 };
 
 export type Speaker = {
@@ -491,7 +498,7 @@ export type User = {
     lastModifiedDate?: string;
     name?: string;
     participant?: boolean;
-    participationData?: ParticipationData;
+    participationData?: ParticipationDataPublic;
     photo?: string;
     privacyPolicyAccepted?: boolean;
     speaker?: boolean;
@@ -813,7 +820,7 @@ export type GetAgendaEntriesByDayResponses = {
 
 export type GetAgendaEntriesByDayResponse = GetAgendaEntriesByDayResponses[keyof GetAgendaEntriesByDayResponses];
 
-export type GetAllRooms1Data = {
+export type GetAllRoomsData = {
     body?: never;
     path: {
         dayId: string;
@@ -822,14 +829,14 @@ export type GetAllRooms1Data = {
     url: '/agenda/{dayId}/rooms';
 };
 
-export type GetAllRooms1Responses = {
+export type GetAllRoomsResponses = {
     /**
      * OK
      */
     200: Array<InlineRoom>;
 };
 
-export type GetAllRooms1Response = GetAllRooms1Responses[keyof GetAllRooms1Responses];
+export type GetAllRoomsResponse = GetAllRoomsResponses[keyof GetAllRoomsResponses];
 
 export type CreateRoomData = {
     body: CreateRoomRequest;
@@ -2267,74 +2274,6 @@ export type StoreUserProfilePictureResponses = {
 };
 
 export type StoreUserProfilePictureResponse = StoreUserProfilePictureResponses[keyof StoreUserProfilePictureResponses];
-
-export type GetAllRoomsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/rooms';
-};
-
-export type GetAllRoomsResponses = {
-    /**
-     * OK
-     */
-    200: {
-        [key: string]: unknown;
-    };
-};
-
-export type GetAllRoomsResponse = GetAllRoomsResponses[keyof GetAllRoomsResponses];
-
-export type SaveRoomData = {
-    body: Room;
-    path?: never;
-    query?: never;
-    url: '/rooms';
-};
-
-export type SaveRoomResponses = {
-    /**
-     * OK
-     */
-    200: Room;
-};
-
-export type SaveRoomResponse = SaveRoomResponses[keyof SaveRoomResponses];
-
-export type DeleteRoomData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/rooms/{id}';
-};
-
-export type DeleteRoomResponses = {
-    /**
-     * OK
-     */
-    200: unknown;
-};
-
-export type GetRoomByIdData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/rooms/{id}';
-};
-
-export type GetRoomByIdResponses = {
-    /**
-     * OK
-     */
-    200: Room;
-};
-
-export type GetRoomByIdResponse = GetRoomByIdResponses[keyof GetRoomByIdResponses];
 
 export type GetAllTagsData = {
     body?: never;

@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 @ToString(onlyExplicitlyIncluded = true)
 @Entity
 @Accessors(chain = true)
-public class Voucher  extends AuditedEntity {
+public class Voucher  extends AuditedEntity implements PublicVoucher {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @ToString.Include

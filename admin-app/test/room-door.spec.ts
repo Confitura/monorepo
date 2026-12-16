@@ -17,7 +17,7 @@ vi.mock('@/utils/api.ts', () => {
       return days.fail ? Promise.reject(new Error('offline')) : ok([{ id: 'd1', date: '2026-06-01' }, { id: 'd2', date: '2026-06-02' }])
     },
     // Each day has its own room records: when `renumbered`, day 2 has new ids for the same rooms
-    getAllRooms1: ({ path }: { path: { dayId: string } }) =>
+    getAllRooms: ({ path }: { path: { dayId: string } }) =>
       ok(
         days.renumbered && path.dayId === 'd2'
           ? [{ id: 'r1x', label: ' a ', displayOrder: 1 }]

@@ -53,6 +53,9 @@ const pastEdition = computed(() =>
 
 const user = useAuthStore().user
 const userId = (route?.params as { id?: string })?.id || user?.jti || ''
+// mirrors PresentationSecurity.canChangePresentation
+const canChange = (item: InlinePresentation | InlineWorkshop) =>
+  !pastEdition.value && (item.status !== 'accepted' || !!user?.isAdmin)
 
 // Only the latest load may fill the lists, so a slow answer for an earlier pick is dropped.
 // A counter, not the Edition id: the default load has none, yet the Current Edition gets preselected.
@@ -287,7 +290,7 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
                   <v-chip v-for="tag in workshop.tags"> {{ tag }}</v-chip>
                   <v-spacer />
                   <v-btn v-if="pastEdition" @click="submitAgain(workshop, true)">submit again</v-btn>
-                  <v-btn v-if="!pastEdition" color="medium-emphasis" icon="mdi-delete" size="small">
+                  <v-btn v-if="canChange(workshop)" color="medium-emphasis" icon="mdi-delete" size="small">
                     <v-icon icon="mdi-delete" />
 
                     <v-menu activator="parent">
@@ -298,7 +301,7 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
                   </v-btn>
 
                   <v-btn
-                    v-if="!pastEdition"
+                    v-if="canChange(workshop)"
                     color="medium-emphasis"
                     icon="mdi-pencil-outline"
                     size="small"
@@ -306,7 +309,7 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
                   />
 
                   <v-btn
-                    v-if="!pastEdition"
+                    v-if="canChange(workshop)"
                     color="medium-emphasis"
                     icon="mdi-account-multiple"
                     size="small"
@@ -342,7 +345,7 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
                   <v-chip v-for="tag in presentation.tags"> {{ tag }}</v-chip>
                   <v-spacer />
                   <v-btn v-if="pastEdition" @click="submitAgain(presentation)">submit again</v-btn>
-                  <v-btn v-if="!pastEdition" color="medium-emphasis" icon="mdi-delete" size="small">
+                  <v-btn v-if="canChange(presentation)" color="medium-emphasis" icon="mdi-delete" size="small">
                     <v-icon icon="mdi-delete" />
 
                     <v-menu activator="parent">
@@ -353,7 +356,7 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
                   </v-btn>
 
                   <v-btn
-                    v-if="!pastEdition"
+                    v-if="canChange(presentation)"
                     color="medium-emphasis"
                     icon="mdi-pencil-outline"
                     size="small"
@@ -361,7 +364,7 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
                   />
 
                   <v-btn
-                    v-if="!pastEdition"
+                    v-if="canChange(presentation)"
                     color="medium-emphasis"
                     icon="mdi-account-multiple"
                     size="small"

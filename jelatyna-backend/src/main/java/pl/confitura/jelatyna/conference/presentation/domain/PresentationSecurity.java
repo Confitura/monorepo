@@ -28,9 +28,14 @@ class PresentationSecurity {
                 .anyMatch(owner -> owner.getId().equals(security.getUserId()));
     }
 
-    // A past Edition's talks and workshops are read-only for speakers; admins can still change them
-    // (ADR-0004). Says nothing about ownership: combine it with an owner check.
+    // A past Edition's talks and workshops (ADR-0004), and accepted ones, are read-only for speakers, so
+    // changes after acceptance go through the organisers; admins can still change them. Says nothing about
+    // ownership: combine it with an owner check.
     public boolean canChangePresentation(String presentationId) {
-        return security.isAdmin() || presentationRepository.findById(presentationId).getEdition().isCurrent();
+        if (security.isAdmin()) {
+            return true;
+        }
+        Presentation presentation = presentationRepository.findById(presentationId);
+        return presentation.getEdition().isCurrent() && !presentation.isAccepted();
     }
 }
