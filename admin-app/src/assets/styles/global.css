@@ -68,9 +68,10 @@ html {
  * Motion: colour transitions take 150ms at most (brand). Only the duration is set, and only on parts
  * that Vuetify 4.3 already transitions with an explicit property (a duration alone on any other
  * element would add `all 150ms`), so nothing starts animating. Geometry (drawer slide, dialogs,
- * menus, expansions, progress width) is left alone. Where a rule also lists a size or transform
- * (.v-btn, .v-table), that property never changes at runtime here, so it shares the 150ms.
- * The `:not()` parts keep the places where Vuetify turns the transition off.
+ * menus, expansions, progress width) is left alone. Where a rule also lists a size (.v-table
+ * height, .v-btn border-radius), that property never changes at runtime here, so it shares the
+ * 150ms. The `:not()` parts keep what Vuetify turns off (pagination, navigable lists) or animates
+ * by transform (the rating's hover scale, on its own .v-btn).
  * Original durations, by Vuetify component CSS file:
  *   VBtn.css      .v-btn 0.28s; .v-btn::after, .v-btn__overlay 0.2s
  *   VCard.css     .v-card 0.28s; .v-card__overlay 0.2s
@@ -81,8 +82,10 @@ html {
  *   VField.css    field overlays, filled/underlined outline::before, outlined outline parts 250ms
  *   VFileInput.css  .v-file-input .v-field 250ms (outline-color)
  *   VNavigationDrawer.css  .v-navigation-drawer__scrim 0.2s
+ *   styles/main.css  dialog scrim fade-transition 0.3s (opacity only)
+ *   directives/ripple/VRipple.css  .v-ripple__animation--out 0.3s (opacity only)
  */
-.v-btn,
+.v-btn:not(.v-rating__item .v-btn),
 .v-btn::after,
 .v-btn__overlay:not(.v-pagination *),
 .v-card,
@@ -105,8 +108,21 @@ html {
 .v-field--variant-filled .v-field__outline::before,
 .v-field--variant-underlined .v-field__outline::before,
 .v-file-input .v-field,
-.v-navigation-drawer__scrim {
+.v-navigation-drawer__scrim,
+.v-overlay__scrim.fade-transition-enter-active,
+.v-overlay__scrim.fade-transition-leave-active,
+.v-ripple__animation--out {
   transition-duration: 150ms;
+}
+
+/* The menu icons transition `all` (the chevron rotates and turns jam on focus): colours in 150ms, the rest keeps 0.2s */
+.v-select__menu-icon,
+.v-autocomplete__menu-icon,
+.v-combobox__menu-icon {
+  transition:
+    all 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms,
+    opacity 150ms;
 }
 
 /* Vuetify only transitions the outlined field's outline when motion is allowed */

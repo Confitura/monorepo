@@ -128,7 +128,8 @@ onMounted(() => {
       all 0.2s,
       color 150ms,
       background-color 150ms,
-      border-color 150ms;
+      border-color 150ms,
+      outline-color 150ms;
   }
 }
 </style>

@@ -11,7 +11,7 @@ const rules = (css: string) =>
   }))
 const ms = (v: string) => parseFloat(v) * (v.endsWith('ms') ? 1 : 1000)
 
-const vuetifyDir = 'node_modules/vuetify/lib/components'
+const vuetifyDir = 'node_modules/vuetify/lib'
 const vuetifyRules = readdirSync(vuetifyDir, { recursive: true })
   .filter((f) => String(f).endsWith('.css'))
   .flatMap((f) => rules(readFileSync(`${vuetifyDir}/${f}`, 'utf8')))
@@ -39,7 +39,10 @@ describe('colour transitions (brand: 150ms at most)', () => {
   it.each(capped.flatMap((r) => r.selectors))(
     '%s only caps a transition Vuetify already declares',
     (selector) => {
-      const base = selector.replace(/:not\([^)]*\)/g, '')
+      // the dialog scrim is scoped from Vuetify's generic .fade-transition-*
+      const base = selector
+        .replace(/:not\([^)]*\)/g, '')
+        .replace('.v-overlay__scrim.', '.')
       const original = vuetifyRules.find(
         (r) =>
           r.selectors.includes(base) &&
@@ -57,13 +60,33 @@ describe('colour transitions (brand: 150ms at most)', () => {
     )
   })
 
+  // `transition: 0.2s ...` has no property, which means `all`: restate it with the colours at 150ms
+  const restated = rules(globalCss).filter((r) =>
+    /transition:\s*all/.test(r.body),
+  )
+  it.each(restated.flatMap((r) => r.selectors))(
+    '%s keeps its `all` and takes colours in 150ms',
+    (selector) => {
+      const own = restated.find((r) => r.selectors.includes(selector))!
+      expect(own.body).toMatch(/(^|[\s,:])color 150ms/)
+      expect(
+        vuetifyRules.find((r) => r.selectors.includes(selector))?.body,
+      ).toMatch(/transition:\s*0\.2s cubic/)
+    },
+  )
+
   it("narrows the drawer's list items to colours in 150ms", () => {
     const item = rules(
       readFileSync('src/components/layout/AppDrawer.vue', 'utf8').split(
         '<style>',
       )[1],
     ).find((r) => r.selectors.includes('.v-list-item'))!
-    for (const p of ['color', 'background-color', 'border-color'])
-      expect(item.body).toMatch(new RegExp(`${p} 150ms`))
+    for (const p of [
+      'color',
+      'background-color',
+      'border-color',
+      'outline-color',
+    ])
+      expect(item.body).toMatch(new RegExp(`(^|[\\s,:])${p} 150ms`))
   })
 })
