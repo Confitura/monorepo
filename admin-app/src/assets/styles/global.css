@@ -59,19 +59,7 @@ html {
   outline: none;
 }
 
-/* Motion: colour transitions of 150ms or less (only on parts that already transition), none when the user asks for less */
-.v-btn,
-.v-btn__overlay,
-.v-chip,
-.v-chip__overlay,
-.v-list-item,
-.v-list-item__overlay,
-.v-field,
-.v-field__overlay,
-.v-field__outline * {
-  transition-duration: 150ms;
-}
-
+/* Motion: no transitions when the user asks for less (Vuetify keeps its own durations otherwise) */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
