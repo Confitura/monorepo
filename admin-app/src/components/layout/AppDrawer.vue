@@ -123,7 +123,12 @@ onMounted(() => {
   }
 
   .v-list-item {
-    transition: all 0.2s;
+    /* the rail geometry keeps 0.2s; for a repeated property the last entry wins, so colours take 150ms */
+    transition:
+      all 0.2s,
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms;
   }
 }
 </style>

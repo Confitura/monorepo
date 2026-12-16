@@ -64,6 +64,61 @@ html {
   }
 }
 
+/*
+ * Motion: colour transitions take 150ms at most (brand). Only the duration is set, and only on parts
+ * that Vuetify 4.3 already transitions with an explicit property (a duration alone on any other
+ * element would add `all 150ms`), so nothing starts animating. Geometry (drawer slide, dialogs,
+ * menus, expansions, progress width) is left alone. Where a rule also lists a size or transform
+ * (.v-btn, .v-table), that property never changes at runtime here, so it shares the 150ms.
+ * The `:not()` parts keep the places where Vuetify turns the transition off.
+ * Original durations, by Vuetify component CSS file:
+ *   VBtn.css      .v-btn 0.28s; .v-btn::after, .v-btn__overlay 0.2s
+ *   VCard.css     .v-card 0.28s; .v-card__overlay 0.2s
+ *   VChip.css     .v-chip__overlay 0.2s
+ *   VList/VListItem.css  .v-list-item::after, .v-list-item__overlay 0.2s
+ *   VSwitch.css   .v-switch__track, .v-switch__thumb 0.2s (colour, background-color)
+ *   VTable.css    .v-table and its cells 0.28s
+ *   VField.css    field overlays, filled/underlined outline::before, outlined outline parts 250ms
+ *   VFileInput.css  .v-file-input .v-field 250ms (outline-color)
+ *   VNavigationDrawer.css  .v-navigation-drawer__scrim 0.2s
+ */
+.v-btn,
+.v-btn::after,
+.v-btn__overlay:not(.v-pagination *),
+.v-card,
+.v-card__overlay,
+.v-chip__overlay,
+.v-list-item:not(.v-list--navigable .v-list-item)::after,
+.v-list-item__overlay:not(.v-list--navigable .v-list-item__overlay),
+.v-switch__track,
+.v-switch__thumb,
+.v-table,
+.v-table > .v-table__wrapper > table > tbody > tr > td,
+.v-table > .v-table__wrapper > table > tbody > tr > th,
+.v-table > .v-table__wrapper > table > thead > tr > td,
+.v-table > .v-table__wrapper > table > thead > tr > th,
+.v-table > .v-table__wrapper > table > tfoot > tr > td,
+.v-table > .v-table__wrapper > table > tfoot > tr > th,
+.v-field--variant-filled .v-field__overlay,
+.v-field--variant-solo-filled .v-field__overlay,
+.v-field--variant-solo-inverted .v-field__overlay,
+.v-field--variant-filled .v-field__outline::before,
+.v-field--variant-underlined .v-field__outline::before,
+.v-file-input .v-field,
+.v-navigation-drawer__scrim {
+  transition-duration: 150ms;
+}
+
+/* Vuetify only transitions the outlined field's outline when motion is allowed */
+@media (prefers-reduced-motion: no-preference) {
+  .v-field--variant-outlined .v-field__outline__start,
+  .v-field--variant-outlined .v-field__outline__notch::before,
+  .v-field--variant-outlined .v-field__outline__notch::after,
+  .v-field--variant-outlined .v-field__outline__end {
+    transition-duration: 150ms;
+  }
+}
+
 .v-navigation-drawer,
 .v-footer {
   background-color: rgb(var(--v-theme-background)) !important;
