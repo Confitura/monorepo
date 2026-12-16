@@ -24,6 +24,9 @@ Brand rules, design tokens and logo files for anything that carries the Confitur
 | Neuzeit Grotesk (`display`, `sans`) | `webpage/assets/fonts/`, loaded in `webpage/assets/styles.scss` |
 | `content-max` 1440px | `$max-width` in `webpage/assets/_sizes.scss` |
 | Pictograms | `webpage/assets/{sessions,presentations,speakers,views,videos,participants}.svg` |
+| Light and dark tokens as Vuetify themes (`jam` primary, `jam-press` hover, `jam-ink` error, `surface-*`, `line`, `ink`, `ink-muted`) | `admin-app/src/utils/theme.ts`, used in `admin-app/src/plugins/vuetify.ts` |
+| Outfit (`sans`, `display`) and JetBrains Mono (`mono`, `.mono` class with tabular figures), with their OFL texts | `admin-app/src/assets/fonts/`, `@font-face` in `admin-app/src/assets/styles/fonts.css` |
+| `radius-none`, no shadows, `focus` ring, motion limits | `admin-app/src/assets/styles/global.css` |
 | Site header logos | `webpage/assets/logo_black.svg`, `logo_white.svg` (jar drawn in #ED363D) |
 
 ## Open decisions

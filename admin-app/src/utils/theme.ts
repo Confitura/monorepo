@@ -1,0 +1,44 @@
+// Vuetify themes built from docs/design-system/tokens.json (light and dark values per token).
+const common = {
+  'border-opacity': 1,
+  'shadow-key-opacity': 0,
+  'shadow-ambient-opacity': 0,
+  'high-emphasis-opacity': 1,
+}
+
+export const themes = {
+  light: {
+    dark: false,
+    colors: {
+      primary: '#ee1f46', // jam
+      'primary-press': '#cb0f33', // jam-press, hover/active of a jam fill
+      'on-primary': '#ffffff',
+      error: '#d60036', // jam-ink
+      'on-error': '#ffffff',
+      background: '#f6f2f3', // surface-sunk
+      surface: '#ffffff', // surface-raised
+      'surface-variant': '#ffffff', // surface
+      'on-background': '#000000', // ink
+      'on-surface': '#000000',
+      'on-surface-variant': '#5f575a', // ink-muted
+    },
+    variables: { ...common, 'border-color': '#eaeaea' }, // line
+  },
+  dark: {
+    dark: true,
+    colors: {
+      primary: '#ee1f46',
+      'primary-press': '#cb0f33',
+      'on-primary': '#ffffff',
+      error: '#ff3d6b',
+      'on-error': '#000000',
+      background: '#0e0c0d',
+      surface: '#171415',
+      'surface-variant': '#000000',
+      'on-background': '#ffffff',
+      'on-surface': '#ffffff',
+      'on-surface-variant': '#aba2a5',
+    },
+    variables: { ...common, 'border-color': '#2e292b' },
+  },
+}

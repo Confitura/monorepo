@@ -5,17 +5,70 @@ html {
   }
 }
 
-.v-card--variant-elevated:not(.v-card--flat) {
-  box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
+/* Square corners everywhere (brand: radius-none), whatever `rounded` a page asks for */
+.v-btn,
+.v-card,
+.v-chip,
+.v-sheet,
+.v-list,
+.v-list-item,
+.v-alert,
+.v-field,
+.v-field__outline *,
+.v-overlay__content,
+.v-overlay__content > * {
+  border-radius: 0 !important;
 }
 
-.v-theme--light {
-  &.v-icon--clickable,
-  &.v-btn--icon {
-    color: rgba(0, 0, 0, 0.54);
+/* Flat: menus and dialogs have a 1px line border instead of a shadow */
+.v-overlay__content > .v-card,
+.v-overlay__content > .v-list {
+  border: thin solid rgb(var(--v-border-color));
+}
+
+.v-navigation-drawer {
+  border-inline-end: thin solid rgb(var(--v-border-color));
+}
+
+.v-app-bar {
+  border-bottom: thin solid rgb(var(--v-border-color));
+}
+
+.text-medium-emphasis {
+  color: rgb(var(--v-theme-on-surface-variant)) !important;
+}
+
+/* Hover/active on a jam fill is jam-press */
+.v-btn.bg-primary:is(:hover, :active) {
+  background-color: rgb(var(--v-theme-primary-press)) !important;
+}
+
+/* Keyboard focus: 2px solid ring, 2px offset (ink is white on the dark surface) */
+:focus-visible,
+.v-field:has(:focus-visible) {
+  outline: 2px solid rgb(var(--v-theme-on-background));
+  outline-offset: 2px;
+}
+
+/* a field draws the ring on itself, not on its input */
+.v-field__input:focus-visible,
+.v-field__input *:focus-visible {
+  outline: none;
+}
+
+/* Motion: colour transitions of 150ms or less, none when the user asks for less */
+*,
+::before,
+::after {
+  transition-duration: 150ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
   }
-  --v-border-opacity: 0.09 !important;
-  --v-theme-background: 243, 243, 243 !important;
 }
 
 .v-app-bar,
