@@ -1,0 +1,26 @@
+/* Outfit and JetBrains Mono: the open (SIL OFL) fonts of the design system, licences in assets/fonts */
+@font-face {
+  font-family: 'Outfit';
+  src: url('../fonts/Outfit-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../fonts/JetBrainsMono-Variable.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  --v-font-body: 'Outfit', Arial, sans-serif;
+  --v-font-heading: 'Outfit', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+/* Times, dates and codes */
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

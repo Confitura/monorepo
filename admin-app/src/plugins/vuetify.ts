@@ -3,6 +3,7 @@ import { createVuetify, type IconSet, type IconProps } from 'vuetify'
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg'
 import { md3 } from 'vuetify/blueprints'
 import type { VDataTable } from 'vuetify/components'
+import { themes } from '@/utils/theme'
 export type DataTableHeaders = InstanceType<
   typeof VDataTable
 >['$props']['headers']
@@ -29,10 +30,6 @@ const custom: IconSet = {
     h(props.tag, { innerHTML: svgIcons[props.icon as string] }),
 }
 
-const theme = {
-  primary: '#ED1C46FF',
-}
-
 export default createVuetify({
   blueprint: md3,
   defaults: {
@@ -51,22 +48,11 @@ export default createVuetify({
     VNavigationDrawer: {
       VList: {
         nav: true,
-        VListItem: {
-          rounded: 'xl',
-        },
       },
     },
-    VChip: { rounded: 'lg' },
   },
   theme: {
-    themes: {
-      light: {
-        colors: theme,
-      },
-      dark: {
-        colors: theme,
-      },
-    },
+    themes,
   },
   icons: {
     defaultSet: 'mdi',
