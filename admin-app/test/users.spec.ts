@@ -152,7 +152,7 @@ describe('admin users page', () => {
     await rowOf(wrapper, 'Cy').get('[aria-label="Remove Facebook login"]').trigger('click')
     await flushPromises()
 
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('will not be able to sign in'), 'Remove'))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('will not be able to sign in'), 'Remove')
     expect(api.unlinkLogin).toHaveBeenCalledWith(expect.objectContaining({ path: { id: 'u3', loginId: 'l3' } }))
   })
 
