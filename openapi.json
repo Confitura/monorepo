@@ -1107,6 +1107,8 @@
           },
           "value" : {
             "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
             "type" : "integer"
           }
         },

@@ -4,6 +4,8 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
@@ -215,6 +217,18 @@ class PresentationRatingControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.ratingCount").value(1))
                 .andExpect(jsonPath("$.ratings[0].value").value("AWESOME"))
                 .andExpect(jsonPath("$.ratings[0].comment").value("Great talk"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 6})
+    void aRatingOutsideOneToFiveIsRefusedAndNotStored(int value) throws Exception {
+        mockMvc.perform(post("/presentations/" + presentation.getId() + "/ratings")
+                        .content(json(rateRequest().setValue(value)))
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/presentations/" + presentation.getId() + "/ratings").with(SecurityHelper.admin()))
+                .andExpect(status().isNotFound());
     }
 
     @Test

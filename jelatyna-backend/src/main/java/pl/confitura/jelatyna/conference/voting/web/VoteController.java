@@ -21,12 +21,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.conference.voting.domain.Vote;
 import pl.confitura.jelatyna.conference.voting.domain.VoteRepository;
-import pl.confitura.jelatyna.platform.web.RateLimiter;
+import pl.confitura.jelatyna.platform.web.ClientLimit;
 import pl.confitura.jelatyna.conference.presentation.domain.*;
 import pl.confitura.jelatyna.identity.user.domain.User;
 
@@ -37,19 +36,19 @@ public class VoteController {
     private VoteRepository voteRepository;
     private LocalValidatorFactoryBean beanValidator;
     private TransactionTemplate transactionTemplate;
-    private RateLimiter ballotRateLimiter;
+    private ClientLimit ballotLimit;
     private EditionRepository editionRepository;
 
     @Autowired
     public VoteController(PresentationRepository presentationRepository, VoteRepository voteRepository,
                           LocalValidatorFactoryBean beanValidator,
-                          TransactionTemplate transactionTemplate, RateLimiter ballotRateLimiter,
+                          TransactionTemplate transactionTemplate, ClientLimit ballotLimit,
                           EditionRepository editionRepository) {
         this.presentationRepository = presentationRepository;
         this.voteRepository = voteRepository;
         this.beanValidator = beanValidator;
         this.transactionTemplate = transactionTemplate;
-        this.ballotRateLimiter = ballotRateLimiter;
+        this.ballotLimit = ballotLimit;
         this.editionRepository = editionRepository;
     }
 
@@ -65,7 +64,7 @@ public class VoteController {
         }
         try {
             return ResponseEntity.ok(transactionTemplate.execute(status ->
-                    InlineVote.from(votesFor(token, request.getRemoteAddr()))));
+                    InlineVote.from(votesFor(token, request))));
         } catch (DataIntegrityViolationException startedAtTheSameTime) {
             // A concurrent start for the token saved its votes first, and the unique (token, talk) index refused
             // these. That rolled this start's transaction back, so the other start's votes are read in a new one.
@@ -74,21 +73,19 @@ public class VoteController {
         }
     }
 
-    private List<Vote> votesFor(String token, String client) {
+    private List<Vote> votesFor(String token, HttpServletRequest request) {
         List<Vote> votes = voteRepository.findAllForTokenInCurrentEdition(token);
-        return votes.isEmpty() ? generateVotes(token, client) : votes;
+        return votes.isEmpty() ? generateVotes(token, request) : votes;
     }
 
-    private List<Vote> generateVotes(String token, String client) {
+    private List<Vote> generateVotes(String token, HttpServletRequest request) {
         // Only a new ballot counts, so a voter reopening theirs is never refused.
-        if (!ballotRateLimiter.tryAcquire(client)) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
-        }
+        ballotLimit.requirePermit(request);
         List<Presentation> presentations = Lists.newArrayList(this.presentationRepository.findAllForV4p());
         Collections.shuffle(presentations);
         List<Vote> votes = IntStream.range(0, presentations.size())
                 .mapToObj(idx -> new Vote()
-                        .setClient(client)
+                        .setClient(request.getRemoteAddr())
                         .setToken(token)
                         .setPresentation(presentations.get(idx))
                         .setOrder(idx))
