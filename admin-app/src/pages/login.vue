@@ -11,6 +11,13 @@ definePage({
   },
 })
 
+const providers = [
+  ['github', 'GitHub', 'mdi-github'],
+  ['google', 'Google', 'mdi-google'],
+  ['facebook', 'Facebook', 'mdi-facebook'],
+  ['twitter', 'X', 'mdi-alpha-x'],
+]
+
 function signIn(provider: string) {
   goToSignIn(provider, 'sign-in');
 }
@@ -21,29 +28,23 @@ function signIn(provider: string) {
 
     <v-row align="center" justify="center">
       <v-col cols="auto">
-        <p>To participate in Call for Papers register/login using buttons below:</p>
+        <img src="/favicon.svg" alt="Confitura" height="48"/>
       </v-col>
     </v-row>
     <v-row align="center" justify="center">
       <v-col cols="auto">
-        <v-btn icon="mdi-github" size="x-large"
-               aria-label="Sign in with GitHub"
-               @click="signIn('github')"></v-btn>
+        <h1 class="brand-heading">sign in</h1>
       </v-col>
+    </v-row>
+    <v-row align="center" justify="center">
       <v-col cols="auto">
-        <v-btn icon="mdi-google" size="x-large"
-               aria-label="Sign in with Google"
-               @click="signIn('google')"></v-btn>
+        <p>To participate in Call for Papers register/login using buttons below:</p>
       </v-col>
-      <v-col cols="auto">
-        <v-btn icon="mdi-facebook" size="x-large"
-               aria-label="Sign in with Facebook"
-               @click="signIn('facebook')"></v-btn>
-      </v-col>
-      <v-col cols="auto">
-        <v-btn icon="mdi-alpha-x" size="x-large"
-               aria-label="Sign in with X"
-               @click="signIn('twitter')"></v-btn>
+    </v-row>
+    <v-row align="center" justify="center">
+      <v-col v-for="[provider, label, icon] in providers" :key="provider" cols="auto">
+        <v-btn :prepend-icon="icon" size="large" variant="outlined"
+               @click="signIn(provider)">Sign in with {{ label }}</v-btn>
       </v-col>
     </v-row>
 
@@ -51,19 +52,6 @@ function signIn(provider: string) {
       <v-col cols="auto">
         <p>By doing so you accept our <a href="/privacy-policy">privacy
           policy</a></p>
-      </v-col>
-    </v-row>
-    <v-row>
-      <v-col>
-        <v-container>
-          <v-row align="center" justify="center">
-            <v-col cols="auto">
-              <v-icon icon="custom:confitura" size="2.5em" color="primary"
-                      class="mb-4"/>
-            </v-col>
-          </v-row>
-
-        </v-container>
       </v-col>
     </v-row>
     <v-row class="mb-12" justify="center">
@@ -97,8 +85,8 @@ function signIn(provider: string) {
             picks, we shape the agenda.</p>
 
           <p>To submit your proposal, sign in or sign up using one of the
-            available options (GitHub, Google, X, or Facebook). Just click the
-            icon above and let the magic happen. Poof!</p>
+            available options (GitHub, Google, X, or Facebook). Just click one
+            of the buttons above and let the magic happen. Poof!</p>
         </div>
       </v-col>
     </v-row>

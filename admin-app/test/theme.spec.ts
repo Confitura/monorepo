@@ -28,6 +28,8 @@ describe.each(['light', 'dark'])('%s theme', (mode) => {
       primary: token('jam', mode),
       'primary-press': token('jam-press', mode),
       'on-primary': token('on-jam', mode),
+      black: token('black', mode),
+      'on-black': token('white', mode),
       error: token('jam-ink', mode),
       'on-error': token('on-ink', mode),
       background: token('surface-sunk', mode),

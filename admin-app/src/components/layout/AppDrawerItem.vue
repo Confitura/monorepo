@@ -12,7 +12,7 @@ const visibleChildren = computed(() =>
 )
 const visibleChildrenNum = computed(() => visibleChildren.value?.length || 0)
 const isItem = computed(() => !item.children || visibleChildrenNum.value <= 1)
-const title = toRef(() => item.meta?.title)
+const title = toRef(() => item.meta?.title?.toLowerCase())
 const icon = toRef(() => item.meta?.icon)
 const to = computed(() => ({
   name: item.name || visibleChildren.value?.[0].name,
@@ -24,7 +24,7 @@ const to = computed(() => ({
     v-if="isItem && icon"
     :to="to"
     :prepend-icon="icon"
-    active-class="text-primary"
+    active-class="drawer-item--active"
     :title="title"
   />
   <v-list-group v-else-if="icon" :prepend-icon="icon" color="primary">
@@ -39,3 +39,17 @@ const to = computed(() => ({
     />
   </v-list-group>
 </template>
+
+<style>
+/* Current item: bold ink with a 2px jam underline, no tinted pill */
+.drawer-item--active {
+  font-weight: 700;
+  & > .v-list-item__overlay {
+    opacity: 0;
+  }
+  .v-list-item-title {
+    text-decoration: underline 2px rgb(var(--v-theme-primary));
+    text-underline-offset: 4px;
+  }
+}
+</style>

@@ -115,7 +115,7 @@ function toggleAll() {
         .notification-item {
           margin-bottom: 0;
           border-radius: 0;
-          border-top: 1px solid #5656563d !important;
+          border-top: thin solid rgb(var(--v-border-color)) !important;
         }
       }
     }
