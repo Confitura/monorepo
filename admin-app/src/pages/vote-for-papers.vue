@@ -158,7 +158,7 @@ async function vote(vote: InlineVote, value: number) {
     <v-container class="mx-auto" style="max-width: 1200px;">
       <div v-if="currentPosition==-1">
         <div class="intro">
-          <h2 class="text-h4">Vote 4 Papers</h2>
+          <SectionHeading title="Vote 4 Papers" class="mb-4" />
 
           <div class="text-body-1	">
             The moment you were waiting for is here! Vote 4 Papers is open.
@@ -187,8 +187,7 @@ async function vote(vote: InlineVote, value: number) {
           </div>
           <br/>
           <div>
-            <v-btn color="teal-accent-4" block @click="startVoting()">Start
-            </v-btn>
+            <v-btn color="primary" block @click="startVoting()">Start voting</v-btn>
           </div>
           <br/>
           <div v-if="!isMobile" class="text-body-1	">
@@ -201,7 +200,7 @@ async function vote(vote: InlineVote, value: number) {
       </div>
       <div v-if="currentPosition>=votes?.length">
         <div class="intro">
-          <h2 class="v4p__header">Thank you!</h2>
+          <SectionHeading title="Thank you!" class="mb-4" />
           <div class="v4p_summary">
             <p>
               For going through all presentations. We know it was not easy :)
@@ -213,124 +212,124 @@ async function vote(vote: InlineVote, value: number) {
           </div>
 
           <div class="v4p__start-again-button">
-            <v-btn block color="teal-accent-4" @click="goToPosition(currentPosition = -1)">
-              start again
+            <v-btn block color="primary" @click="goToPosition(currentPosition = -1)">
+              Start again
             </v-btn>
           </div>
         </div>
       </div>
-      <v-card
-        v-if="currentVote"
-        class="mx-auto vote"
-        height="100%"
-        :title="currentVote?.presentation?.title"
-      >
-        <template #prepend>
-          <v-chip
-            v-if="currentVote?.presentation?.workshop"
-            color="purple"
-            class="ma-2"
-            label
-          >
-            Workshop
-          </v-chip>
-          <v-chip
-            v-else
-            color="blue"
-            class="ma-2"
-            label
-          >
-            Presentation
-          </v-chip>
-        </template>
-
-
-        <v-list-item
-          v-for="speaker in currentVote?.presentation?.speakers"
-          :key="speaker.id"
-          @click="showBio(speaker)">
-          <template #title>{{ speaker.name }}</template>
-          <template #prepend>
-            <v-avatar color="blue-darken-2">
-              <v-img
-                :alt="speaker.name + ' photo'"
-                :src="speaker.photo"
-              />
-            </v-avatar>
-          </template>
-        </v-list-item>
-
-
-        <v-card-text v-if="showShort" class="pt-4">
-          {{ currentVote?.presentation?.shortDescription }}
-        </v-card-text>
-        <v-card-text v-else class="pt-4">
-          {{ currentVote?.presentation?.longDescription }}
-        </v-card-text>
-        <v-card-actions>
-          <v-btn block @click="toggleDescription">toggle description</v-btn>
-        </v-card-actions>
-        <v-card-actions>
-          <v-container>
-            <v-row align="center" justify="center">
-              <v-col cols="auto">
-                <v-btn
-color="red-darken-1"
-                       :variant="currentVote?.rate == -1 ? 'tonal':'text' "
-                       @click="vote(currentVote, -1)">-1
-                </v-btn>
-              </v-col>
-              <v-col cols="auto">
-                <v-btn
-color="blue-lighten"
-                       :variant="currentVote?.rate == 0 ? 'tonal':'text' "
-                       @click="vote(currentVote, 0)">0
-                </v-btn>
-              </v-col>
-              <v-col cols="auto">
-                <v-btn
-color="light-green"
-                       :variant="currentVote?.rate == 1 ? 'tonal':'text' "
-                       @click="vote(currentVote, 1)">+1
-                </v-btn>
-              </v-col>
-            </v-row>
-          </v-container>
-
-
-        </v-card-actions>
-
-        <v-expand-transition>
-          <div v-if="showSpeaker">
-            <v-card-title class="pb-0">{{ showSpeaker.name }}</v-card-title>
-            <v-card-text class="pb-0">
-              <p class="text-medium-emphasis">
-                {{ showSpeaker.bio }}
-              </p>
-            </v-card-text>
-
-            <v-card-actions class="pt-0">
-              <v-btn
-                color="teal-accent-4"
-                text="Close"
-                variant="text"
-                @click="showBio(null)"
-              />
-            </v-card-actions>
-          </div>
-        </v-expand-transition>
-
-        <v-progress-linear
-          :model-value="(currentPosition / votes.length) * 100"
-          color="teal-accent-4"
-          height="10"
-          striped
+      <!-- SessionCard (components.md): a lid over a square card. Votes know no room, so the lid keeps the default jam.
+           The three vote buttons are equal choices, so none is primary: a primary +1 would nudge the vote. -->
+      <div v-if="currentVote" class="vote-session">
+        <span class="vote-lid" />
+        <v-card
+          class="vote"
+          rounded="0"
+          height="100%"
+          :title="currentVote?.presentation?.title"
         >
-          <template #default="{ value }">
-            <strong>{{ Math.ceil(value) }}%</strong>
+          <template #prepend>
+            <v-chip
+              v-if="currentVote?.presentation?.workshop"
+              class="ma-2"
+              label
+              variant="outlined"
+            >
+              Workshop
+            </v-chip>
+            <v-chip
+              v-else
+              class="ma-2"
+              label
+              variant="outlined"
+            >
+              Presentation
+            </v-chip>
           </template>
-        </v-progress-linear>
-      </v-card>
+
+
+          <v-list-item
+            v-for="speaker in currentVote?.presentation?.speakers"
+            :key="speaker.id"
+            @click="showBio(speaker)">
+            <template #title>{{ speaker.name }}</template>
+            <template #prepend>
+              <v-avatar color="primary">
+                <v-img
+                  :alt="speaker.name + ' photo'"
+                  :src="speaker.photo"
+                />
+              </v-avatar>
+            </template>
+          </v-list-item>
+
+
+          <v-card-text v-if="showShort" class="pt-4">
+            {{ currentVote?.presentation?.shortDescription }}
+          </v-card-text>
+          <v-card-text v-else class="pt-4">
+            {{ currentVote?.presentation?.longDescription }}
+          </v-card-text>
+          <v-card-actions>
+            <v-btn block variant="outlined" @click="toggleDescription">Toggle description</v-btn>
+          </v-card-actions>
+          <v-card-actions>
+            <v-container style="font-variant-numeric: tabular-nums">
+              <v-row align="center" justify="center">
+                <v-col cols="auto">
+                  <v-btn
+  :variant="currentVote?.rate == -1 ? 'tonal':'outlined' "
+                         @click="vote(currentVote, -1)">-1
+                  </v-btn>
+                </v-col>
+                <v-col cols="auto">
+                  <v-btn
+  :variant="currentVote?.rate == 0 ? 'tonal':'outlined' "
+                         @click="vote(currentVote, 0)">0
+                  </v-btn>
+                </v-col>
+                <v-col cols="auto">
+                  <v-btn
+  :variant="currentVote?.rate == 1 ? 'tonal':'outlined' "
+                         @click="vote(currentVote, 1)">+1
+                  </v-btn>
+                </v-col>
+              </v-row>
+            </v-container>
+
+
+          </v-card-actions>
+
+          <v-expand-transition>
+            <div v-if="showSpeaker">
+              <v-card-title class="pb-0">{{ showSpeaker.name }}</v-card-title>
+              <v-card-text class="pb-0">
+                <p class="text-medium-emphasis">
+                  {{ showSpeaker.bio }}
+                </p>
+              </v-card-text>
+
+              <v-card-actions class="pt-0">
+                <v-btn
+                  text="Close"
+                  variant="text"
+                  @click="showBio(null)"
+                />
+              </v-card-actions>
+            </div>
+          </v-expand-transition>
+
+          <v-progress-linear
+            :model-value="(currentPosition / votes.length) * 100"
+            color="primary"
+            height="10"
+          >
+            <template #default="{ value }">
+              <strong style="font-variant-numeric: tabular-nums">{{ Math.ceil(value) }}%</strong>
+            </template>
+          </v-progress-linear>
+        </v-card>
+      </div>
     </v-container>
     <v-snackbar
       v-model="snackbar"
@@ -369,6 +368,24 @@ d | right    -> +1
   display: flex;
   justify-content: center;
   align-items: center;
+}
+
+/* lid-height, lid-ratio and lid-gap from docs/design-system/tokens.css */
+.vote-session {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.vote-lid {
+  width: 69%;
+  height: 8px;
+  background: rgb(var(--v-theme-primary));
+}
+
+.vote-session .vote {
+  align-self: stretch;
 }
 
 v-container {

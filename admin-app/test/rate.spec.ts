@@ -45,6 +45,7 @@ describe('rate page while rating is open', () => {
     await wrapper.findAll('button').find((button) => button.text().startsWith('Submit'))!.trigger('click')
     await flushPromises()
 
+    expect(wrapper.find('h1').text()).toBe('rate this session')
     expect(addRating).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('Failed to submit rating. Please try again later.')
     expect(wrapper.text()).not.toContain('Thanks for your feedback!')
