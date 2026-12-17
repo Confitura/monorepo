@@ -67,6 +67,9 @@ export function languageTag(language?: string): { code?: string; title?: string 
 // Programme flavours (theme colours) that tell rooms apart, always printed next to the room name
 const flavours = ['plum', 'apricot', 'gooseberry', 'blueberry']
 
+// The flavour of the room at this place in the day's display order; the agenda editor uses it too
+export const flavourColor = (index: number) => `rgb(var(--v-theme-${flavours[index % flavours.length]}))`
+
 // The room door screens' shared logic: loads today's agenda (or the next day that has one), ticks
 // every second, reloads when the Warsaw date changes (and a minute after a failed load), and works out what any room shows right now.
 export function useRoomDoor(loadErrorMessage = 'Failed to load schedule') {
@@ -207,7 +210,7 @@ export function useRoomDoor(loadErrorMessage = 'Failed to load schedule') {
   // A room's flavour follows its place in the day's display order, so it stays the same all day
   function roomColor(roomId: string): string {
     const i = Math.max(rooms.value.findIndex((r) => r.id === roomId), 0)
-    return `rgb(var(--v-theme-${flavours[i % flavours.length]}))`
+    return flavourColor(i)
   }
 
   const normalize = (label?: string) => label?.trim().toLowerCase()

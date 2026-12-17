@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import type { Ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import DialogConfirm from '@/components/DialogConfirm.vue';
+import { flavourColor, hhmm } from '@/composables/useRoomDoor.ts';
 import { useAgendaStore } from '@/stores/agenda';
 import type {
   InlineAgendaEntry,
@@ -70,13 +71,16 @@ const presentationItems = computed(() =>
 );
 
 const timeSlotItems = computed(() =>
-  timeSlots.value.map((timeSlot) => ({ value: timeSlot.displayOrder, title: timeSlot.label })),
+  timeSlots.value.map((timeSlot) => ({ value: timeSlot.displayOrder, title: slotRange(timeSlot) })),
 );
 
 const roomItems = computed(() => [
   ...rooms.value.map((room) => ({ value: room.id as string | null, title: room.label })),
   { value: null, title: 'All rooms' },
 ]);
+
+// 24-hour start–end with an en dash, as brand.md asks
+const slotRange = (timeSlot: InlineTimeSlot) => `${hhmm(timeSlot.start)}–${hhmm(timeSlot.end)}`;
 
 const requiredRule = (value: string) => !!value || 'This field is required';
 const entryCount = (count: number) => `${count} ${count === 1 ? 'entry' : 'entries'}`;
@@ -223,7 +227,7 @@ function deleteTimeSlot(timeSlot: InlineTimeSlot) {
   const count = entriesInTimeSlot(timeSlot).length;
   const scheduled = count > 0 ? ` with ${entryCount(count)} scheduled in it` : '';
   confirmDialog.value
-    ?.open(`Are you sure you want to DELETE time slot ${timeSlot.label}${scheduled}?`, 'Delete')
+    ?.open(`Are you sure you want to DELETE time slot ${slotRange(timeSlot)}${scheduled}?`, 'Delete')
     .then(async (confirmed: boolean) => {
       if (!confirmed) return;
       try {
@@ -413,10 +417,10 @@ async function deleteAgendaEntry() {
 
 <template>
   <v-container>
-    <v-tabs v-model="tab" bg-color="primary" color="white">
-      <v-tab value="agenda">Agenda</v-tab>
-      <v-tab value="timeSlots">Time Slots</v-tab>
-      <v-tab value="rooms">Rooms</v-tab>
+    <v-tabs v-model="tab">
+      <v-tab value="agenda">agenda</v-tab>
+      <v-tab value="timeSlots">time slots</v-tab>
+      <v-tab value="rooms">rooms</v-tab>
     </v-tabs>
 
     <v-window v-model="tab" class="mt-5">
@@ -424,17 +428,13 @@ async function deleteAgendaEntry() {
       <v-window-item value="agenda">
         <v-card>
           <v-card-title class="d-flex justify-space-between align-center">
-            <span>Conference Schedule</span>
+            <span>conference schedule</span>
             <div>
-              <v-btn
-class="mr-2" color="primary" variant="tonal"
-                     prepend-icon="mdi-plus" @click="addTimeSlot">
-                Time Slot
+              <v-btn class="mr-2" variant="outlined" prepend-icon="mdi-plus" @click="addTimeSlot">
+                Add time slot
               </v-btn>
-              <v-btn
-color="primary" variant="tonal" prepend-icon="mdi-plus"
-                     @click="addRoom">
-                Room
+              <v-btn variant="outlined" prepend-icon="mdi-plus" @click="addRoom">
+                Add room
               </v-btn>
             </div>
           </v-card-title>
@@ -444,13 +444,16 @@ color="primary" variant="tonal" prepend-icon="mdi-plus"
               This day has no time slots yet. Add the first one to start building the agenda.
             </v-alert>
 
-            <v-table v-else class="agendaGrid">
+            <v-table v-else class="agendaGrid brand-table">
               <thead>
               <tr>
                 <th class="text-left">Time</th>
-                <th v-for="room in rooms" :key="room.id" class="text-left">
+                <th v-for="(room, index) in rooms" :key="room.id" class="text-left">
                   <div class="d-flex align-center justify-space-between">
-                    <span>{{ room.label }}</span>
+                    <!-- the flavour marker is only a help: the room name is always printed next to it -->
+                    <span>
+                      <span class="room-marker" :style="{ background: flavourColor(index) }" />{{ room.label }}
+                    </span>
                     <span class="text-no-wrap">
                       <v-btn
 icon="mdi-pencil" size="x-small" variant="text"
@@ -469,7 +472,7 @@ icon="mdi-delete" size="x-small" variant="text" color="error"
                 <td>
                   <div class="d-flex align-center justify-space-between">
                     <div>
-                      <div class="text-no-wrap">{{ timeSlot.label }}</div>
+                      <div class="text-no-wrap mono">{{ slotRange(timeSlot) }}</div>
                       <v-chip v-if="timeSlot.forAllRooms" size="x-small" class="mt-1">
                         all rooms
                       </v-chip>
@@ -484,11 +487,12 @@ icon="mdi-delete" size="x-small" variant="text" color="error"
                     </span>
                   </div>
                 </td>
-                <td v-for="room in rooms" :key="room.id">
+                <td v-for="(room, index) in rooms" :key="room.id">
                   <v-card
                     v-if="getAgendaEntry(timeSlot, room)"
                     variant="outlined"
                     class="pa-2"
+                    :style="{ borderTop: `8px solid ${flavourColor(index)}` }"
                     @click="editAgendaEntry(getAgendaEntry(timeSlot, room)!)"
                   >
                     <template v-if="getPresentation(getAgendaEntry(timeSlot, room))">
@@ -507,7 +511,6 @@ icon="mdi-delete" size="x-small" variant="text" color="error"
                     v-else
                     variant="text"
                     size="small"
-                    color="primary"
                     prepend-icon="mdi-plus"
                     :disabled="timeSlot.forAllRooms"
                     @click="addAgendaEntry(timeSlot, room)"
@@ -538,7 +541,6 @@ icon="mdi-delete" size="x-small" variant="text" color="error"
                     v-else
                     variant="text"
                     size="small"
-                    color="primary"
                     prepend-icon="mdi-plus"
                     :disabled="!timeSlot.forAllRooms"
                     @click="addAgendaEntry(timeSlot, null)"
@@ -557,14 +559,14 @@ icon="mdi-delete" size="x-small" variant="text" color="error"
       <v-window-item value="timeSlots">
         <v-card>
           <v-card-title class="d-flex justify-space-between align-center">
-            <span>Time Slots</span>
-            <v-btn color="primary" prepend-icon="mdi-plus" @click="addTimeSlot">
-              Add Time Slot
+            <span>time slots</span>
+            <v-btn variant="outlined" prepend-icon="mdi-plus" @click="addTimeSlot">
+              Add time slot
             </v-btn>
           </v-card-title>
 
           <v-card-text>
-            <v-table>
+            <v-table class="brand-table">
               <thead>
               <tr>
                 <th class="text-left">Start Time</th>
@@ -576,11 +578,9 @@ icon="mdi-delete" size="x-small" variant="text" color="error"
               </thead>
               <tbody>
               <tr v-for="timeSlot in timeSlots" :key="timeSlot.displayOrder">
-                <td>{{ timeSlot.start }}</td>
-                <td>{{ timeSlot.end }}</td>
-                <td>
-                  <v-icon v-if="timeSlot.forAllRooms" icon="mdi-check"/>
-                </td>
+                <td class="mono">{{ hhmm(timeSlot.start) }}</td>
+                <td class="mono">{{ hhmm(timeSlot.end) }}</td>
+                <td>{{ timeSlot.forAllRooms ? 'Yes' : 'No' }}</td>
                 <td>{{ entriesInTimeSlot(timeSlot).length }}</td>
                 <td class="text-no-wrap">
                   <v-btn
@@ -601,12 +601,12 @@ icon="mdi-delete" size="small" variant="text" color="error"
       <v-window-item value="rooms">
         <v-card>
           <v-card-title class="d-flex justify-space-between align-center">
-            <span>Rooms</span>
-            <v-btn color="primary" prepend-icon="mdi-plus" @click="addRoom">Add Room</v-btn>
+            <span>rooms</span>
+            <v-btn variant="outlined" prepend-icon="mdi-plus" @click="addRoom">Add room</v-btn>
           </v-card-title>
 
           <v-card-text>
-            <v-table>
+            <v-table class="brand-table">
               <thead>
               <tr>
                 <th class="text-left">Name</th>
@@ -616,7 +616,7 @@ icon="mdi-delete" size="small" variant="text" color="error"
               </thead>
               <tbody>
               <tr v-for="(room, index) in rooms" :key="room.id">
-                <td>{{ room.label }}</td>
+                <td><span class="room-marker" :style="{ background: flavourColor(index) }" />{{ room.label }}</td>
                 <td>{{ entriesInRoom(room).length }}</td>
                 <td class="text-no-wrap">
                   <v-btn
@@ -646,9 +646,7 @@ icon="mdi-delete" size="small" variant="text" color="error"
     <v-dialog v-model="timeSlotDialog" max-width="500px">
       <v-card>
         <v-card-title>
-          <span class="text-h5">
-            {{ editedTimeSlot.displayOrder === null ? 'New Time Slot' : 'Edit Time Slot' }}
-          </span>
+          {{ editedTimeSlot.displayOrder === null ? 'new time slot' : 'edit time slot' }}
         </v-card-title>
 
         <v-card-text>
@@ -684,7 +682,6 @@ icon="mdi-delete" size="small" variant="text" color="error"
                 <v-btn
                   variant="text"
                   size="small"
-                  color="primary"
                   prepend-icon="mdi-ray-start-arrow"
                   :disabled="!previousTimeSlot"
                   @click="startAfterPreviousSlot"
@@ -708,17 +705,13 @@ icon="mdi-delete" size="small" variant="text" color="error"
 
         <v-card-actions>
           <v-spacer/>
-          <v-btn color="blue-darken-1" variant="text" @click="timeSlotDialog = false">
-            Cancel
-          </v-btn>
+          <v-btn variant="text" @click="timeSlotDialog = false">Cancel</v-btn>
           <v-btn
-v-if="editedTimeSlot.displayOrder === null" color="blue-darken-1" variant="text"
-                 :disabled="!timeSlotSavable" @click="saveTimeSlot(true)">
+            v-if="editedTimeSlot.displayOrder === null" variant="text"
+            :disabled="!timeSlotSavable" @click="saveTimeSlot(true)">
             Save & add next
           </v-btn>
-          <v-btn
-color="blue-darken-1" variant="text" :disabled="!timeSlotSavable"
-                 @click="saveTimeSlot()">
+          <v-btn color="primary" variant="flat" :disabled="!timeSlotSavable" @click="saveTimeSlot()">
             Save
           </v-btn>
         </v-card-actions>
@@ -729,7 +722,7 @@ color="blue-darken-1" variant="text" :disabled="!timeSlotSavable"
     <v-dialog v-model="roomDialog" max-width="500px">
       <v-card>
         <v-card-title>
-          <span class="text-h5">{{ editedRoom.id === null ? 'New Room' : 'Edit Room' }}</span>
+          {{ editedRoom.id === null ? 'new room' : 'edit room' }}
         </v-card-title>
 
         <v-card-text>
@@ -744,10 +737,8 @@ color="blue-darken-1" variant="text" :disabled="!timeSlotSavable"
 
         <v-card-actions>
           <v-spacer/>
-          <v-btn color="blue-darken-1" variant="text" @click="roomDialog = false">Cancel</v-btn>
-          <v-btn
-color="blue-darken-1" variant="text" :disabled="!roomFormValid"
-                 @click="saveRoom">
+          <v-btn variant="text" @click="roomDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!roomFormValid" @click="saveRoom">
             Save
           </v-btn>
         </v-card-actions>
@@ -758,9 +749,7 @@ color="blue-darken-1" variant="text" :disabled="!roomFormValid"
     <v-dialog v-model="entryDialog" max-width="500px">
       <v-card>
         <v-card-title>
-          <span class="text-h5">
-            {{ editedEntry.id === null ? 'New Agenda Entry' : 'Edit Agenda Entry' }}
-          </span>
+          {{ editedEntry.id === null ? 'new agenda entry' : 'edit agenda entry' }}
         </v-card-title>
 
         <v-card-text>
@@ -804,8 +793,8 @@ v-if="editedEntry.id" color="error" variant="text"
             Delete
           </v-btn>
           <v-spacer/>
-          <v-btn color="blue-darken-1" variant="text" @click="entryDialog = false">Cancel</v-btn>
-          <v-btn color="blue-darken-1" variant="text" @click="saveAgendaEntry">Save</v-btn>
+          <v-btn variant="text" @click="entryDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" @click="saveAgendaEntry">Save</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -825,6 +814,14 @@ v-if="editedEntry.id" color="error" variant="text"
     border: 1px solid rgba(0, 0, 0, 0.12);
     padding: 8px;
   }
+}
+
+/* the room's flavour square; same 12px marker as the room pages */
+.room-marker {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
 }
 
 .agendaGrid {
