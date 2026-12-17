@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRoomDoor } from '@/composables/useRoomDoor.ts'
+import { useRoomDoor, hhmm, languageTag } from '@/composables/useRoomDoor.ts'
 
 definePage({
   meta: {
@@ -11,7 +11,7 @@ definePage({
 const route = useRoute('/rooms/[id]')
 const roomId = route.params.id as string
 
-const { loading, error: loadError, findRoom, roomStateFor, formatCountdown } =
+const { loading, error: loadError, findRoom, roomStateFor, roomColor, formatCountdown } =
   useRoomDoor()
 
 // The room's record changes with the day, so it is found again by its label
@@ -32,7 +32,7 @@ const roomState = computed(() => roomStateFor(room.value?.id ?? roomId))
       class="back-btn"
       size="small"
     >
-      Rooms
+      Back to rooms
     </v-btn>
 
     <!-- Loading -->
@@ -53,11 +53,18 @@ const roomState = computed(() => roomStateFor(room.value?.id ?? roomId))
 
     <!-- Content -->
     <div v-else class="fill-center flex-column">
-      <div class="room-name text-overline mb-2">{{ room?.label }}</div>
+      <!-- The room's flavour is a marker printed in front of its name -->
+      <SectionHeading :title="room?.label ?? ''" align="center" class="mb-8">
+        <template #marker>
+          <span class="room-marker" :style="{ background: roomColor(room?.id ?? roomId) }" aria-hidden="true" />
+        </template>
+      </SectionHeading>
 
       <!-- Presentation currently in progress -->
       <template v-if="roomState.type === 'current'">
-        <div class="state-label">NOW</div>
+        <div class="state-label">Now · <span class="mono">{{ hhmm(roomState.startsAt) }}–{{ hhmm(roomState.endsAt) }}</span>
+          <v-chip class="mono ml-2" size="small" variant="outlined" :title="languageTag(roomState.language).title">{{ languageTag(roomState.language).code }}</v-chip>
+        </div>
         <div class="presentation-title">{{ roomState.title }}</div>
         <div class="speakers-label">{{ roomState.speakers }}</div>
         <div class="countdown-label">ends in</div>
@@ -66,7 +73,7 @@ const roomState = computed(() => roomStateFor(room.value?.id ?? roomId))
 
       <!-- Break / all-rooms slot -->
       <template v-else-if="roomState.type === 'break'">
-        <div class="state-label break-state">BREAK</div>
+        <div class="state-label break-state">Break</div>
         <div class="presentation-title">{{ roomState.label }}</div>
         <div class="countdown-label">ends in</div>
         <div class="countdown break-countdown">
@@ -74,7 +81,7 @@ const roomState = computed(() => roomStateFor(room.value?.id ?? roomId))
         </div>
         <template v-if="roomState.next">
           <div class="next-divider" />
-          <div class="next-label">UP NEXT</div>
+          <div class="next-label">Up next</div>
           <div class="next-title">{{ roomState.next.title }}</div>
           <div class="next-speakers">{{ roomState.next.speakers }}</div>
         </template>
@@ -82,7 +89,9 @@ const roomState = computed(() => roomStateFor(room.value?.id ?? roomId))
 
       <!-- Upcoming presentation -->
       <template v-else-if="roomState.type === 'upcoming'">
-        <div class="state-label upcoming-state">NEXT</div>
+        <div class="state-label upcoming-state">Next · <span class="mono">{{ hhmm(roomState.next.startsAt) }}</span>
+          <v-chip class="mono ml-2" size="small" variant="outlined" :title="languageTag(roomState.next.language).title">{{ languageTag(roomState.next.language).code }}</v-chip>
+        </div>
         <div class="presentation-title">{{ roomState.next.title }}</div>
         <div class="speakers-label">{{ roomState.next.speakers }}</div>
         <div class="countdown-label">starts in</div>
@@ -131,20 +140,17 @@ const roomState = computed(() => roomStateFor(room.value?.id ?? roomId))
   flex-direction: column;
 }
 
-.room-name {
-  font-size: 0.85rem;
-  letter-spacing: 0.15em;
-  opacity: 0.5;
-  text-transform: uppercase;
-  margin-bottom: 8px;
+.room-marker {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.25em;
 }
 
 .state-label {
   font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-surface));
   margin-bottom: 16px;
 }
 
@@ -173,8 +179,6 @@ const roomState = computed(() => roomStateFor(room.value?.id ?? roomId))
 
 .countdown-label {
   font-size: 0.85rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
   opacity: 0.5;
   margin-bottom: 8px;
 }
@@ -207,8 +211,6 @@ const roomState = computed(() => roomStateFor(room.value?.id ?? roomId))
 .next-label {
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
   opacity: 0.5;
   margin-bottom: 8px;
 }
