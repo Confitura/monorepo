@@ -193,6 +193,14 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
     return undefined
   }
 }
+
+// Tag per components.md: PL / EN as an outline chip with the full name on hover
+const languageCodes: Record<string, [string, string]> = {
+  Polish: ['PL', 'In Polish'],
+  English: ['EN', 'In English'],
+}
+const languageCode = (language?: string) => languageCodes[language ?? '']?.[0] ?? language
+const languageTitle = (language?: string) => languageCodes[language ?? '']?.[1]
 </script>
 
 <template>
@@ -212,7 +220,7 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
 
               <template #append>
                 <div class="justify-self-end">
-                  <v-btn :to="'/profile-form/' + profile.id">edit</v-btn>
+                  <v-btn variant="text" :to="'/profile-form/' + profile.id">Edit profile</v-btn>
                 </div>
               </template>
             </v-list-item>
@@ -262,14 +270,15 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
             />
           </v-row>
           <v-row>
-            <h2>Workshops</h2>
+            <SectionHeading title="Workshops" class="mb-4" />
 
             <v-btn
               v-if="!pastEdition"
               size="large"
+              variant="outlined"
               class="submit-new"
               :to="'/workshop-form/new/' + userId"
-              >submit new workshop
+              >Submit new workshop
             </v-btn>
           </v-row>
           <v-row v-for="workshop in workshops" :key="workshop.id">
@@ -281,21 +290,22 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
                 :text="workshop.description"
               >
                 <v-card-actions>
+                  <v-chip v-if="workshop.status" class="status">{{ workshop.status }}</v-chip>
                   <v-chip v-if="workshop.isFree">Free</v-chip>
                   <v-chip v-else>{{ workshop.expectedPrice }}PLN</v-chip>
-                  <v-chip>{{ workshop.durationInMinutes }} min</v-chip>
+                  <v-chip class="mono">{{ workshop.durationInMinutes }} min</v-chip>
                   <v-chip>{{ workshop.maxGroupSize }} max</v-chip>
-                  <v-chip> {{ workshop.language }}</v-chip>
+                  <v-chip class="mono" variant="outlined" :title="languageTitle(workshop.language)">{{ languageCode(workshop.language) }}</v-chip>
                   <v-chip> {{ workshop.level }}</v-chip>
                   <v-chip v-for="tag in workshop.tags"> {{ tag }}</v-chip>
                   <v-spacer />
-                  <v-btn v-if="pastEdition" @click="submitAgain(workshop, true)">submit again</v-btn>
+                  <v-btn v-if="pastEdition" variant="outlined" @click="submitAgain(workshop, true)">Submit again</v-btn>
                   <v-btn v-if="canChange(workshop)" color="medium-emphasis" icon="mdi-delete" size="small">
                     <v-icon icon="mdi-delete" />
 
                     <v-menu activator="parent">
                       <v-btn @click="deleteItem(workshop, true)">
-                        YES, DELETE
+                        Delete
                       </v-btn>
                     </v-menu>
                   </v-btn>
@@ -321,14 +331,15 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
             </v-col>
           </v-row>
           <v-row>
-            <h2>Presentations</h2>
+            <SectionHeading title="Presentations" class="mb-4" />
 
             <v-btn
               v-if="!pastEdition"
               size="large"
+              color="primary"
               class="submit-new"
               :to="'/presentation-form/new/' + userId"
-              >submit new presentation
+              >Submit new presentation
             </v-btn>
           </v-row>
           <v-row v-for="presentation in presentations" :key="presentation.id">
@@ -340,17 +351,18 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
                 :text="presentation.description"
               >
                 <v-card-actions>
-                  <v-chip> {{ presentation.language }}</v-chip>
+                  <v-chip v-if="presentation.status" class="status">{{ presentation.status }}</v-chip>
+                  <v-chip class="mono" variant="outlined" :title="languageTitle(presentation.language)">{{ languageCode(presentation.language) }}</v-chip>
                   <v-chip> {{ presentation.level }}</v-chip>
                   <v-chip v-for="tag in presentation.tags"> {{ tag }}</v-chip>
                   <v-spacer />
-                  <v-btn v-if="pastEdition" @click="submitAgain(presentation)">submit again</v-btn>
+                  <v-btn v-if="pastEdition" variant="outlined" @click="submitAgain(presentation)">Submit again</v-btn>
                   <v-btn v-if="canChange(presentation)" color="medium-emphasis" icon="mdi-delete" size="small">
                     <v-icon icon="mdi-delete" />
 
                     <v-menu activator="parent">
                       <v-btn @click="deleteItem(presentation)">
-                        YES, DELETE
+                        Delete
                       </v-btn>
                     </v-menu>
                   </v-btn>
@@ -384,14 +396,14 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
   <v-dialog v-model="cospeakersDialogVisible" max-width="600px">
     <v-card v-if="selectedPresentation || selectedWorkshop">
       <v-card-title>
-        Manage Speakers for "{{
+        Manage speakers for "{{
           isWorkshop ? selectedWorkshop?.title : selectedPresentation?.title
         }}"
       </v-card-title>
 
       <v-card-text>
         <v-list>
-          <v-list-subheader>Current Speakers</v-list-subheader>
+          <v-list-subheader>Current speakers</v-list-subheader>
           <v-list-item v-for="cospeaker in cospeakers" :key="cospeaker.id">
             <v-list-item-title
               >{{ cospeaker.name }} ({{ cospeaker.email }})
@@ -415,7 +427,7 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
 
           <v-divider class="my-4" />
 
-          <v-list-subheader>Add New Speaker</v-list-subheader>
+          <v-list-subheader>Add new speaker</v-list-subheader>
           <v-form
             @submit.prevent="
               addCospeaker(
@@ -430,7 +442,7 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
               required
             />
             <v-btn color="primary" type="submit" :disabled="!newCospeakerEmail">
-              Add Cospeaker
+              Add cospeaker
             </v-btn>
           </v-form>
         </v-list>
@@ -438,7 +450,7 @@ function getColor(item: InlinePresentation | InlineWorkshop) {
 
       <v-card-actions>
         <v-spacer />
-        <v-btn color="primary" @click="cospeakersDialogVisible = false"
+        <v-btn variant="text" @click="cospeakersDialogVisible = false"
           >Close
         </v-btn>
       </v-card-actions>

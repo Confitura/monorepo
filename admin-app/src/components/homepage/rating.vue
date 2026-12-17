@@ -44,23 +44,23 @@ onMounted(() => {
   <v-card v-if="ratings" class="container">
     <v-card
       class="summary"
-      elevation="10"
+      elevation="0"
       height="500"
       width="360"
     >
 
       <div class="d-flex align-center flex-column my-auto">
-        <div class="text-h2 mt-5">
+        <div class="text-h2 mt-5" style="font-variant-numeric: tabular-nums">
           {{ ratings.avgRating }}
           <span class="text-h6 ml-n3">/5</span>
         </div>
 
         <v-rating
           :model-value="ratings.avgRating"
-          color="yellow-darken-3"
+          color="primary"
           half-increments
         />
-        <div class="px-3">{{ ratings.ratingCount }} ratings</div>
+        <div class="px-3"><span style="font-variant-numeric: tabular-nums">{{ ratings.ratingCount }}</span> ratings</div>
       </div>
 
       <v-list
@@ -73,7 +73,7 @@ onMounted(() => {
             :model-value="ratingsStats[i].count"
             :max="ratings.ratingCount"
             class="mx-n5"
-            color="yellow-darken-3"
+            color="primary"
             height="20"
             rounded
           />
@@ -86,7 +86,7 @@ onMounted(() => {
 
           <template #append>
             <div class="rating-values">
-              <span class="d-flex justify-end"> {{
+              <span class="d-flex justify-end" style="font-variant-numeric: tabular-nums"> {{
                   ratingsStats[i].count
                 }} </span>
             </div>
@@ -116,7 +116,7 @@ onMounted(() => {
 
 
 .rates-list {
-  background-color: #36e4da;
+  background-color: rgb(var(--v-theme-surface));
 }
 
 .container {

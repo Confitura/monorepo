@@ -59,8 +59,10 @@ onMounted(async () => {
 
 })
 
+const editing = !!workshopId && workshopId != 'new'
+
 function doSubmit() {
-  if (workshopId && workshopId != 'new') {
+  if (editing) {
     return updateWorkshop({ path: { userId: actualUserId.value!, workshopId: workshopId! }, body: workshop.value })
   } else {
     return addWorkshopToUser({ path: { userId: actualUserId.value! }, body: workshop.value });
@@ -82,7 +84,7 @@ function handleSubmit() {
 
 </script>
 <template>
-
+  <SectionHeading :title="editing ? 'Edit workshop' : 'New workshop'" class="mb-6" />
   <v-form v-model="formValid" @submit.prevent="handleSubmit">
     <v-text-field
       v-model="workshop.title"
@@ -177,7 +179,7 @@ function handleSubmit() {
     />
 
     <v-btn type="submit" color="primary" class="mt-4" :disabled="!formValid">
-      Submit
+      Submit workshop
     </v-btn>
   </v-form>
 
