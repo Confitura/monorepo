@@ -492,9 +492,9 @@ icon="mdi-delete" size="x-small" variant="text" color="error"
                     v-if="getAgendaEntry(timeSlot, room)"
                     variant="outlined"
                     class="pa-2"
-                    :style="{ borderTop: `8px solid ${flavourColor(index)}` }"
                     @click="editAgendaEntry(getAgendaEntry(timeSlot, room)!)"
                   >
+                    <span class="entry-lid" :style="{ background: flavourColor(index) }" />
                     <template v-if="getPresentation(getAgendaEntry(timeSlot, room))">
                       <div class="font-weight-bold">
                         {{ getPresentation(getAgendaEntry(timeSlot, room))!.title }}
@@ -822,6 +822,14 @@ v-if="editedEntry.id" color="error" variant="text"
   width: 12px;
   height: 12px;
   margin-right: 8px;
+}
+
+/* the card's lid in the room's flavour: lid-height, lid-ratio and lid-gap as on the room pages; the negative margin cancels the card's 8px padding */
+.entry-lid {
+  display: block;
+  width: 69%;
+  height: 8px;
+  margin: -8px auto 8px;
 }
 
 .agendaGrid {
