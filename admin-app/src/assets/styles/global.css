@@ -115,7 +115,7 @@ html {
   transition-duration: 150ms;
 }
 
-/* The menu icons transition `all` (the chevron rotates and turns jam on focus): colours in 150ms, the rest keeps 0.2s */
+/* The menu icons transition `all` (the chevron rotates and turns jam on focus, and its opacity rises from medium emphasis to 1): colours and opacity in 150ms, the rest keeps 0.2s */
 .v-select__menu-icon,
 .v-autocomplete__menu-icon,
 .v-combobox__menu-icon {
@@ -123,6 +123,20 @@ html {
     all 0.2s cubic-bezier(0.4, 0, 0.2, 1),
     color 150ms,
     opacity 150ms;
+}
+
+/* These containers transition `all` for layout, so the text colour they pass down would fade with it on a theme switch */
+.v-main,
+.v-slide-group__content {
+  transition:
+    all 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms;
+}
+
+.v-window__container {
+  transition:
+    all 0.3s cubic-bezier(0.25, 0.8, 0.5, 1),
+    color 150ms;
 }
 
 /* Vuetify only transitions the outlined field's outline when motion is allowed */

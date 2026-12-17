@@ -60,7 +60,7 @@ describe('colour transitions (brand: 150ms at most)', () => {
     )
   })
 
-  // `transition: 0.2s ...` has no property, which means `all`: restate it with the colours at 150ms
+  // `transition: 0.2s ...` has no property (or says `all`): restate it with the colours at 150ms
   const restated = rules(globalCss).filter((r) =>
     /transition:\s*all/.test(r.body),
   )
@@ -69,9 +69,13 @@ describe('colour transitions (brand: 150ms at most)', () => {
     (selector) => {
       const own = restated.find((r) => r.selectors.includes(selector))!
       expect(own.body).toMatch(/(^|[\s,:])color 150ms/)
-      expect(
-        vuetifyRules.find((r) => r.selectors.includes(selector))?.body,
-      ).toMatch(/transition:\s*0\.2s cubic/)
+      const original = vuetifyRules
+        .find((r) => r.selectors.includes(selector))
+        ?.body.match(
+          /transition:\s*([\d.]+m?s)\s+(?:all\s+)?(cubic-bezier\([^)]*\))/,
+        )
+      expect(original, selector).not.toBeNull()
+      expect(own.body).toContain(`all ${original![1]} ${original![2]}`)
     },
   )
 
