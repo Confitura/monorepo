@@ -59,11 +59,7 @@ function signIn(provider: string) {
         <div class="info">
           <p>Hey You,</p>
 
-          <p>Thanks for deciding to join Confitura in 2026!</p>
-
-          <p>First things first: this year, the conference will be two days long
-            -
-            Friday and Saturday (25th and 26th of September, 2026).</p>
+          <p>Thanks for deciding to join Confitura!</p>
 
           <p>We accept both talks and workshops, so there are plenty of
             opportunities to share your knowledge.
