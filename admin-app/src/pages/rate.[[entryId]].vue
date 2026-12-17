@@ -147,12 +147,13 @@ v-if="!ratingEnabled"
 v-else-if="!votingEnabled"
                       :text="opensAtLabel"/>
             <v-container v-if="votingEnabled">
+              <SectionHeading title="Rate this session" class="mb-6" />
               <div class="mb-6">
                 <div class="mb-2">Your rating</div>
                 <v-rating
 v-model="rating"
                           length="5"
-                          color="amber"
+                          color="primary"
                           hover
                           :item-labels="labels"
                           clearable size="50"/>
@@ -172,7 +173,7 @@ v-if="submitted" type="success" variant="tonal"
               <v-btn
 color="primary" :disabled="!rating || loading"
                      :loading="loading" @click="submit">
-                Submit {{ rating }}
+                Submit rating
               </v-btn>
             </v-container>
           </div>

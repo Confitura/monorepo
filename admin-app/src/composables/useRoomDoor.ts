@@ -19,7 +19,7 @@ interface NextPresentation {
 }
 
 export type RoomState =
-  | { type: 'current'; title: string; speakers: string; endsAt: string }
+  | { type: 'current'; title: string; speakers: string; startsAt: string; endsAt: string }
   | {
       type: 'break'
       label: string
@@ -52,6 +52,9 @@ function speakersLabel(p: FullPresentation): string {
       .join(', ')
   )
 }
+
+// Programme flavours (theme colours) that tell rooms apart, always printed next to the room name
+const flavours = ['plum', 'apricot', 'gooseberry', 'blueberry']
 
 // The room door screens' shared logic: loads today's agenda (or the next day that has one), ticks
 // every second, reloads when the Warsaw date changes (and a minute after a failed load), and works out what any room shows right now.
@@ -167,6 +170,7 @@ export function useRoomDoor(loadErrorMessage = 'Failed to load schedule') {
             type: 'current',
             title: p.title,
             speakers: speakersLabel(p),
+            startsAt: currentSlot.start,
             endsAt: currentSlot.end,
           }
         }
@@ -185,6 +189,12 @@ export function useRoomDoor(loadErrorMessage = 'Failed to load schedule') {
     const next = findNextPresentation(roomId, nextSlot.displayOrder)
     if (next) return { type: 'upcoming', next }
     return { type: 'ended' }
+  }
+
+  // A room's flavour follows its place in the day's display order, so it stays the same all day
+  function roomColor(roomId: string): string {
+    const i = Math.max(rooms.value.findIndex((r) => r.id === roomId), 0)
+    return `rgb(var(--v-theme-${flavours[i % flavours.length]}))`
   }
 
   const normalize = (label?: string) => label?.trim().toLowerCase()
@@ -266,5 +276,5 @@ export function useRoomDoor(loadErrorMessage = 'Failed to load schedule') {
     if (timer) clearInterval(timer)
   })
 
-  return { loading, error, rooms, findRoom, roomStateFor, formatCountdown }
+  return { loading, error, rooms, findRoom, roomStateFor, roomColor, formatCountdown }
 }

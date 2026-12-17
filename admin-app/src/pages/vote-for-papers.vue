@@ -158,7 +158,7 @@ async function vote(vote: InlineVote, value: number) {
     <v-container class="mx-auto" style="max-width: 1200px;">
       <div v-if="currentPosition==-1">
         <div class="intro">
-          <h2 class="text-h4">Vote 4 Papers</h2>
+          <SectionHeading title="Vote 4 Papers" class="mb-4" />
 
           <div class="text-body-1	">
             The moment you were waiting for is here! Vote 4 Papers is open.
@@ -187,7 +187,7 @@ async function vote(vote: InlineVote, value: number) {
           </div>
           <br/>
           <div>
-            <v-btn color="teal-accent-4" block @click="startVoting()">Start
+            <v-btn color="primary" block @click="startVoting()">Start voting
             </v-btn>
           </div>
           <br/>
@@ -201,7 +201,7 @@ async function vote(vote: InlineVote, value: number) {
       </div>
       <div v-if="currentPosition>=votes?.length">
         <div class="intro">
-          <h2 class="v4p__header">Thank you!</h2>
+          <SectionHeading title="Thank you!" class="mb-4" />
           <div class="v4p_summary">
             <p>
               For going through all presentations. We know it was not easy :)
@@ -213,32 +213,34 @@ async function vote(vote: InlineVote, value: number) {
           </div>
 
           <div class="v4p__start-again-button">
-            <v-btn block color="teal-accent-4" @click="goToPosition(currentPosition = -1)">
-              start again
+            <v-btn block color="primary" @click="goToPosition(currentPosition = -1)">
+              Start again
             </v-btn>
           </div>
         </div>
       </div>
+      <!-- SessionCard (components.md): the lid sits above a square card. Votes know no room, so the lid keeps the default jam. -->
+      <div v-if="currentVote" class="vote-session">
+      <span class="vote-lid" />
       <v-card
-        v-if="currentVote"
-        class="mx-auto vote"
+        class="vote"
         height="100%"
         :title="currentVote?.presentation?.title"
       >
         <template #prepend>
           <v-chip
             v-if="currentVote?.presentation?.workshop"
-            color="purple"
             class="ma-2"
             label
+            variant="outlined"
           >
             Workshop
           </v-chip>
           <v-chip
             v-else
-            color="blue"
             class="ma-2"
             label
+            variant="outlined"
           >
             Presentation
           </v-chip>
@@ -268,29 +270,26 @@ async function vote(vote: InlineVote, value: number) {
           {{ currentVote?.presentation?.longDescription }}
         </v-card-text>
         <v-card-actions>
-          <v-btn block @click="toggleDescription">toggle description</v-btn>
+          <v-btn block variant="outlined" @click="toggleDescription">Toggle description</v-btn>
         </v-card-actions>
         <v-card-actions>
-          <v-container>
+          <v-container style="font-variant-numeric: tabular-nums">
             <v-row align="center" justify="center">
               <v-col cols="auto">
                 <v-btn
-color="red-darken-1"
-                       :variant="currentVote?.rate == -1 ? 'tonal':'text' "
+                       :variant="currentVote?.rate == -1 ? 'tonal':'outlined' "
                        @click="vote(currentVote, -1)">-1
                 </v-btn>
               </v-col>
               <v-col cols="auto">
                 <v-btn
-color="blue-lighten"
-                       :variant="currentVote?.rate == 0 ? 'tonal':'text' "
+                       :variant="currentVote?.rate == 0 ? 'tonal':'outlined' "
                        @click="vote(currentVote, 0)">0
                 </v-btn>
               </v-col>
               <v-col cols="auto">
                 <v-btn
-color="light-green"
-                       :variant="currentVote?.rate == 1 ? 'tonal':'text' "
+                       :variant="currentVote?.rate == 1 ? 'tonal':'outlined' "
                        @click="vote(currentVote, 1)">+1
                 </v-btn>
               </v-col>
@@ -311,7 +310,6 @@ color="light-green"
 
             <v-card-actions class="pt-0">
               <v-btn
-                color="teal-accent-4"
                 text="Close"
                 variant="text"
                 @click="showBio(null)"
@@ -322,15 +320,15 @@ color="light-green"
 
         <v-progress-linear
           :model-value="(currentPosition / votes.length) * 100"
-          color="teal-accent-4"
+          color="primary"
           height="10"
-          striped
         >
           <template #default="{ value }">
-            <strong>{{ Math.ceil(value) }}%</strong>
+            <strong style="font-variant-numeric: tabular-nums">{{ Math.ceil(value) }}%</strong>
           </template>
         </v-progress-linear>
       </v-card>
+      </div>
     </v-container>
     <v-snackbar
       v-model="snackbar"
@@ -369,6 +367,24 @@ d | right    -> +1
   display: flex;
   justify-content: center;
   align-items: center;
+}
+
+/* lid-height, lid-ratio and lid-gap from docs/design-system/tokens.css */
+.vote-session {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.vote-lid {
+  width: 69%;
+  height: 8px;
+  background: rgb(var(--v-theme-primary));
+}
+
+.vote-session .vote {
+  align-self: stretch;
 }
 
 v-container {

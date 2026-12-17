@@ -65,7 +65,7 @@ describe('useRoomDoor room state', () => {
   afterEach(() => vi.useRealTimers())
 
   it('shows the presentation in progress with its end', async () => {
-    expect(await stateAt('10:30:00', 'r1')).toEqual({ type: 'current', title: 'First', speakers: 'Ann', endsAt: '11:00:00' })
+    expect(await stateAt('10:30:00', 'r1')).toEqual({ type: 'current', title: 'First', speakers: 'Ann', startsAt: '10:00:00', endsAt: '11:00:00' })
   })
 
   it('shows a break with the next presentation after it', async () => {
@@ -120,6 +120,20 @@ describe('useRoomDoor room state', () => {
       type: 'upcoming',
       next: { title: 'Second', speakers: 'Bob, Cy', startsAt: '10:00:00' },
     })
+    wrapper.unmount()
+  })
+})
+
+describe('useRoomDoor room colours', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('gives each room its flavour by display order', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-01T09:00:00+02:00'))
+    const { wrapper, door } = mountDoor()
+    await flushPromises()
+    expect(door().roomColor('r1')).toBe('rgb(var(--v-theme-plum))')
+    expect(door().roomColor('r2')).toBe('rgb(var(--v-theme-apricot))')
     wrapper.unmount()
   })
 })
