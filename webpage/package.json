@@ -17,24 +17,24 @@
   },
   "dependencies": {
     "@nuxtjs/plausible": "^4.1.0",
-    "@nuxtjs/sitemap": "^9.3.0",
+    "@nuxtjs/sitemap": "^9.4.0",
     "@pinia/nuxt": "^1.0.3",
     "@plausible-analytics/tracker": "^0.4.7",
     "dayjs": "^1.11.23",
-    "isomorphic-dompurify": "^4.9.0",
-    "marked": "^18.4.0",
+    "isomorphic-dompurify": "^4.10.0",
+    "marked": "^18.4.1",
     "modern-normalize": "^3.0.1",
     "nuxt": "^4.7.1",
     "pinia": "^4.1.0",
     "vue": "^3.5.47",
-    "vue-router": "^5.6.1",
+    "vue-router": "^5.7.0",
     "vue3-google-map": "^0.27.2"
   },
   "devDependencies": {
-    "@nuxt/test-utils": "4.4.0",
+    "@nuxt/test-utils": "4.5.0",
     "@vue/test-utils": "^2.6.0",
     "happy-dom": "^21.0.4",
-    "sass-embedded": "^1.108.2",
+    "sass-embedded": "^1.109.0",
     "vitest": "^5.1.2"
   },
   "pnpm": {
