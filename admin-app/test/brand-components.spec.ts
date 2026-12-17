@@ -31,6 +31,16 @@ describe('SectionHeading', () => {
     expect(wrapper.get('.section-heading__lead').text()).toBe('What we did')
     expect(wrapper.classes()).toContain('section-heading--band')
   })
+
+  it('centres and shows a marker slot before the title', () => {
+    const wrapper = mount(SectionHeading, {
+      props: { title: 'Room A', align: 'center' },
+      slots: { marker: '<i class="marker" />' },
+      global,
+    })
+    expect(wrapper.classes()).toContain('section-heading--center')
+    expect(wrapper.find('h1 .marker').exists()).toBe(true)
+  })
 })
 
 describe('StatsCard', () => {

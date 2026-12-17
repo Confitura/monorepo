@@ -1,17 +1,18 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterAll } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { createVuetify } from 'vuetify'
 import RoomsPage from '@/pages/rooms/index.vue'
 
-vi.mock('@/composables/useRoomDoor.ts', () => ({
+vi.mock('@/composables/useRoomDoor.ts', async (importActual) => ({
+  ...(await importActual<typeof import('@/composables/useRoomDoor.ts')>()),
   useRoomDoor: () => ({
     loading: ref(false),
     error: ref(null),
     rooms: ref([{ id: 'r1', label: 'Alpha' }, { id: 'r2', label: 'Beta' }]),
     roomStateFor: (id: string) =>
       id === 'r1'
-        ? { type: 'current', title: 'First', speakers: 'Ann', startsAt: '10:00:00', endsAt: '11:00:00' }
+        ? { type: 'current', title: 'First', speakers: 'Ann', language: 'English', startsAt: '10:00:00', endsAt: '11:00:00' }
         : { type: 'ended' },
     roomColor: (id: string) => `rgb(var(--v-theme-${id === 'r1' ? 'plum' : 'apricot'}))`,
     formatCountdown: () => '30 minutes',
@@ -22,6 +23,7 @@ describe('rooms page', () => {
   const wrapper = mount(RoomsPage, {
     global: { plugins: [createVuetify()], stubs: { RouterLink: { template: '<a><slot /></a>' } } },
   })
+  afterAll(() => wrapper.unmount())
 
   it('has a lowercase heading', () => {
     expect(wrapper.find('h1').text()).toBe('rooms')
@@ -38,5 +40,11 @@ describe('rooms page', () => {
   it('writes the time range in mono with an en dash and the state as a word', () => {
     expect(wrapper.find('.mono').text()).toBe('10:00–11:00')
     expect(wrapper.find('.state-badge').text()).toContain('Now · ends in 30 minutes')
+  })
+
+  it('marks the talk PL / EN with the full language on hover', () => {
+    const tag = wrapper.find('.v-chip')
+    expect(tag.text()).toBe('EN')
+    expect(tag.attributes('title')).toBe('In English')
   })
 })

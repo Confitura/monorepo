@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRoomDoor, type RoomState } from '@/composables/useRoomDoor.ts'
+import { useRoomDoor, hhmm, languageTag, type RoomState } from '@/composables/useRoomDoor.ts'
 
 definePage({
   meta: {
@@ -16,9 +16,6 @@ function stateLabel(state: RoomState): string {
   if (state.type === 'upcoming') return 'Next'
   return ''
 }
-
-// 24-hour times with an en dash, as brand.md asks
-const hhmm = (time: string) => time.slice(0, 5)
 
 function stateCountdown(state: RoomState): string {
   if (state.type === 'current') return `ends in ${formatCountdown(state.endsAt)}`
@@ -83,9 +80,13 @@ const roomsWithState = computed(() =>
             <div class="presentation-subtitle text-medium-emphasis">
               <template v-if="state.type === 'current'">
                 <span class="mono">{{ hhmm(state.startsAt) }}–{{ hhmm(state.endsAt) }}</span> · {{ state.speakers }}
+                <v-chip class="mono" size="small" variant="outlined" :title="languageTag(state.language).title">{{ languageTag(state.language).code }}</v-chip>
               </template>
               <template v-else-if="state.type === 'break' && state.next">Next: {{ state.next.title }}</template>
-              <template v-else-if="state.type === 'upcoming'">{{ state.next.speakers }}</template>
+              <template v-else-if="state.type === 'upcoming'">
+                {{ state.next.speakers }}
+                <v-chip class="mono" size="small" variant="outlined" :title="languageTag(state.next.language).title">{{ languageTag(state.next.language).code }}</v-chip>
+              </template>
             </div>
           </v-card-text>
         </v-card>

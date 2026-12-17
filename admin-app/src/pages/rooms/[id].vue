@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRoomDoor } from '@/composables/useRoomDoor.ts'
+import { useRoomDoor, hhmm, languageTag } from '@/composables/useRoomDoor.ts'
 
 definePage({
   meta: {
@@ -20,9 +20,6 @@ const error = computed(
   () => loadError.value ?? (room.value ? null : 'This room has nothing scheduled today'),
 )
 const roomState = computed(() => roomStateFor(room.value?.id ?? roomId))
-
-// 24-hour times with an en dash, as brand.md asks
-const hhmm = (time: string) => time.slice(0, 5)
 </script>
 
 <template>
@@ -56,15 +53,18 @@ const hhmm = (time: string) => time.slice(0, 5)
 
     <!-- Content -->
     <div v-else class="fill-center flex-column">
-      <!-- The lid carries the room's flavour; the name is printed next to a marker in the same colour -->
-      <span class="room-lid" :style="{ background: roomColor(room?.id ?? roomId) }" />
-      <div class="room-name mb-2">
-        <span class="room-marker" :style="{ background: roomColor(room?.id ?? roomId) }" />{{ room?.label }}
-      </div>
+      <!-- The room's flavour is a marker printed in front of its name -->
+      <SectionHeading :title="room?.label ?? ''" align="center" class="mb-8">
+        <template #marker>
+          <span class="room-marker" :style="{ background: roomColor(room?.id ?? roomId) }" aria-hidden="true" />
+        </template>
+      </SectionHeading>
 
       <!-- Presentation currently in progress -->
       <template v-if="roomState.type === 'current'">
-        <div class="state-label">Now · <span class="mono">{{ hhmm(roomState.startsAt) }}–{{ hhmm(roomState.endsAt) }}</span></div>
+        <div class="state-label">Now · <span class="mono">{{ hhmm(roomState.startsAt) }}–{{ hhmm(roomState.endsAt) }}</span>
+          <v-chip class="mono ml-2" size="small" variant="outlined" :title="languageTag(roomState.language).title">{{ languageTag(roomState.language).code }}</v-chip>
+        </div>
         <div class="presentation-title">{{ roomState.title }}</div>
         <div class="speakers-label">{{ roomState.speakers }}</div>
         <div class="countdown-label">ends in</div>
@@ -89,7 +89,9 @@ const hhmm = (time: string) => time.slice(0, 5)
 
       <!-- Upcoming presentation -->
       <template v-else-if="roomState.type === 'upcoming'">
-        <div class="state-label upcoming-state">Next · <span class="mono">{{ hhmm(roomState.next.startsAt) }}</span></div>
+        <div class="state-label upcoming-state">Next · <span class="mono">{{ hhmm(roomState.next.startsAt) }}</span>
+          <v-chip class="mono ml-2" size="small" variant="outlined" :title="languageTag(roomState.next.language).title">{{ languageTag(roomState.next.language).code }}</v-chip>
+        </div>
         <div class="presentation-title">{{ roomState.next.title }}</div>
         <div class="speakers-label">{{ roomState.next.speakers }}</div>
         <div class="countdown-label">starts in</div>
@@ -138,23 +140,11 @@ const hhmm = (time: string) => time.slice(0, 5)
   flex-direction: column;
 }
 
-/* lid-height, lid-ratio and lid-gap from docs/design-system/tokens.css */
-.room-lid {
-  width: min(69%, 160px);
-  height: 8px;
-  margin-bottom: 4px;
-}
-
 .room-marker {
   display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-}
-
-.room-name {
-  font-size: 1rem;
-  font-weight: 700;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.25em;
 }
 
 .state-label {

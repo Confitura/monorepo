@@ -15,11 +15,12 @@ import { fromWarsawInput, toWarsawInput } from '@/utils/warsaw-time.ts'
 interface NextPresentation {
   title: string
   speakers: string
+  language: string
   startsAt: string
 }
 
 export type RoomState =
-  | { type: 'current'; title: string; speakers: string; startsAt: string; endsAt: string }
+  | { type: 'current'; title: string; speakers: string; language: string; startsAt: string; endsAt: string }
   | {
       type: 'break'
       label: string
@@ -51,6 +52,16 @@ function speakersLabel(p: FullPresentation): string {
       .filter(Boolean)
       .join(', ')
   )
+}
+
+// 24-hour time with an en dash between a range's ends, as brand.md asks
+export const hhmm = (time: string) => time.slice(0, 5)
+
+// PL / EN tag: the code and its full name for the hover title
+export function languageTag(language?: string): { code?: string; title?: string } {
+  const tags: Record<string, [string, string]> = { Polish: ['PL', 'In Polish'], English: ['EN', 'In English'] }
+  const [code, title] = tags[language ?? ''] ?? [language, undefined]
+  return { code, title }
 }
 
 // Programme flavours (theme colours) that tell rooms apart, always printed next to the room name
@@ -118,6 +129,7 @@ export function useRoomDoor(loadErrorMessage = 'Failed to load schedule') {
           return {
             title: p.title,
             speakers: speakersLabel(p),
+            language: p.language,
             startsAt: slot.start,
           }
         }
@@ -170,6 +182,7 @@ export function useRoomDoor(loadErrorMessage = 'Failed to load schedule') {
             type: 'current',
             title: p.title,
             speakers: speakersLabel(p),
+            language: p.language,
             startsAt: currentSlot.start,
             endsAt: currentSlot.end,
           }
