@@ -295,7 +295,7 @@ const languageTitle = (language?: string) => languageCodes[language ?? '']?.[1]
                   <v-chip v-else>{{ workshop.expectedPrice }}PLN</v-chip>
                   <v-chip class="mono">{{ workshop.durationInMinutes }} min</v-chip>
                   <v-chip>{{ workshop.maxGroupSize }} max</v-chip>
-                  <v-chip variant="outlined" :title="languageTitle(workshop.language)">{{ languageCode(workshop.language) }}</v-chip>
+                  <v-chip class="mono" variant="outlined" :title="languageTitle(workshop.language)">{{ languageCode(workshop.language) }}</v-chip>
                   <v-chip> {{ workshop.level }}</v-chip>
                   <v-chip v-for="tag in workshop.tags"> {{ tag }}</v-chip>
                   <v-spacer />
@@ -352,7 +352,7 @@ const languageTitle = (language?: string) => languageCodes[language ?? '']?.[1]
               >
                 <v-card-actions>
                   <v-chip v-if="presentation.status" class="status">{{ presentation.status }}</v-chip>
-                  <v-chip variant="outlined" :title="languageTitle(presentation.language)">{{ languageCode(presentation.language) }}</v-chip>
+                  <v-chip class="mono" variant="outlined" :title="languageTitle(presentation.language)">{{ languageCode(presentation.language) }}</v-chip>
                   <v-chip> {{ presentation.level }}</v-chip>
                   <v-chip v-for="tag in presentation.tags"> {{ tag }}</v-chip>
                   <v-spacer />
@@ -396,14 +396,14 @@ const languageTitle = (language?: string) => languageCodes[language ?? '']?.[1]
   <v-dialog v-model="cospeakersDialogVisible" max-width="600px">
     <v-card v-if="selectedPresentation || selectedWorkshop">
       <v-card-title>
-        Manage Speakers for "{{
+        Manage speakers for "{{
           isWorkshop ? selectedWorkshop?.title : selectedPresentation?.title
         }}"
       </v-card-title>
 
       <v-card-text>
         <v-list>
-          <v-list-subheader>Current Speakers</v-list-subheader>
+          <v-list-subheader>Current speakers</v-list-subheader>
           <v-list-item v-for="cospeaker in cospeakers" :key="cospeaker.id">
             <v-list-item-title
               >{{ cospeaker.name }} ({{ cospeaker.email }})
@@ -427,7 +427,7 @@ const languageTitle = (language?: string) => languageCodes[language ?? '']?.[1]
 
           <v-divider class="my-4" />
 
-          <v-list-subheader>Add New Speaker</v-list-subheader>
+          <v-list-subheader>Add new speaker</v-list-subheader>
           <v-form
             @submit.prevent="
               addCospeaker(

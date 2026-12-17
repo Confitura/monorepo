@@ -192,8 +192,8 @@ describe('homepage Editions', () => {
     const primary = wrapper.findAllComponents(VBtn).filter((b) => b.props('color') === 'primary')
     expect(primary.map((b) => b.text())).toEqual(['Submit new presentation'])
     expect(wrapper.get('.status').text()).toBe('accepted')
-    const tags = wrapper.findAll('.v-chip--variant-outlined').map((c) => [c.text(), c.attributes('title')])
-    expect(tags).toEqual([['EN', 'In English'], ['PL', 'In Polish']])
+    const tags = wrapper.findAll('.v-chip--variant-outlined').map((c) => [c.text(), c.attributes('title'), c.classes('mono')])
+    expect(tags).toEqual([['EN', 'In English', true], ['PL', 'In Polish', true]])
     expect(wrapper.get('.mono').text()).toBe('45 min')
   })
 

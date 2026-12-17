@@ -50,7 +50,7 @@ onMounted(() => {
     >
 
       <div class="d-flex align-center flex-column my-auto">
-        <div class="text-h2 mt-5 mono">
+        <div class="text-h2 mt-5" style="font-variant-numeric: tabular-nums">
           {{ ratings.avgRating }}
           <span class="text-h6 ml-n3">/5</span>
         </div>
@@ -60,7 +60,7 @@ onMounted(() => {
           color="primary"
           half-increments
         />
-        <div class="px-3"><span class="mono">{{ ratings.ratingCount }}</span> ratings</div>
+        <div class="px-3"><span style="font-variant-numeric: tabular-nums">{{ ratings.ratingCount }}</span> ratings</div>
       </div>
 
       <v-list
@@ -86,7 +86,7 @@ onMounted(() => {
 
           <template #append>
             <div class="rating-values">
-              <span class="d-flex justify-end mono"> {{
+              <span class="d-flex justify-end" style="font-variant-numeric: tabular-nums"> {{
                   ratingsStats[i].count
                 }} </span>
             </div>

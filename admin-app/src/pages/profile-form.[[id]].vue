@@ -24,6 +24,7 @@ const logins = ref<LoginDto[]>([])
 const unlinkedProviders = computed(() =>
   SIGN_IN_PROVIDERS.filter((provider) => !logins.value.some((login) => login.provider === provider.id)))
 
+// pl-PL on purpose: it yields brand.md's compact DD.MM.YYYY whatever the browser locale
 function addedOn(login: LoginDto) {
   return login.createdDate ? new Date(login.createdDate).toLocaleDateString('pl-PL') : ''
 }
@@ -212,8 +213,8 @@ v-model="form.privacyPolicyAccepted"
           :key="login.id"
           :title="providerLabel(login.provider)"
         >
-          <template #subtitle>
-            <template v-if="addedOn(login)">Added <span class="mono">{{ addedOn(login) }}</span></template>
+          <template v-if="addedOn(login)" #subtitle>
+            Added <span class="mono">{{ addedOn(login) }}</span>
           </template>
           <template #append>
             <!-- The last Login stays: without it the User could not sign in again. -->
