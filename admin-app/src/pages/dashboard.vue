@@ -53,24 +53,18 @@ async function loadStats() {
 
   stats.value = [
     {
-      icon: 'mdi-account',
-      title: 'Users',
+      title: 'users',
       value: users?.total ?? 0,
       unit: '',
-      color: 'primary',
       caption: 'Registered',
     },
     {
-      icon: 'mdi-presentation',
-      title: 'Submissions',
+      title: 'submissions',
       value: submissions?.total ?? 0,
-      color: 'primary',
       caption: `Workshops: ${submissions?.workshops}, prestations: ${submissions?.presentations}`,
     }, {
-      icon: 'mdi-mail',
-      title: 'Newsletter',
+      title: 'newsletter',
       value: newsletter?.subscribersCount || 0,
-      color: 'primary',
       caption: 'subscribers',
     }]
 
@@ -95,24 +89,18 @@ onMounted(() => {
 });
 const stats = ref([
   {
-    icon: 'mdi-account',
-    title: 'Users',
+    title: 'users',
     value: 0,
     unit: '',
-    color: 'primary',
     caption: 'Registered',
   },
   {
-    icon: 'mdi-presentation',
-    title: 'Submissions',
+    title: 'submissions',
     value: 0,
-    color: 'primary',
     caption: 'Workshops: 0, prestations: 0',
   }, {
-    icon: 'mdi-presentation',
-    title: 'Newsletter subscribers',
+    title: 'newsletter subscribers',
     value: 0,
-    color: 'primary',
     caption: '',
   },
   // {
@@ -180,20 +168,17 @@ async function copyV4PToken() {
 
 <template>
   <v-container fluid>
+    <SectionHeading title="Dashboard" class="mb-6" />
     <v-row>
       <v-col
         v-for="stat in stats"
         :key="stat.title"
         cols="12"
-        sm="6"
-        md="4"
-        lg="2"
+        sm="4"
       >
         <StatsCard
           :title="stat.title"
           :unit="stat.unit"
-          :color="stat.color"
-          :icon="stat.icon"
           :value="stat.value"
         >
           <template #footer>

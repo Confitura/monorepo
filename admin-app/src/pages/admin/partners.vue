@@ -104,7 +104,7 @@ async function save() {
 }
 
 function confirmDelete(item: PartnerDto) {
-  confirmDialog.value?.open(`Delete partner "${item.name}"?`).then((confirmed: boolean) => {
+  confirmDialog.value?.open(`Delete partner "${item.name}"?`, 'Delete').then((confirmed: boolean) => {
     if (!confirmed) return
     deletePartner({ path: { id: item.id! } })
       .then(() => {

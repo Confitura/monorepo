@@ -75,7 +75,7 @@ function showCreateDialog() {
 
 function showDeleteDialog(item: {id: string}) {
   confirmDialog.value
-      ?.open(`Are you sure you want to DELETE page ${item.id}?`)
+      ?.open(`Are you sure you want to DELETE page ${item.id}?`, 'Delete')
       .then(async (confirmed: boolean) => {
         if (confirmed) {
           deletePage(item.id)

@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`component DialogConfirm.vue > should open and close 1`] = `
-"<div class="v-card v-theme--light v-card--density-default v-card--variant-elevated" style="z-index: -1;">
+"<div data-v-68a8b069="" class="v-card v-theme--light v-card--density-default v-card--variant-elevated" style="z-index: -1;">
   <!---->
   <div class="v-card__loader">
     <div class="v-progress-linear v-theme--light v-locale--is-ltr" style="top: 0px; height: 0px; --v-progress-linear-height: 2px; --v-progress-reveal-duration: 900ms; --v-progress-chunk-gap: 4px;" role="progressbar" aria-hidden="true" aria-valuemin="0" aria-valuemax="100">
@@ -21,18 +21,18 @@ exports[`component DialogConfirm.vue > should open and close 1`] = `
   </div>
   <!---->
   <!---->
-  <div class="v-card-text font-weight-bold d-flex"><i class="mdi-alert-circle mdi v-icon notranslate v-theme--light v-icon--size-default text-warning mr-2" aria-hidden="true"></i><span>message</span></div>
-  <div class="v-card-actions">
-    <div class="v-spacer"></div><button type="button" class="v-btn v-btn--slim v-theme--light text-primary v-btn--density-default v-btn--size-default v-btn--variant-text"><span class="v-btn__overlay"></span><span class="v-btn__underlay"></span>
+  <div data-v-68a8b069="" class="v-card-text font-weight-bold d-flex"><i data-v-68a8b069="" class="mdi-alert-circle mdi v-icon notranslate v-theme--light v-icon--size-default text-error mr-2" aria-hidden="true"></i><span data-v-68a8b069="">message</span></div>
+  <div data-v-68a8b069="" class="v-card-actions">
+    <div data-v-68a8b069="" class="v-spacer"></div><button data-v-68a8b069="" type="button" class="v-btn v-btn--slim v-theme--light v-btn--density-default v-btn--size-default v-btn--variant-outlined dialog-action"><span class="v-btn__overlay"></span><span class="v-btn__underlay"></span>
       <!----><span class="v-btn__content" data-no-activator="">Cancel</span>
       <!---->
       <!---->
-    </button><button type="button" class="v-btn v-btn--slim v-theme--light text-primary v-btn--density-default v-btn--size-default v-btn--variant-text"><span class="v-btn__overlay"></span><span class="v-btn__underlay"></span>
+    </button><button data-v-68a8b069="" type="button" class="v-btn v-btn--slim v-theme--light bg-primary v-btn--density-default v-btn--size-default v-btn--variant-flat dialog-action"><span class="v-btn__overlay"></span><span class="v-btn__underlay"></span>
       <!----><span class="v-btn__content" data-no-activator="">Confirm</span>
       <!---->
       <!---->
     </button>
-    <div class="v-spacer"></div>
+    <div data-v-68a8b069="" class="v-spacer"></div>
   </div>
   <!---->
   <!----><span class="v-card__underlay"></span>

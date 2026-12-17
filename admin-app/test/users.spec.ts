@@ -139,7 +139,7 @@ describe('admin users page', () => {
     await rowOf(wrapper, 'Ada').get('[aria-label="Remove GitHub login"]').trigger('click')
     await flushPromises()
 
-    expect(confirm).toHaveBeenCalledWith("Remove Ada's GitHub login?")
+    expect(confirm).toHaveBeenCalledWith("Remove Ada's GitHub login?", 'Remove')
     expect(api.unlinkLogin).toHaveBeenCalledWith(expect.objectContaining({ path: { id: 'u1', loginId: 'l1' } }))
     expect(api.getAllUsers).toHaveBeenCalledTimes(2)
   })
@@ -152,7 +152,7 @@ describe('admin users page', () => {
     await rowOf(wrapper, 'Cy').get('[aria-label="Remove Facebook login"]').trigger('click')
     await flushPromises()
 
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('will not be able to sign in'))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('will not be able to sign in'), 'Remove')
     expect(api.unlinkLogin).toHaveBeenCalledWith(expect.objectContaining({ path: { id: 'u3', loginId: 'l3' } }))
   })
 

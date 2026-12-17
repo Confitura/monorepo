@@ -38,6 +38,10 @@ describe.each(['light', 'dark'])('%s theme', (mode) => {
       'on-background': token('ink', mode),
       'on-surface': token('ink', mode),
       'on-surface-variant': token('ink-muted', mode),
+      plum: token('plum', mode),
+      apricot: token('apricot', mode),
+      gooseberry: token('gooseberry', mode),
+      blueberry: token('blueberry', mode),
     })
     expect(theme.variables['border-color']).toBe(token('line', mode))
   })

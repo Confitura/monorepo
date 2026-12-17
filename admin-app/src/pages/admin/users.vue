@@ -56,7 +56,7 @@ function dialogFlipAdmin(user: FullUser) {
       : `Are you sure you want to add admin to ${user.name}?`;
 
   confirmDialog.value
-      ?.open(message)
+      ?.open(message, user.isAdmin ? 'Remove' : 'Add')
       .then(async (confirmed: boolean) => {
         if (confirmed) {
           markAsAdmin({ path: { userId: user.id!, isAdmin: !user.isAdmin } })
@@ -72,7 +72,7 @@ function dialogFlipVolunteer(user: FullUser) {
       : `Are you sure you want to add volunteer to ${user.name}?`;
 
   confirmDialog.value
-      ?.open(message)
+      ?.open(message, user.isVolunteer ? 'Remove' : 'Add')
       .then(async (confirmed: boolean) => {
         if (confirmed) {
           markAsVolunteer({ path: { userId: user.id!, isVolunteer: !user.isVolunteer } })
@@ -90,7 +90,7 @@ function dialogUnlinkLogin(user: FullUser, login: LoginDto) {
       : `Remove ${user.name}'s ${provider} login?`;
 
   confirmDialog.value
-      ?.open(message)
+      ?.open(message, 'Remove')
       .then(async (confirmed: boolean) => {
         if (confirmed) {
           unlinkLogin({ path: { id: user.id!, loginId: login.id! } })
