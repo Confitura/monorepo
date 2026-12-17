@@ -25,7 +25,7 @@ const unlinkedProviders = computed(() =>
   SIGN_IN_PROVIDERS.filter((provider) => !logins.value.some((login) => login.provider === provider.id)))
 
 function addedOn(login: LoginDto) {
-  return login.createdDate ? `Added ${new Date(login.createdDate).toLocaleDateString()}` : ''
+  return login.createdDate ? new Date(login.createdDate).toLocaleDateString('pl-PL') : ''
 }
 
 // The Login is deleted; adding it again later means signing in with it, as for any new Login.
@@ -135,6 +135,7 @@ onMounted(() => {
 <template>
   <v-form ref="xForm" @submit.prevent="onSubmit">
     <v-container>
+      <SectionHeading title="Profile" class="mb-6" />
       <v-text-field
         v-model="form.name"
         label="* Name"
@@ -199,19 +200,21 @@ v-model="form.privacyPolicyAccepted"
         </template>
       </v-checkbox>
 
-      <v-btn type="submit" color="primary">Submit</v-btn>
+      <v-btn type="submit" color="primary">Save profile</v-btn>
     </v-container>
   </v-form>
   <v-container v-if="isOwnProfile">
     <section aria-label="Logins">
-      <h3 class="text-h6">Logins</h3>
+      <SectionHeading title="Logins" class="mb-4" />
       <v-list density="compact">
         <v-list-item
           v-for="login in logins"
           :key="login.id"
           :title="providerLabel(login.provider)"
-          :subtitle="addedOn(login)"
         >
+          <template #subtitle>
+            <template v-if="addedOn(login)">Added <span class="mono">{{ addedOn(login) }}</span></template>
+          </template>
           <template #append>
             <!-- The last Login stays: without it the User could not sign in again. -->
             <v-btn
@@ -232,7 +235,7 @@ v-model="form.privacyPolicyAccepted"
         prepend-icon="mdi-plus"
         :aria-label="`Add ${provider.label} login`"
         @click="goToSignIn(provider.id, 'add-login')"
-      >{{ provider.label }}</v-btn>
+      >Add {{ provider.label }}</v-btn>
     </section>
   </v-container>
 </template>

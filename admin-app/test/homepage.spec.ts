@@ -39,8 +39,8 @@ describe('homepage', () => {
       },
     })
 
-    getByText('Workshops')
-    getByText('Presentations')
+    getByText('workshops')
+    getByText('presentations')
   })
 })
 
@@ -92,8 +92,8 @@ describe('homepage Editions', () => {
     expect(wrapper.text()).toContain("This year's talk")
     expect(wrapper.text()).toContain("This year's workshop")
     expect(wrapper.findComponent(VSelect).exists()).toBe(false)
-    expect(controls(wrapper)).toEqual(expect.arrayContaining(['submit new presentation', 'mdi-delete', 'mdi-pencil-outline', 'mdi-account-multiple']))
-    expect(controls(wrapper)).not.toContain('submit again')
+    expect(controls(wrapper)).toEqual(expect.arrayContaining(['Submit new presentation', 'mdi-delete', 'mdi-pencil-outline', 'mdi-account-multiple']))
+    expect(controls(wrapper)).not.toContain('Submit again')
   })
 
   it("shows a picked past Edition's talks with their ratings but without changing controls", async () => {
@@ -109,14 +109,14 @@ describe('homepage Editions', () => {
     expect(wrapper.text()).toContain("ratings of Last year's talk")
     expect(wrapper.text()).toContain("Last year's workshop")
     expect(wrapper.text()).not.toContain("This year's")
-    expect(controls(wrapper)).toEqual(['edit', 'submit again', 'submit again']) // the profile's edit stays
+    expect(controls(wrapper)).toEqual(['Edit profile', 'Submit again', 'Submit again']) // the profile's edit stays
   })
 
   async function submitAgain(button: number) {
     const wrapper = await mountPage([current, past])
     await wrapper.findComponent(VSelect).setValue('e2025')
     await flushPromises()
-    await wrapper.findAllComponents(VBtn).filter((b) => b.text() === 'submit again')[button]!.trigger('click')
+    await wrapper.findAllComponents(VBtn).filter((b) => b.text() === 'Submit again')[button]!.trigger('click')
     await flushPromises()
     return wrapper
   }
@@ -179,7 +179,22 @@ describe('homepage Editions', () => {
     const wrapper = await mountPage([current])
 
     expect(wrapper.text()).toContain('Accepted talk')
-    expect(controls(wrapper)).toEqual(['edit', 'submit new workshop', 'submit new presentation'])
+    expect(controls(wrapper)).toEqual(['Edit profile', 'Submit new workshop', 'Submit new presentation'])
+  })
+
+  it('has one primary button and a status word and language tag on each talk', async () => {
+    api.getUserPresentations.mockResolvedValue({
+      data: [{ ...talk('Accepted talk'), status: 'accepted', language: 'Polish' }],
+    })
+    api.getUserWorkshops.mockResolvedValue({ data: [{ ...talk('Workshop'), language: 'English', durationInMinutes: 45 }] })
+    const wrapper = await mountPage([current])
+
+    const primary = wrapper.findAllComponents(VBtn).filter((b) => b.props('color') === 'primary')
+    expect(primary.map((b) => b.text())).toEqual(['Submit new presentation'])
+    expect(wrapper.get('.status').text()).toBe('accepted')
+    const tags = wrapper.findAll('.v-chip--variant-outlined').map((c) => [c.text(), c.attributes('title')])
+    expect(tags).toEqual([['EN', 'In English'], ['PL', 'In Polish']])
+    expect(wrapper.get('.mono').text()).toBe('45 min')
   })
 
   it('gives an admin the changing controls on accepted talks', async () => {

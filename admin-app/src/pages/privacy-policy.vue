@@ -44,6 +44,7 @@ onMounted(async () => {
   <v-container v-if="pageData" fluid>
     <v-row justify="center">
       <v-col cols="12" md="8" lg="6">
+        <SectionHeading title="Privacy policy" class="mb-6" />
         <v-card class="pa-4 markdown">
           <vue-markdown :source="pageData" :options="markdownOptions"/>
         </v-card>
@@ -104,7 +105,6 @@ onMounted(async () => {
 .markdown code {
   background-color: rgba(var(--v-theme-surface), 0.12);
   padding: 0.2em 0.4em;
-  border-radius: 4px;
   font-family: monospace;
 }
 

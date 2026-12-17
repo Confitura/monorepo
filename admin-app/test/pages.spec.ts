@@ -15,6 +15,7 @@ import DashboardPage from '@/pages/dashboard.vue'
 import HomepagePage from '@/pages/homepage.[[id]].vue'
 import ProfileFormPage from '@/pages/profile-form.[[id]].vue'
 import PresentationFormPage from '@/pages/presentation-form.[[id]].[[userId]].vue'
+import WorkshopFormPage from '@/pages/workshop-form.[[id]].[[userId]].vue'
 import RatePage from '@/pages/rate.[[entryId]].vue'
 import VoteForPapersPage from '@/pages/vote-for-papers.vue'
 import AdminPage from '@/pages/admin.vue'
@@ -358,7 +359,7 @@ describe('admin-app pages render without errors', () => {
       expect(api.getUserLogins).toHaveBeenCalledWith({ path: { id: 'u1' } })
       const logins = wrapper.get('[aria-label="Logins"]')
       expect(logins.text()).toContain('GitHub')
-      expect(logins.text()).toContain('2026')
+      expect(logins.get('.mono').text()).toBe('14.03.2026')
       expect(wrapper.find('[aria-label="Add GitHub login"]').exists()).toBe(false)
       for (const label of ['Google', 'Facebook', 'X']) {
         expect(wrapper.find(`[aria-label="Add ${label} login"]`).exists()).toBe(true)
@@ -578,8 +579,9 @@ describe('admin-app pages render without errors', () => {
   })
 
   it('renders the privacy policy page', async () => {
+    vi.mocked(api.getPage).mockResolvedValueOnce({ data: 'We keep your data safe.', status: 200 } as any)
     const wrapper = await mountPage(PrivacyPolicyPage)
-    expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('privacy policy')
   })
 
   it('renders the dashboard page', async () => {
@@ -596,18 +598,25 @@ describe('admin-app pages render without errors', () => {
 
   it('renders the homepage page', async () => {
     const wrapper = await mountPage(HomepagePage)
-    expect(wrapper.html()).toContain('Workshops')
-    expect(wrapper.html()).toContain('Presentations')
+    expect(wrapper.findAll('h1.brand-heading').map((h) => h.text())).toEqual(['workshops', 'presentations'])
   })
 
   it('renders the profile form page', async () => {
     const wrapper = await mountPage(ProfileFormPage)
-    expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('profile')
+    expect(wrapper.get('button[type="submit"]').text()).toBe('Save profile')
   })
 
   it('renders the presentation form page', async () => {
     const wrapper = await mountPage(PresentationFormPage)
-    expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('new presentation')
+    expect(wrapper.get('button[type="submit"]').text()).toBe('Submit presentation')
+  })
+
+  it('renders the workshop form page', async () => {
+    const wrapper = await mountPage(WorkshopFormPage)
+    expect(wrapper.get('h1.brand-heading').text()).toBe('new workshop')
+    expect(wrapper.get('button[type="submit"]').text()).toBe('Submit workshop')
   })
 
   it('renders the rate page', async () => {
