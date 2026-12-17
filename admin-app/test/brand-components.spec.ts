@@ -34,13 +34,13 @@ describe('SectionHeading', () => {
 })
 
 describe('StatsCard', () => {
-  it('shows the figure over its label in words', () => {
+  it('shows the figure over its label, lowercased', () => {
     const wrapper = mount(StatsCard, {
       props: { title: 'Users', value: 1234, unit: 'people' },
       slots: { footer: 'Registered' },
       global,
     })
-    expect(wrapper.get('.stats-label').text()).toBe('Users')
+    expect(wrapper.get('.stats-label').text()).toBe('users')
     expect(wrapper.get('.stats-value').text()).toBe('1234 people')
     expect(wrapper.get('.stats-footer').text()).toBe('Registered')
   })

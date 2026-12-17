@@ -20,7 +20,8 @@ withDefaults(
       {{ value != null ? formatter(value) : '' }}
       <small v-if="unit">{{ unit }}</small>
     </div>
-    <div class="stats-label">{{ title }}</div>
+    <!-- StatGrid labels are lowercase; lowercased here so callers cannot break it -->
+    <div class="stats-label">{{ title.toLowerCase() }}</div>
     <div v-if="$slots.footer" class="stats-footer">
       <slot name="footer" />
     </div>
