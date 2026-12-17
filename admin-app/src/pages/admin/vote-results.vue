@@ -280,6 +280,7 @@ onMounted(reload)
               <template v-for="(speaker, i) in item.speakers" :key="speaker.id">
                 <RouterLink :to="`/homepage/${speaker.id}`" class="text-primary">{{ speaker.name }}</RouterLink><span v-if="i < item.speakers.length - 1">, </span>
               </template>
+              <v-chip v-if="item.speakerHasPreSelectedPresentation" color="blue" size="small" label class="ml-2">Speaker pre-approved</v-chip>
             </template>
             <template #item.workshop="{ item }">
               <v-chip v-if="item.workshop" color="purple" label size="small">Workshop</v-chip>
