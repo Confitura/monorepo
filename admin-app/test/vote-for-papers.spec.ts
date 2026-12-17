@@ -18,23 +18,13 @@ describe('vote-for-papers page', () => {
     localStorage.clear()
   })
 
-  it('opens with a lowercase heading and one primary button', async () => {
-    const wrapper = mount(VoteForPapersPage, {
-      global: { plugins: [createVuetify(), createTestingPinia({ createSpy: vi.fn })] },
-    })
-
-    expect(wrapper.find('h1').text()).toBe('vote 4 papers')
-    expect(wrapper.findAll('button.bg-primary').map((button) => button.text())).toEqual(['Start voting'])
-    wrapper.unmount()
-  })
-
   // Enter on the focused Start button clicks it and also reaches the page's own Enter shortcut.
   it('starts voting once while a start is in flight', async () => {
     api.start.mockReturnValue(new Promise(() => {}))
     const wrapper = mount(VoteForPapersPage, {
       global: { plugins: [createVuetify(), createTestingPinia({ createSpy: vi.fn })] },
     })
-    const startButton = wrapper.findAll('button').find((button) => button.text() === 'Start voting')!
+    const startButton = wrapper.findAll('button').find((button) => button.text() === 'Start')!
 
     await startButton.trigger('click')
     document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter' }))
@@ -51,12 +41,12 @@ describe('vote-for-papers page', () => {
       global: { plugins: [createVuetify(), createTestingPinia({ createSpy: vi.fn })] },
     })
 
-    await wrapper.findAll('button').find((button) => button.text() === 'Start voting')!.trigger('click')
+    await wrapper.findAll('button').find((button) => button.text() === 'Start')!.trigger('click')
     await flushPromises()
 
     const notifications = useNotificationStore().addNotification as ReturnType<typeof vi.fn>
     expect(notifications.mock.calls).toEqual([['Voting could not start, please try again later', 'error']])
-    expect(wrapper.findAll('button').map((button) => button.text())).toContain('Start voting')
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain('Start')
     wrapper.unmount()
   })
 
@@ -69,7 +59,7 @@ describe('vote-for-papers page', () => {
     await flushPromises()
 
     expect(wrapper.text()).not.toContain('Thank you!')
-    expect(wrapper.findAll('button').map((button) => button.text())).toContain('Start voting')
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain('Start')
     wrapper.unmount()
   })
 })

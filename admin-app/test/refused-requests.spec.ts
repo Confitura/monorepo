@@ -95,7 +95,7 @@ describe('a request the backend refuses', () => {
     await mountPage(RatePage, '/rate/p1')
 
     await wrapper!.findAll('.v-rating__item label')[3].trigger('click')
-    await button('Submit rating').trigger('click')
+    await button('Submit 4').trigger('click')
     await flushPromises()
 
     expect(wrapper!.text()).toContain('Failed to submit rating')
