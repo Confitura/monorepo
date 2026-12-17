@@ -48,6 +48,19 @@ describe('admin vote results page', () => {
     expect(wrapper.find('table').element.closest('.brand-table')).not.toBeNull()
   })
 
+  it('says in words when a speaker already has a pre-approved talk, whatever the row status', async () => {
+    api.results.mockResolvedValue({
+      data: [{
+        presentationId: 'p2', title: 'Second talk', speakers: [{ id: 's1', name: 'Ada' }], flatSpeakers: 'Ada', flatTags: '',
+        score: 1, preSelectionStatus: 'NONE', accepted: false, workshop: false, speakerHasPreSelectedPresentation: true,
+      }],
+      status: 200,
+    })
+    const wrapper = mount(VoteResultsPage, { global: { plugins: [createVuetify()] } })
+    await flushPromises()
+    expect(wrapper.find('tbody tr .v-chip').text()).toBe('Speaker pre-approved')
+  })
+
   it('names the status of a row in words, not only by its colour', async () => {
     const wrapper = mount(VoteResultsPage, { global: { plugins: [createVuetify()] } })
     await flushPromises()

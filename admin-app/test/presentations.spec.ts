@@ -51,8 +51,8 @@ describe('admin presentations page', () => {
   it('names each status in words', async () => {
     const wrapper = mount(PresentationsPage, { global: { plugins: [createVuetify()] } })
     await flushPromises()
-    const rows = wrapper.findAll('tbody tr').map((r) => r.text())
-    expect(rows[0]).toContain('accepted')
-    expect(rows[1]).toContain('reported')
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows[0].find('.v-chip').text()).toBe('accepted')
+    expect(rows[1].find('.v-chip').text()).toBe('reported')
   })
 })
