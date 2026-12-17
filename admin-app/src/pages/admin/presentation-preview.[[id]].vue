@@ -19,6 +19,12 @@ function websiteUrl(www?: string) {
   return /^https?:\/\//i.test(url ?? '') ? url : undefined
 }
 
+// Tag per components.md: PL / EN as an outline chip with the full name on hover
+const languageCodes: Record<string, [string, string]> = {
+  Polish: ['PL', 'In Polish'],
+  English: ['EN', 'In English'],
+}
+
 async function loadData() {
   try {
     // There is no get-by-id in PresentationControllerApi, fetch all and find one
@@ -80,16 +86,45 @@ onMounted(() => {
   <v-container fluid>
     <v-row justify="center">
       <v-col cols="12" md="10" lg="8">
-        <v-card>
-          <v-toolbar density="comfortable" color="primary" title="Presentation preview" />
-          <v-card-text>
-            <div v-if="loading" class="pa-6">
-              <v-progress-circular indeterminate color="primary" />
-            </div>
-            <div v-else-if="!presentation" class="pa-6">
-              <v-alert type="error" title="Not found" text="Presentation could not be loaded." />
-            </div>
-            <div v-else class="preview">
+        <div class="d-flex justify-space-between align-end mb-6">
+          <SectionHeading title="Presentation preview" />
+          <!-- the one page-level action: approving, or taking the approval back -->
+          <template v-if="presentation">
+            <v-btn
+              v-if="presentation.status !== 'accepted'"
+              :loading="actionLoading"
+              color="primary"
+              prepend-icon="mdi-check-outline"
+              @click="acceptPresentation"
+            >Accept</v-btn>
+            <v-btn
+              v-else
+              :loading="actionLoading"
+              color="error"
+              variant="outlined"
+              prepend-icon="mdi-close"
+              @click="rejectPresentation"
+            >Remove acceptance</v-btn>
+          </template>
+        </div>
+        <v-progress-circular v-if="loading" indeterminate color="primary" />
+        <v-alert v-else-if="!presentation" type="error" title="Not found" text="Presentation could not be loaded." />
+        <!-- SessionCard (components.md): a lid over a square card. The lid is jam because the room is not known here. -->
+        <div v-else class="preview-session">
+          <span class="preview-lid" />
+          <v-card rounded="0" class="preview">
+            <v-card-text>
+              <div class="d-flex flex-wrap align-center ga-2 mb-2">
+                <v-chip label size="small" variant="outlined">{{ presentation.isWorkshop ? 'Workshop' : 'Presentation' }}</v-chip>
+                <v-chip
+                  v-if="presentation.language"
+                  label
+                  size="small"
+                  variant="outlined"
+                  class="mono"
+                  :title="languageCodes[presentation.language]?.[1]"
+                >{{ languageCodes[presentation.language]?.[0] ?? presentation.language }}</v-chip>
+              </div>
               <h2 class="mb-2">{{ presentation.title }}</h2>
               <div v-if="presentation.shortDescription" class="mb-4 text-body-2">
                 {{ presentation.shortDescription }}
@@ -101,44 +136,20 @@ onMounted(() => {
                   <strong>Status:</strong>
                   <v-chip
                     size="small"
-                    class="ml-2"
+                    label
+                    class="ml-2 text-capitalize"
                     :color="presentation.status === 'accepted' ? 'green' : (presentation.status === 'rejected' ? 'red' : 'grey')"
                     variant="tonal"
                   >{{ presentation.status || '-' }}</v-chip>
                 </v-col>
-                <v-col cols="12" md="6" class="d-flex align-center justify-end">
-                  <v-btn
-                    v-if="presentation.status !== 'accepted'"
-                    :loading="actionLoading"
-                    color="primary"
-                    prepend-icon="mdi-check-outline"
-                    @click="acceptPresentation"
-                  >Accept</v-btn>
-                  <v-btn
-                    v-else
-                    :loading="actionLoading"
-                    color="error"
-                    prepend-icon="mdi-close"
-                    @click="rejectPresentation"
-                  >Remove acceptance</v-btn>
-                </v-col>
-              </v-row>
-
-              <v-row class="mb-4" dense>
                 <v-col cols="12" md="6">
                   <strong>Level:</strong> {{ presentation.level || '-' }}
                 </v-col>
-                <v-col cols="12" md="6">
-                  <strong>Language:</strong> {{ presentation.language || '-' }}
-                </v-col>
-                <v-col cols="12" md="6">
-                  <strong>Workshop:</strong> {{ presentation.isWorkshop ? 'Yes' : 'No' }}
-                </v-col>
                 <v-col v-if="presentation.isWorkshop" cols="12" md="6">
                   <div><strong>Free:</strong> {{ presentation.isFree ? 'Yes' : 'No' }}</div>
-                  <div v-if="presentation.expectedPrice != null"><strong>Expected price:</strong> {{ presentation.expectedPrice }} PLN</div>
-                  <div v-if="presentation.durationInMinutes != null"><strong>Duration:</strong> {{ presentation.durationInMinutes }} min</div>
-                  <div v-if="presentation.maxGroupSize != null"><strong>Max group size:</strong> {{ presentation.maxGroupSize }}</div>
+                  <div v-if="presentation.expectedPrice != null"><strong>Expected price:</strong> <span class="mono">{{ presentation.expectedPrice }}</span> PLN</div>
+                  <div v-if="presentation.durationInMinutes != null"><strong>Duration:</strong> <span class="mono">{{ presentation.durationInMinutes }}</span> min</div>
+                  <div v-if="presentation.maxGroupSize != null"><strong>Max group size:</strong> <span class="mono">{{ presentation.maxGroupSize }}</span></div>
                 </v-col>
                 <v-col cols="12">
                   <strong>Tags:</strong>
@@ -147,13 +158,14 @@ onMounted(() => {
                     :key="String(tag)"
                     class="ma-1"
                     size="small"
+                    label
                     color="primary"
                     variant="tonal"
                   >{{ String(tag) }}</v-chip>
                 </v-col>
               </v-row>
 
-              <h3 class="mt-6 mb-2">Speakers</h3>
+              <h3 class="mt-6 mb-2">speakers</h3>
               <div v-if="(presentation.speakers && presentation.speakers.length) || cospeakers.length">
                 <v-row>
                   <!-- Names from presentation payload -->
@@ -166,7 +178,7 @@ onMounted(() => {
 
                   <!-- Detailed bios from cospeakers endpoint -->
                   <v-col v-for="sp in cospeakers" :key="sp.id" cols="12" md="6">
-                    <v-card variant="tonal" class="mb-3">
+                    <v-card variant="tonal" rounded="0" class="mb-3">
                       <v-card-title class="py-3">
                         <div class="d-flex align-center">
                           <v-avatar v-if="sp.photo" size="40" class="mr-3">
@@ -197,16 +209,30 @@ onMounted(() => {
               <div>
                 <Rating :presentation="presentation"/>
               </div>
-            </div>
-          </v-card-text>
-        </v-card>
+            </v-card-text>
+          </v-card>
+        </div>
       </v-col>
     </v-row>
   </v-container>
 </template>
 
 <style scoped>
-.preview h2 {
-  margin-top: 0.5rem;
+/* lid-height, lid-ratio and lid-gap from docs/design-system/tokens.css */
+.preview-session {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.preview-lid {
+  width: 69%;
+  height: 8px;
+  background: rgb(var(--v-theme-primary));
+}
+
+.preview-session .preview {
+  align-self: stretch;
 }
 </style>
