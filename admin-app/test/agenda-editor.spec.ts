@@ -16,8 +16,8 @@ global.ResizeObserver = class ResizeObserver {
 const DAY_ID = 'day-1'
 
 const timeSlots = [
-  { dayId: DAY_ID, displayOrder: 0, label: '09:00–10:00', start: '09:00', end: '10:00', forAllRooms: false },
-  { dayId: DAY_ID, displayOrder: 1, label: '10:15–11:15', start: '10:15', end: '11:15', forAllRooms: true },
+  { dayId: DAY_ID, displayOrder: 0, label: '09:00 - 10:00', start: '09:00', end: '10:00', forAllRooms: false },
+  { dayId: DAY_ID, displayOrder: 1, label: '10:15 - 11:15', start: '10:15', end: '11:15', forAllRooms: true },
 ]
 const rooms = [
   { id: 'room-ab', label: 'AB', displayOrder: 1 },
@@ -33,7 +33,7 @@ const entries = [
     label: null,
     presentationId: 'presentation-1',
     timeSlotSpan: 1,
-    timeSlotLabel: '09:00–10:00',
+    timeSlotLabel: '09:00 - 10:00',
   },
 ]
 const presentations = [
@@ -177,7 +177,7 @@ describe('component agenda-editor.vue', () => {
     expect(markers[1]).toContain('--v-theme-apricot')
     expect(editor.findAll('thead th')[1].text()).toBe('AB')
     // the room's entry carries its flavour as a lid
-    expect(editor.findAll('tbody tr')[0].findAll('td')[1].find('.v-card').attributes('style')).toContain(
+    expect(editor.findAll('tbody tr')[0].findAll('td')[1].find('.entry-lid').attributes('style')).toContain(
       '--v-theme-plum',
     )
     expect(editor.findAll('tbody tr')[0].find('.mono').text()).toBe('09:00–10:00')
