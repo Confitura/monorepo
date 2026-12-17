@@ -319,15 +319,15 @@ async function vote(vote: InlineVote, value: number) {
             </div>
           </v-expand-transition>
 
+          <!-- the percentage sits under the bar: a 10px bar is too thin to hold the label -->
           <v-progress-linear
             :model-value="(currentPosition / votes.length) * 100"
             color="primary"
             height="10"
-          >
-            <template #default="{ value }">
-              <strong style="font-variant-numeric: tabular-nums">{{ Math.ceil(value) }}%</strong>
-            </template>
-          </v-progress-linear>
+          />
+          <div class="vote-progress text-right font-weight-bold px-4 py-1">
+            {{ Math.ceil((currentPosition / votes.length) * 100) }}%
+          </div>
         </v-card>
       </div>
     </v-container>
@@ -376,6 +376,10 @@ d | right    -> +1
   flex-direction: column;
   align-items: center;
   gap: 4px;
+}
+
+.vote-progress {
+  font-variant-numeric: tabular-nums;
 }
 
 .vote-lid {

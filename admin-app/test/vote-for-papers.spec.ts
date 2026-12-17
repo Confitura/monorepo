@@ -28,6 +28,26 @@ describe('vote-for-papers page', () => {
     wrapper.unmount()
   })
 
+  // The 10px bar is too thin to hold its label, so the percentage is printed under it.
+  it('shows the progress percentage under the bar, not inside it', async () => {
+    const vote = { presentation: { title: 'A talk', speakers: [] }, rate: 0 }
+    const wrapper = mount(VoteForPapersPage, {
+      global: {
+        plugins: [
+          createVuetify(),
+          createTestingPinia({
+            createSpy: vi.fn,
+            initialState: { v4p: { votes: [vote, vote, vote, vote], currentPosition: 1 } },
+          }),
+        ],
+      },
+    })
+
+    expect(wrapper.get('.vote-progress').text()).toBe('25%')
+    expect(wrapper.get('.v-progress-linear').text()).toBe('')
+    wrapper.unmount()
+  })
+
   // Enter on the focused Start button clicks it and also reaches the page's own Enter shortcut.
   it('starts voting once while a start is in flight', async () => {
     api.start.mockReturnValue(new Promise(() => {}))
