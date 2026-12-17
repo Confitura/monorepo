@@ -60,4 +60,44 @@ describe('admin presentation preview', () => {
     expect(links.map((link) => link.attributes('href'))).toEqual(['https://ada.example.test', 'https://linus.example.test'])
     expect(links[0]!.attributes('rel')).toBe('noopener noreferrer')
   })
+
+  it('headlines the page in lowercase with Accept as the one primary button', async () => {
+    api.getAllPresentations.mockResolvedValue({ data: [{ id: 'p1', title: 'Talk', status: 'reported' }] })
+    api.getCospeakers.mockResolvedValue({ data: [] })
+    api.accept.mockResolvedValue({})
+
+    const wrapper = await mountPreview()
+
+    expect(wrapper.get('h1').text()).toBe('presentation preview')
+    const primary = wrapper.findAll('button.bg-primary')
+    expect(primary.map((button) => button.text())).toEqual(['Accept'])
+    await primary[0]!.trigger('click')
+    expect(api.accept).toHaveBeenCalledWith({ path: { presentationId: 'p1' } })
+  })
+
+  it('offers to remove the acceptance of an accepted presentation, without a primary button', async () => {
+    api.getAllPresentations.mockResolvedValue({ data: [{ id: 'p1', title: 'Talk', status: 'accepted' }] })
+    api.getCospeakers.mockResolvedValue({ data: [] })
+
+    const wrapper = await mountPreview()
+
+    expect(wrapper.findAll('button.bg-primary')).toEqual([])
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain('Remove acceptance')
+    expect(wrapper.text()).toContain('accepted')
+  })
+
+  it('shapes the talk as a session card: lid, kind tag, language code and mono workshop numbers', async () => {
+    api.getAllPresentations.mockResolvedValue({
+      data: [{ id: 'p1', title: 'Jam', status: 'accepted', isWorkshop: true, language: 'Polish', durationInMinutes: 90, expectedPrice: 120 }],
+    })
+    api.getCospeakers.mockResolvedValue({ data: [] })
+
+    const wrapper = await mountPreview()
+
+    expect(wrapper.find('.preview-lid').exists()).toBe(true)
+    const tags = wrapper.findAll('.v-chip.v-chip--label')
+    expect(tags.map((tag) => tag.text())).toEqual(expect.arrayContaining(['Workshop', 'PL']))
+    expect(wrapper.get('[title="In Polish"]').classes()).toContain('mono')
+    expect(wrapper.findAll('.mono').map((mono) => mono.text())).toEqual(expect.arrayContaining(['90', '120']))
+  })
 })
