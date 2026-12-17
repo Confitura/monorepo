@@ -181,6 +181,7 @@ onMounted(reload)
 
 <template>
   <v-container fluid>
+    <SectionHeading title="Vote results" class="mb-6" />
     <v-row>
       <v-col>
         <teleport to="#app-bar">
@@ -209,7 +210,7 @@ onMounted(reload)
         </teleport>
 
         <v-card class="mb-4">
-          <v-card-title class="text-subtitle-1">Voter columns</v-card-title>
+          <v-card-title class="text-subtitle-1">voter columns</v-card-title>
           <v-card-text>
             <v-textarea
               v-model="votersText"
@@ -221,12 +222,12 @@ onMounted(reload)
             />
           </v-card-text>
           <v-card-actions>
-            <v-btn color="primary" variant="tonal" @click="applyVoters">Apply</v-btn>
+            <v-btn color="primary" variant="flat" @click="applyVoters">Apply voters</v-btn>
           </v-card-actions>
         </v-card>
 
         <v-card class="mb-4">
-          <v-card-title class="text-subtitle-1">Pre-approved per tag</v-card-title>
+          <v-card-title class="text-subtitle-1">pre-approved per tag</v-card-title>
           <v-card-text>
             <div v-for="group in tagGroups" :key="group.label" class="d-flex ga-2 flex-wrap align-center mb-2">
               <strong style="width: 110px">{{ group.label }}</strong>
@@ -257,6 +258,7 @@ onMounted(reload)
             </div>
           </v-card-text>
           <v-data-table
+            class="brand-table"
             :headers="headers"
             :items="results"
             :loading="loading"
