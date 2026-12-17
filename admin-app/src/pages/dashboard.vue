@@ -53,17 +53,17 @@ async function loadStats() {
 
   stats.value = [
     {
-      title: 'Users',
+      title: 'users',
       value: users?.total ?? 0,
       unit: '',
       caption: 'Registered',
     },
     {
-      title: 'Submissions',
+      title: 'submissions',
       value: submissions?.total ?? 0,
       caption: `Workshops: ${submissions?.workshops}, prestations: ${submissions?.presentations}`,
     }, {
-      title: 'Newsletter',
+      title: 'newsletter',
       value: newsletter?.subscribersCount || 0,
       caption: 'subscribers',
     }]
@@ -89,17 +89,17 @@ onMounted(() => {
 });
 const stats = ref([
   {
-    title: 'Users',
+    title: 'users',
     value: 0,
     unit: '',
     caption: 'Registered',
   },
   {
-    title: 'Submissions',
+    title: 'submissions',
     value: 0,
     caption: 'Workshops: 0, prestations: 0',
   }, {
-    title: 'Newsletter subscribers',
+    title: 'newsletter subscribers',
     value: 0,
     caption: '',
   },

@@ -34,7 +34,7 @@ describe('SectionHeading', () => {
 })
 
 describe('StatsCard', () => {
-  it('shows the label in words over the figure', () => {
+  it('shows the figure over its label in words', () => {
     const wrapper = mount(StatsCard, {
       props: { title: 'Users', value: 1234, unit: 'people' },
       slots: { footer: 'Registered' },

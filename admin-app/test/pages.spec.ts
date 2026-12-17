@@ -586,6 +586,12 @@ describe('admin-app pages render without errors', () => {
     const wrapper = await mountPage(DashboardPage)
     expect(wrapper.get('h1.brand-heading').text()).toBe('dashboard')
     expect(wrapper.findAll('.stats-value')).toHaveLength(3)
+    // brand: StatGrid labels are lowercase
+    expect(wrapper.findAll('.stats-label').map((l) => l.text())).toEqual([
+      'users',
+      'submissions',
+      'newsletter',
+    ])
   })
 
   it('renders the homepage page', async () => {
