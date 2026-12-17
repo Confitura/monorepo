@@ -18,8 +18,8 @@ const vuetifyRules = readdirSync(vuetifyDir, { recursive: true })
 const globalCss = readFileSync('src/assets/styles/global.css', 'utf8')
 
 describe('colour transitions (brand: 150ms at most)', () => {
-  const capped = rules(globalCss).filter((r) =>
-    r.body.includes('transition-duration'),
+  const capped = rules(globalCss).filter(
+    (r) => /(^|[\s;])transition-duration:/.test(r.body), // not the progress bar's --v-…-transition-duration
   )
 
   it('caps some Vuetify parts', () => {
@@ -68,14 +68,19 @@ describe('colour transitions (brand: 150ms at most)', () => {
     '%s keeps its `all` and takes colours in 150ms',
     (selector) => {
       const own = restated.find((r) => r.selectors.includes(selector))!
-      expect(own.body).toMatch(/(^|[\s,:])color 150ms/)
+      expect(own.body).toMatch(
+        /(^|[\s,:])color (150ms|min\(150ms, var\([^)]*\)\))/,
+      )
       const original = vuetifyRules
         .find((r) => r.selectors.includes(selector))
         ?.body.match(
-          /transition:\s*([\d.]+m?s)\s+(?:all\s+)?(cubic-bezier\([^)]*\))/,
+          /transition:\s*([\d.]+m?s|var\([^)]*\))\s+(?:all\s+)?(cubic-bezier\([^)]*\))([^;]*)/,
         )
       expect(original, selector).not.toBeNull()
-      expect(own.body).toContain(`all ${original![1]} ${original![2]}`)
+      // Vuetify's duration and easing, and any entries after them (the progress bar's `mask-size 0s`)
+      expect(own.body.replace(/\s+/g, ' ')).toContain(
+        `all ${original![1]} ${original![2]}${original![3]}`,
+      )
     },
   )
 
