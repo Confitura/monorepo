@@ -64,6 +64,100 @@ html {
   }
 }
 
+/*
+ * Motion: colour transitions take 150ms at most (brand). Only the duration is set, and only on parts
+ * that Vuetify 4.3 already transitions with an explicit property (a duration alone on any other
+ * element would add `all 150ms`), so nothing starts animating. Geometry (drawer slide, dialogs,
+ * menus, expansions, progress bar widths) is left alone. Where a rule also lists a size (.v-table
+ * height, .v-btn border-radius), that property never changes at runtime here, so it shares the
+ * 150ms. The `:not()` parts keep what Vuetify turns off (pagination, navigable lists) or animates
+ * by transform (the rating's hover scale, on its own .v-btn).
+ * Original durations, by Vuetify component CSS file:
+ *   VBtn.css      .v-btn 0.28s; .v-btn::after, .v-btn__overlay 0.2s
+ *   VCard.css     .v-card 0.28s; .v-card__overlay 0.2s
+ *   VChip.css     .v-chip__overlay 0.2s
+ *   VList/VListItem.css  .v-list-item::after, .v-list-item__overlay 0.2s
+ *   VSwitch.css   .v-switch__track, .v-switch__thumb 0.2s (colour, background-color)
+ *   VTable.css    .v-table and its cells 0.28s
+ *   VField.css    field overlays, filled/underlined outline::before, outlined outline parts 250ms
+ *   VFileInput.css  .v-file-input .v-field 250ms (outline-color)
+ *   VNavigationDrawer.css  .v-navigation-drawer__scrim 0.2s
+ *   styles/main.css  dialog scrim fade-transition 0.3s (opacity only)
+ *   directives/ripple/VRipple.css  .v-ripple__animation--out 0.3s (opacity only)
+ */
+.v-btn:not(.v-rating__item .v-btn),
+.v-btn::after,
+.v-btn__overlay:not(.v-pagination *),
+.v-card,
+.v-card__overlay,
+.v-chip__overlay,
+.v-list-item:not(.v-list--navigable .v-list-item)::after,
+.v-list-item__overlay:not(.v-list--navigable .v-list-item__overlay),
+.v-switch__track,
+.v-switch__thumb,
+.v-table,
+.v-table > .v-table__wrapper > table > tbody > tr > td,
+.v-table > .v-table__wrapper > table > tbody > tr > th,
+.v-table > .v-table__wrapper > table > thead > tr > td,
+.v-table > .v-table__wrapper > table > thead > tr > th,
+.v-table > .v-table__wrapper > table > tfoot > tr > td,
+.v-table > .v-table__wrapper > table > tfoot > tr > th,
+.v-field--variant-filled .v-field__overlay,
+.v-field--variant-solo-filled .v-field__overlay,
+.v-field--variant-solo-inverted .v-field__overlay,
+.v-field--variant-filled .v-field__outline::before,
+.v-field--variant-underlined .v-field__outline::before,
+.v-file-input .v-field,
+.v-navigation-drawer__scrim,
+.v-overlay__scrim.fade-transition-enter-active,
+.v-overlay__scrim.fade-transition-leave-active,
+.v-ripple__animation--out {
+  transition-duration: 150ms;
+}
+
+/* The menu icons transition `all` (the chevron rotates and turns jam on focus, and its opacity rises from medium emphasis to 1 when the field highlights it): colours and opacity in 150ms, the rest keeps 0.2s */
+.v-select__menu-icon,
+.v-autocomplete__menu-icon,
+.v-combobox__menu-icon {
+  transition:
+    all 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms,
+    opacity 150ms;
+}
+
+/* These containers transition `all` for layout, so the text colour they pass down would fade with it on a theme switch */
+.v-main,
+.v-slide-group__content {
+  transition:
+    all 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    color 150ms;
+}
+
+.v-window__container {
+  transition:
+    all 0.3s cubic-bezier(0.25, 0.8, 0.5, 1),
+    color 150ms;
+}
+
+/* Same for the progress bar's root (its label inherits the colour); min() keeps `--no-transition` (0s) at 0s */
+.v-progress-linear {
+  transition:
+    all var(--v-progress-linear-transition-duration)
+      cubic-bezier(0.4, 0, 0.2, 1),
+    mask-size 0s,
+    color min(150ms, var(--v-progress-linear-transition-duration));
+}
+
+/* Vuetify only transitions the outlined field's outline when motion is allowed */
+@media (prefers-reduced-motion: no-preference) {
+  .v-field--variant-outlined .v-field__outline__start,
+  .v-field--variant-outlined .v-field__outline__notch::before,
+  .v-field--variant-outlined .v-field__outline__notch::after,
+  .v-field--variant-outlined .v-field__outline__end {
+    transition-duration: 150ms;
+  }
+}
+
 .v-navigation-drawer,
 .v-footer {
   background-color: rgb(var(--v-theme-background)) !important;
