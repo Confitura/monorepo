@@ -5,6 +5,7 @@ twitter:
   api-key: ${TWITTER_KEY}
   api-secret: ${TWITTER_SECRET}
   callback: ${TWITTER_CALLBACK}
+  sign-ins-per-client-per-hour: ${TWITTER_SIGN_INS_PER_CLIENT_PER_HOUR:100}
 app.oauth.oauth2:
   facebook:
     api-key: ${FACEBOOK_KEY}
