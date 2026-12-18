@@ -648,6 +648,9 @@ describe('admin-app pages render without errors', () => {
   it('renders the admin pages management page', async () => {
     const wrapper = await mountPage(AdminPagesPage)
     expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('pages')
+    expect(wrapper.findAll('button.bg-primary').map((b) => b.text())).toEqual(['Create page'])
+    expect(wrapper.find('table').element.closest('.brand-table')).not.toBeNull()
   })
 
   it('renders the admin faq page', async () => {

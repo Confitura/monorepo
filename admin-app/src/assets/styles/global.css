@@ -93,6 +93,12 @@ html {
   height: 100%;
 }
 
+/* Data tables keep their density: ink-muted headers over a 1px line (the card already draws the border) */
+.brand-table th {
+  color: rgb(var(--v-theme-on-surface-variant)) !important;
+  border-bottom: thin solid rgb(var(--v-border-color)) !important;
+}
+
 /* Brand heading: big, bold, jam; the copy itself is lowercase */
 .brand-heading {
   font-size: 3rem;
