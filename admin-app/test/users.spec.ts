@@ -89,6 +89,14 @@ describe('admin users page', () => {
     vi.clearAllMocks()
   })
 
+  it('is a brand page: lowercase heading, one primary "Add user" button, square line-bordered table', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('users')
+    expect(wrapper.findAll('button.bg-primary').map((b) => b.text())).toEqual(['Add user'])
+    expect(wrapper.find('table').element.closest('.brand-table')).not.toBeNull()
+  })
+
   it('shows a Logins column instead of Origin', async () => {
     const wrapper = mountPage()
     await flushPromises()
@@ -106,7 +114,7 @@ describe('admin users page', () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    await wrapper.findAllComponents(VBtn).find((button) => button.text() === 'Add User')!.trigger('click')
+    await wrapper.findAllComponents(VBtn).find((button) => button.text() === 'Add user')!.trigger('click')
     await flushPromises()
     const fields = wrapper.findAllComponents(VTextField)
     expect(fields.map((field) => field.props('label'))).not.toContain('Origin')
