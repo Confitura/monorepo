@@ -159,14 +159,28 @@ describe('component agenda-editor.vue', () => {
 
     const rows = editor.findAll('tbody tr')
     expect(rows).toHaveLength(timeSlots.length)
-    expect(rows[0].text()).toContain('09:00 - 10:00')
-    expect(rows[1].text()).toContain('10:15 - 11:15')
+    expect(rows[0].text()).toContain('09:00–10:00')
+    expect(rows[1].text()).toContain('10:15–11:15')
 
     const headers = editor.findAll('thead th')
     // time + rooms + all rooms
     expect(headers).toHaveLength(rooms.length + 2)
     expect(headers[1].text()).toContain('AB')
     expect(headers[2].text()).toContain('CDE')
+  })
+
+  it('tells rooms apart by flavour fills next to their names, and writes times in mono', async () => {
+    const editor = await mountEditor()
+
+    const markers = editor.findAll('thead .room-marker').map((it) => it.attributes('style'))
+    expect(markers[0]).toContain('--v-theme-plum')
+    expect(markers[1]).toContain('--v-theme-apricot')
+    expect(editor.findAll('thead th')[1].text()).toBe('AB')
+    // the room's entry carries its flavour as a lid
+    expect(editor.findAll('tbody tr')[0].findAll('td')[1].find('.entry-lid').attributes('style')).toContain(
+      '--v-theme-plum',
+    )
+    expect(editor.findAll('tbody tr')[0].find('.mono').text()).toBe('09:00–10:00')
   })
 
   it('only offers the all-rooms cell on a slot spanning all rooms', async () => {
@@ -199,7 +213,7 @@ describe('component agenda-editor.vue', () => {
   it('adds a time slot starting when the last one ends', async () => {
     const editor = await mountEditor()
 
-    await clickButtonWithText(editor, 'Time Slot')
+    await clickButtonWithText(editor, 'Add time slot')
     await clickDialogButton('Save')
 
     expect(api.createTimeSlot).toHaveBeenCalledWith({
@@ -217,7 +231,7 @@ describe('component agenda-editor.vue', () => {
   it('derives the end time from the duration', async () => {
     const editor = await mountEditor()
 
-    await clickButtonWithText(editor, 'Time Slot')
+    await clickButtonWithText(editor, 'Add time slot')
     expect(dialogField('Duration').value).toBe('60')
     expect(dialogField('End Time').value).toBe('12:15')
     // a prefilled slot is savable straight away, no field has to be touched
@@ -240,7 +254,7 @@ describe('component agenda-editor.vue', () => {
   it('derives the duration from a hand-picked end time', async () => {
     const editor = await mountEditor()
 
-    await clickButtonWithText(editor, 'Time Slot')
+    await clickButtonWithText(editor, 'Add time slot')
     await fillDialogField('End Time', '11:45')
 
     expect(dialogField('Duration').value).toBe('30')
@@ -272,7 +286,7 @@ describe('component agenda-editor.vue', () => {
   it('keeps the dialog open for the next slot when adding several in a row', async () => {
     const editor = await mountEditor()
 
-    await clickButtonWithText(editor, 'Time Slot')
+    await clickButtonWithText(editor, 'Add time slot')
     await fillDialogField('Duration', '30')
     await clickDialogButton('Save & add next')
 
@@ -303,7 +317,7 @@ describe('component agenda-editor.vue', () => {
   it('refuses to save a slot ending before it starts', async () => {
     const editor = await mountEditor()
 
-    await clickButtonWithText(editor, 'Time Slot')
+    await clickButtonWithText(editor, 'Add time slot')
     await fillDialogField('End Time', '10:00')
 
     expect(document.body.textContent).toContain('End time must be after the start time')
@@ -339,7 +353,7 @@ describe('component agenda-editor.vue', () => {
     await deleteButton.trigger('click')
     await flushPromises()
 
-    expect(document.body.textContent).toContain('DELETE time slot 09:00 - 10:00 with 1 entry')
+    expect(document.body.textContent).toContain('DELETE time slot 09:00–10:00 with 1 entry')
 
     await clickDialogButton('Delete')
 
