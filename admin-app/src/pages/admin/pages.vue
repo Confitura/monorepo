@@ -133,6 +133,10 @@ onMounted(() => {
 
 <template>
   <v-container fluid>
+    <div class="d-flex justify-space-between align-end mb-6">
+      <SectionHeading title="Pages" />
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="showCreateDialog">Create page</v-btn>
+    </div>
     <v-row>
       <v-col>
         <v-card>
@@ -152,19 +156,9 @@ onMounted(() => {
             />
           </teleport>
 
-          <v-card-title class="d-flex justify-space-between align-center">
-            <span>Pages</span>
-            <v-btn
-                color="primary"
-                prepend-icon="mdi-plus"
-                @click="showCreateDialog"
-            >
-              Create Page
-            </v-btn>
-          </v-card-title>
-
           <v-data-table
               ref="table"
+              class="brand-table"
               :headers="headers"
               :items="pages"
               item-value="id"
@@ -219,7 +213,7 @@ onMounted(() => {
     <!-- Edit Dialog -->
     <v-dialog v-model="editDialog" max-width="1100px">
       <v-card>
-        <v-card-title>Edit Page: {{ currentPage.id }}</v-card-title>
+        <v-card-title>edit page: {{ currentPage.id }}</v-card-title>
         <v-card-text>
           <MdEditor
               v-model="currentPage.content"
@@ -230,8 +224,8 @@ onMounted(() => {
         </v-card-text>
         <v-card-actions>
           <v-spacer/>
-          <v-btn color="blue-darken-1" variant="text" @click="editDialog = false">Cancel</v-btn>
-          <v-btn color="blue-darken-1" variant="text" :disabled="!editValid" @click="updatePage">Save</v-btn>
+          <v-btn variant="text" @click="editDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!editValid" @click="updatePage">Save</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -239,7 +233,7 @@ onMounted(() => {
     <!-- Create Dialog -->
     <v-dialog v-model="createDialog" max-width="800px">
       <v-card>
-        <v-card-title>Create New Page</v-card-title>
+        <v-card-title>create new page</v-card-title>
         <v-card-text>
           <v-text-field
               v-model="newPage.id"
@@ -258,8 +252,8 @@ onMounted(() => {
         </v-card-text>
         <v-card-actions>
           <v-spacer/>
-          <v-btn color="blue-darken-1" variant="text" @click="createDialog = false">Cancel</v-btn>
-          <v-btn color="blue-darken-1" variant="text" :disabled="!createValid" @click="createPage">Create</v-btn>
+          <v-btn variant="text" @click="createDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!createValid" @click="createPage">Create</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

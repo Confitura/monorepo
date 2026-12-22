@@ -172,19 +172,19 @@ defineExpose({ confirmDelete, reload, entries, openCreate, openEdit, save, form,
 
 <template>
   <v-container fluid>
+    <div class="d-flex justify-space-between align-end mb-6">
+      <SectionHeading title="News" />
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add news entry</v-btn>
+    </div>
     <v-card>
-      <v-card-title class="d-flex justify-space-between align-center">
-        <span>News</span>
-        <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add news entry</v-btn>
-      </v-card-title>
-
       <v-data-table
+        class="brand-table"
         :headers="headers"
         :items="entries"
         item-value="id"
         :items-per-page="100"
       >
-        <template #item.date="{ item }">{{ formatDate(item.date) }}</template>
+        <template #item.date="{ item }"><span class="mono">{{ formatDate(item.date) }}</span></template>
         <template #item.state="{ item }">
           <v-chip :color="stateOf(item).color" size="small" label>{{ stateOf(item).label }}</v-chip>
         </template>
@@ -199,7 +199,7 @@ defineExpose({ confirmDelete, reload, entries, openCreate, openEdit, save, form,
 
     <v-dialog v-model="dialog" max-width="1000px" :persistent="saving">
       <v-card>
-        <v-card-title>{{ editing ? 'Edit news entry' : 'Add news entry' }}</v-card-title>
+        <v-card-title>{{ editing ? 'edit news entry' : 'add news entry' }}</v-card-title>
         <v-card-text>
           <v-text-field v-model="form.title" label="Title" :rules="[requiredRule]" />
           <v-text-field
@@ -234,8 +234,8 @@ defineExpose({ confirmDelete, reload, entries, openCreate, openEdit, save, form,
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="blue-darken-1" variant="text" :disabled="saving" @click="dialog = false">Cancel</v-btn>
-          <v-btn color="blue-darken-1" variant="text" :disabled="!valid" :loading="saving" @click="save">Save</v-btn>
+          <v-btn variant="text" :disabled="saving" @click="dialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!valid" :loading="saving" @click="save">Save</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

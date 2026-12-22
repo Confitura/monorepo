@@ -95,6 +95,16 @@ describe('admin FAQ page', () => {
     expect(wrapper.text()).toContain('Where?')
   })
 
+  it('is a brand page: lowercase heading, one primary "Add question" button', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('faq')
+    const primary = wrapper.findAll('button.bg-primary')
+    expect(primary.map((b) => b.text())).toEqual(['Add question'])
+    // the unpublished category and entry say Draft, in words
+    expect(wrapper.findAll('.v-chip').map((c) => c.text())).toEqual(['Draft', 'Draft'])
+  })
+
   it('creates a new entry, sending the category as a name', async () => {
     const wrapper = mountPage()
     await flushPromises()

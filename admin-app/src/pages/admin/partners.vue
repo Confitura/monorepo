@@ -124,13 +124,13 @@ defineExpose({ openCreate, openEdit, save, confirmDelete, reload, form, editing,
 
 <template>
   <v-container fluid>
+    <div class="d-flex justify-space-between align-end mb-6">
+      <SectionHeading title="Partners" />
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add partner</v-btn>
+    </div>
     <v-card>
-      <v-card-title class="d-flex justify-space-between align-center">
-        <span>Partners</span>
-        <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add partner</v-btn>
-      </v-card-title>
-
       <v-data-table
+        class="brand-table"
         :headers="headers"
         :items="partners"
         item-value="id"
@@ -140,9 +140,9 @@ defineExpose({ openCreate, openEdit, save, confirmDelete, reload, form, editing,
           <img v-if="item.logo" :src="item.logo" :alt="item.name" height="28" style="max-width: 90px" />
         </template>
         <template #item.published="{ item }">
-          <v-icon :color="item.published ? 'success' : 'grey'">
-            {{ item.published ? 'mdi-eye' : 'mdi-eye-off' }}
-          </v-icon>
+          <v-chip :color="item.published ? 'success' : 'grey'" size="small" label>
+            {{ item.published ? 'Published' : 'Draft' }}
+          </v-chip>
         </template>
         <template #item.actions="{ item }">
           <v-btn icon="mdi-pencil-outline" variant="text" size="small" @click.stop="openEdit(item)" />
@@ -155,7 +155,7 @@ defineExpose({ openCreate, openEdit, save, confirmDelete, reload, form, editing,
 
     <v-dialog v-model="dialog" max-width="1000px">
       <v-card>
-        <v-card-title>{{ editing ? 'Edit partner' : 'Add partner' }}</v-card-title>
+        <v-card-title>{{ editing ? 'edit partner' : 'add partner' }}</v-card-title>
         <v-card-text>
           <v-text-field v-model="form.name" label="Name" :rules="[requiredRule]" />
           <v-text-field
@@ -195,8 +195,8 @@ defineExpose({ openCreate, openEdit, save, confirmDelete, reload, form, editing,
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="blue-darken-1" variant="text" @click="dialog = false">Cancel</v-btn>
-          <v-btn color="blue-darken-1" variant="text" :disabled="!valid" @click="save">Save</v-btn>
+          <v-btn variant="text" @click="dialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!valid" @click="save">Save</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

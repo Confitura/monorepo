@@ -268,23 +268,22 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, openClone,
 
 <template>
   <v-container fluid>
+    <div class="d-flex justify-space-between align-end mb-6">
+      <SectionHeading title="Editions" />
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add edition</v-btn>
+    </div>
     <v-card>
-      <v-card-title class="d-flex justify-space-between align-center">
-        <span>Editions</span>
-        <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add Edition</v-btn>
-      </v-card-title>
-
-      <v-data-table :headers="headers" :items="editions" item-value="id" :items-per-page="100">
+      <v-data-table class="brand-table" :headers="headers" :items="editions" item-value="id" :items-per-page="100">
         <template #item.name="{ item }">
           {{ item.name }}
           <v-chip v-if="item.current" color="primary" size="small" label class="ml-2">Current</v-chip>
         </template>
         <template #item.conference="{ item }">
-          {{ formatDateTime(item.conferenceStart!) }} – {{ formatDate(item.lastDay!) }}
+          <span class="mono">{{ formatDateTime(item.conferenceStart!) }} – {{ formatDate(item.lastDay!) }}</span>
         </template>
         <template #item.c4p="{ item }">
           <template v-if="item.c4pStart && item.c4pEnd">
-            {{ formatDateTime(item.c4pStart) }} – {{ formatDateTime(item.c4pEnd) }}
+            <span class="mono">{{ formatDateTime(item.c4pStart) }} – {{ formatDateTime(item.c4pEnd) }}</span>
           </template>
           <template v-else>No period</template>
           <v-chip :color="c4pOpen(item) ? 'success' : 'grey'" size="small" label class="ml-2">
@@ -304,7 +303,7 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, openClone,
 
     <v-dialog v-model="dialog" max-width="600px" :persistent="saving">
       <v-card>
-        <v-card-title>{{ editing ? 'Edit Edition' : cloningFrom ? `Clone ${cloningFrom.name}` : 'Add Edition' }}</v-card-title>
+        <v-card-title>{{ editing ? 'edit edition' : cloningFrom ? `clone ${cloningFrom.name}` : 'add edition' }}</v-card-title>
         <v-card-text>
           <p v-if="cloningFrom" class="mb-4">
             The new Edition gets a copy of the agenda's days, rooms and time slots, without talks. Its days move with
@@ -339,15 +338,15 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, openClone,
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="blue-darken-1" variant="text" :disabled="saving" @click="dialog = false">Cancel</v-btn>
-          <v-btn color="blue-darken-1" variant="text" :disabled="!!problem" :loading="saving" @click="save">Save</v-btn>
+          <v-btn variant="text" :disabled="saving" @click="dialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!!problem" :loading="saving" @click="save">Save</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
     <v-dialog v-model="switchDialog" max-width="600px" :persistent="switching">
       <v-card>
-        <v-card-title>Make {{ switchTo?.name }} current?</v-card-title>
+        <v-card-title>make {{ switchTo?.name }} current?</v-card-title>
         <v-card-text>
           <ol class="ml-4">
             <li>The webpage dumps move to <code>edition-{{ switchTo?.year }}</code>.</li>
@@ -365,8 +364,8 @@ defineExpose({ confirmDelete, reload, editions, openCreate, openEdit, openClone,
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="blue-darken-1" variant="text" :disabled="switching" @click="switchDialog = false">Cancel</v-btn>
-          <v-btn color="error" variant="text" :loading="switching" @click="makeCurrent">Make current</v-btn>
+          <v-btn variant="text" :disabled="switching" @click="switchDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :loading="switching" @click="makeCurrent">Make current</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

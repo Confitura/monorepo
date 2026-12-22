@@ -290,17 +290,16 @@ defineExpose({
 
 <template>
   <v-container fluid>
+    <div class="d-flex justify-space-between align-end mb-6">
+      <SectionHeading title="FAQ" />
+      <div class="d-flex ga-2">
+        <v-btn variant="outlined" prepend-icon="mdi-folder-plus-outline" @click="openCreateCategory">
+          Add category
+        </v-btn>
+        <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add question</v-btn>
+      </div>
+    </div>
     <v-card>
-      <v-card-title class="d-flex justify-space-between align-center">
-        <span>FAQ</span>
-        <div class="d-flex ga-2">
-          <v-btn variant="tonal" prepend-icon="mdi-folder-plus-outline" @click="openCreateCategory">
-            Add category
-          </v-btn>
-          <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add question</v-btn>
-        </div>
-      </v-card-title>
-
       <v-card-text>
         <p v-if="groups.length === 0" class="text-medium-emphasis">
           No categories yet. Add a category or a question.
@@ -309,8 +308,8 @@ defineExpose({
         <div v-for="(group, index) in groups" :key="group.category.id" class="mb-6">
           <div class="d-flex align-center mb-2">
             <h3 class="text-h6">{{ group.category.name }}</h3>
-            <v-chip v-if="!group.category.published" size="x-small" color="warning" class="ml-2">
-              hidden
+            <v-chip v-if="!group.category.published" size="x-small" color="warning" label class="ml-2">
+              Draft
             </v-chip>
             <span class="text-medium-emphasis text-caption ml-2">
               {{ group.items.length }} question(s)
@@ -379,8 +378,8 @@ defineExpose({
                   </template>
                   <v-list-item-title>
                     {{ element.question }}
-                    <v-chip v-if="!element.published" size="x-small" color="warning" class="ml-2">
-                      hidden
+                    <v-chip v-if="!element.published" size="x-small" color="warning" label class="ml-2">
+                      Draft
                     </v-chip>
                   </v-list-item-title>
                   <template #append>
@@ -409,7 +408,7 @@ defineExpose({
 
     <v-dialog v-model="dialog" max-width="1000px">
       <v-card>
-        <v-card-title>{{ editing ? 'Edit question' : 'Add question' }}</v-card-title>
+        <v-card-title>{{ editing ? 'edit question' : 'add question' }}</v-card-title>
         <v-card-text>
           <v-combobox
             v-model="form.category"
@@ -430,24 +429,24 @@ defineExpose({
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="blue-darken-1" variant="text" @click="dialog = false">Cancel</v-btn>
-          <v-btn color="blue-darken-1" variant="text" :disabled="!valid" @click="save">Save</v-btn>
+          <v-btn variant="text" @click="dialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!valid" @click="save">Save</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
     <v-dialog v-model="categoryDialog" max-width="500px">
       <v-card>
-        <v-card-title>Add category</v-card-title>
+        <v-card-title>add category</v-card-title>
         <v-card-text>
           <v-text-field v-model="categoryName" label="Category name" :rules="[requiredRule]" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="blue-darken-1" variant="text" @click="categoryDialog = false">Cancel</v-btn>
+          <v-btn variant="text" @click="categoryDialog = false">Cancel</v-btn>
           <v-btn
-            color="blue-darken-1"
-            variant="text"
+            color="primary"
+            variant="flat"
             :disabled="!categoryName.trim()"
             @click="createCategoryConfirm"
           >
@@ -459,16 +458,16 @@ defineExpose({
 
     <v-dialog v-model="renameDialog" max-width="500px">
       <v-card>
-        <v-card-title>Rename category</v-card-title>
+        <v-card-title>rename category</v-card-title>
         <v-card-text>
           <v-text-field v-model="renameTo" label="Category name" :rules="[requiredRule]" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="blue-darken-1" variant="text" @click="renameDialog = false">Cancel</v-btn>
+          <v-btn variant="text" @click="renameDialog = false">Cancel</v-btn>
           <v-btn
-            color="blue-darken-1"
-            variant="text"
+            color="primary"
+            variant="flat"
             :disabled="!renameTo.trim()"
             @click="renameConfirm"
           >
@@ -480,7 +479,7 @@ defineExpose({
 
     <v-dialog v-model="mergeDialog" max-width="500px">
       <v-card>
-        <v-card-title>Merge category</v-card-title>
+        <v-card-title>merge category</v-card-title>
         <v-card-text>
           <p class="text-medium-emphasis mb-3">
             Move every question from "{{ mergeFrom?.name }}" into another category, then delete
@@ -496,8 +495,8 @@ defineExpose({
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn color="blue-darken-1" variant="text" @click="mergeDialog = false">Cancel</v-btn>
-          <v-btn color="blue-darken-1" variant="text" :disabled="!mergeTo" @click="mergeConfirm">
+          <v-btn variant="text" @click="mergeDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!mergeTo" @click="mergeConfirm">
             Merge
           </v-btn>
         </v-card-actions>
