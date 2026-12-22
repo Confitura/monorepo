@@ -118,17 +118,16 @@ function deleteDay(day: InlineDay) {
       {{ error }}
     </v-alert>
 
-    <div class="d-flex align-center">
-      <v-tabs v-model="tab">
-        <v-tab v-for="day in days" :key="day.id" :value="day.id">
-          {{ day.label }}
-        </v-tab>
-      </v-tabs>
-      <v-spacer/>
-      <v-btn color="primary" variant="tonal" prepend-icon="mdi-plus" @click="addDay">
-        Add Day
-      </v-btn>
+    <div class="d-flex justify-space-between align-end mb-6">
+      <SectionHeading title="Agenda"/>
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="addDay">Add day</v-btn>
     </div>
+
+    <v-tabs v-model="tab">
+      <v-tab v-for="day in days" :key="day.id" :value="day.id">
+        {{ day.label }}
+      </v-tab>
+    </v-tabs>
 
     <v-alert v-if="!loading && days.length === 0" type="info" variant="tonal" class="mt-4">
       There are no conference days yet. Add the first one to start building the agenda.
@@ -138,7 +137,7 @@ function deleteDay(day: InlineDay) {
       <v-window-item v-for="day in days" :key="day.id" :value="day.id">
         <v-card class="mt-4">
           <v-card-title class="d-flex align-center">
-            <span>{{ day.label }} - {{ day.date }}</span>
+            <span>{{ day.label }} · <span class="mono">{{ day.date }}</span></span>
             <v-spacer/>
             <v-btn
 icon="mdi-pencil" size="small" variant="text"
@@ -158,7 +157,7 @@ icon="mdi-delete" size="small" variant="text" color="error"
     <v-dialog v-model="dayDialog" max-width="500px">
       <v-card>
         <v-card-title>
-          <span class="text-h5">{{ editMode ? 'Edit Day' : 'New Day' }}</span>
+          {{ editMode ? 'edit day' : 'new day' }}
         </v-card-title>
 
         <v-card-text>
@@ -200,8 +199,8 @@ icon="mdi-delete" size="small" variant="text" color="error"
 
         <v-card-actions>
           <v-spacer/>
-          <v-btn color="blue-darken-1" variant="text" @click="dayDialog = false">Cancel</v-btn>
-          <v-btn color="blue-darken-1" variant="text" :disabled="!dayFormValid" @click="saveDay">
+          <v-btn variant="text" @click="dayDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!dayFormValid" @click="saveDay">
             Save
           </v-btn>
         </v-card-actions>
