@@ -194,29 +194,31 @@ onMounted(() => {
 
 <template>
   <v-container fluid>
+    <div class="d-flex justify-space-between align-end mb-6">
+      <SectionHeading title="Users" />
+      <v-btn color="primary" prepend-icon="mdi-account-plus" @click="addDialog = true">Add user</v-btn>
+    </div>
     <v-row>
       <v-col>
         <v-card>
           <teleport to="#app-bar">
-            <div class="d-flex align-center">
-              <v-text-field
-                  v-model="search"
-                  prepend-inner-icon="mdi-magnify"
-                  label="Search"
-                  single-line
-                  hide-details
-                  density="compact"
-                  class="mr-2"
-                  rounded="xl"
-                  flat
-                  variant="solo"
-                  style="width: 250px"
-              />
-              <v-btn color="primary" class="ml-2" prepend-icon="mdi-account-plus" @click="addDialog = true">Add User</v-btn>
-            </div>
+            <v-text-field
+                v-model="search"
+                prepend-inner-icon="mdi-magnify"
+                label="Search"
+                single-line
+                hide-details
+                density="compact"
+                class="mr-2"
+                rounded="xl"
+                flat
+                variant="solo"
+                style="width: 250px"
+            />
           </teleport>
           <v-data-table
               ref="table"
+              class="brand-table"
               :headers="headers"
               :items="users"
               item-value="name"
@@ -316,7 +318,7 @@ onMounted(() => {
 
     <v-dialog v-model="addDialog" max-width="600">
       <v-card>
-        <v-card-title>Add User</v-card-title>
+        <v-card-title>add user</v-card-title>
         <v-card-text>
           <v-text-field v-model="newUser.name" label="Name" required />
           <v-text-field v-model="newUser.email" label="Email" type="email" required />
@@ -329,14 +331,14 @@ onMounted(() => {
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="addDialog = false">Cancel</v-btn>
-          <v-btn color="primary" @click="createUser">Create</v-btn>
+          <v-btn color="primary" variant="flat" @click="createUser">Create</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
     <v-dialog v-model="mergeDialog" max-width="600">
       <v-card v-if="mergeUser">
-        <v-card-title>Merge {{ mergeUser.name }} with another user</v-card-title>
+        <v-card-title>merge {{ mergeUser.name }} with another user</v-card-title>
         <v-card-text>
           <v-autocomplete
               v-model="mergeOtherId"
@@ -372,7 +374,7 @@ onMounted(() => {
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="mergeDialog = false">Cancel</v-btn>
-          <v-btn v-if="!mergeRefusal" color="primary" :disabled="!mergePreview" @click="confirmMerge">Merge</v-btn>
+          <v-btn v-if="!mergeRefusal" color="primary" variant="flat" :disabled="!mergePreview" @click="confirmMerge">Merge</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

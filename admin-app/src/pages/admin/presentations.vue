@@ -81,6 +81,7 @@ onMounted(() => {
 
 <template>
   <v-container fluid>
+    <SectionHeading title="Presentations & Workshops" class="mb-6" />
     <v-row>
       <v-col>
         <v-card>
@@ -101,6 +102,7 @@ onMounted(() => {
           </teleport>
           <v-data-table
             ref="table"
+            class="brand-table"
             :headers="headers"
             :items="presentations"
             item-value="name"
@@ -109,6 +111,11 @@ onMounted(() => {
           >
             <template #item.speakers="{ item }">
               {{ item.speakers?.map(speaker => speaker.name).join(', ') || '' }}
+            </template>
+            <template #item.status="{ item }">
+              <v-chip :color="item.status === 'accepted' ? 'success' : 'grey'" size="small" label class="text-capitalize">
+                {{ item.status }}
+              </v-chip>
             </template>
             <template #item.actions="{ item }">
               <v-defaults-provider

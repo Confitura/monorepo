@@ -48,6 +48,7 @@ onMounted(() => {
 
 <template>
   <v-container fluid>
+    <SectionHeading title="Ratings & Reviews" class="mb-6" />
     <v-row>
       <v-col>
         <v-card>
@@ -68,6 +69,7 @@ onMounted(() => {
           </teleport>
           <v-data-table
             ref="table"
+            class="brand-table"
             items-per-page="100"
             :headers="headers"
             :items="presentations"
