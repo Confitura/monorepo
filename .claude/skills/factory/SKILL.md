@@ -24,11 +24,13 @@ Board: `backlog browser` → http://localhost:6420. Tracker conventions: `docs/a
 ## Stacks
 
 A task whose dependencies are all `Done` except one, its **parent**, which is `In Review` with an open, non-draft factory PR, is **stackable**: it builds on the parent's unmerged branch. The maintainer then reviews a series of PRs and merges it in one go, instead of the factory waiting for each merge.
+
 - **Depth:** the parent's stack is its PR plus every open PR below it (follow `baseRefName` while it is a `factory/` branch with an open PR). A task is stackable only while that stack has fewer than 4 PRs.
 - **Base:** the bottom PR targets `master`; every other PR targets its parent's branch, so its diff shows only its own layer. CI runs on PRs whatever their base.
 - **Link:** after opening a stacked PR, link the stack bottom to top, `gh stack link <bottom PR> … <parent PR> <new PR>`, with PR numbers only and never `--open` (needs `gh extension install github/gh-stack`). Merging a PR in a linked stack merges every PR below it, so the maintainer merges a batch at once.
 - **Changes travel up by merging:** when a PR in a stack gets a new commit, the PR above it needs a **restack**, which `fix` does by merging the base in, one level per run.
 - **Merged below:** when a parent PR merges, GitHub moves the PR above it onto `master`; if it doesn't, `sync` retargets it. A squash merge leaves the parent's commits in the branch, so the PR then needs a restack from `master` too.
+
 ## Herdr
 
 Only inside herdr (`HERDR_ENV=1`). Otherwise skip this section and every **Herdr:** line below; the factory works the same without them. Herdr only shows what the factory does: never use it to start or host agents.
@@ -189,7 +191,8 @@ As in `run`: a clean tree, no task `In Progress`, `gh auth status`, `git fetch o
 
 ### 1. Pick the PR
 
-Candidates are the PRs of `In Review` tasks (`References:` in `backlog task view <id> --plain`) that are open and not drafts (a draft means a human turned it back), need a repair, and have attempts left. A PR needs a repair when it conflicts with its base (`gh pr view <url> --json mergeable` says `CONFLICTING`) or needs a restack, when all its checks have finished with at least one failure, or when all its checks have finished and it has pending review comments (below). A PR needing several is repaired in that order, one per run: the push brings fresh checks and a fresh review, and the rest come back through `fix`.
+Candidates are the PRs of `In Review` tasks (`References:` in `backlog task view <id> --plain`) that are open and not drafts (a draft means a human turned it back), need a repair, and have attempts left. A PR needs a repair when it conflicts with its base (`gh pr view <url> --json mergeable` says `CONFLICTING`) or needs a restack, when all its checks have finished with at least one failure, or when all its checks have finished and it has pending review comments (below). A PR needing several is repaired in that order, one per run: the push brings fresh checks, and the rest come back through `fix`.
+
 A stacked PR (its task's notes say `stacked on <parent PR url>`) needs a **restack** when its base is a `factory/` branch whose tip it lacks (`git merge-base --is-ancestor origin/<baseRefName> origin/<headRefName>` fails), or when its parent PR is merged and its head commit is older than that merge (`gh pr view <parent> --json mergedAt` against `git log -1 --format=%cI origin/<headRefName>`). A restack is repaired like a conflict.
 
 Attempts: for a conflict, a restack or failing checks, at most one per head commit and two per PR, recorded in `backlog/.factory-auto.json` as `fix:<pr>:<head sha>`. A PR whose current head already has a key, or that has two `fix:` keys, has none left. Review comments count separately, one attempt per batch, keyed `comments:<pr>:<newest pending comment id>` (so a handed-back batch waits for a new comment). A PR out of attempts isn't a candidate: report it, and in `auto` mode notify `pr-conflict:<pr>:<head sha>`, `pr-checks-failed:<pr>:<head sha>` or `pr-comments:<pr>:<newest pending comment id>`.
@@ -213,6 +216,7 @@ done
 - **Trusted authors only:** the filter keeps author association `OWNER`, `MEMBER` or `COLLABORATOR`. Only those comments are needed, so only those are fetched. CodeQL's `github-advanced-security` comments come in as failing checks instead.
 - **Factory replies** end with `<!-- factory -->` and are written by `me`: the `factory` field in the output. The marker in anyone else's comment doesn't count.
 - **Pending:** in a thread, each trusted comment newer than the thread's last factory reply. The REST API doesn't say whether a thread is resolved, so a thread the maintainer resolved without a reply still counts; the implementer then finds nothing left to fix and answers so. In the conversation (`comments` and review bodies), each trusted, non-empty comment newer than the last factory reply there.
+
 ### 2. Collect the failures
 
 A conflict or restack needs nothing collected; step 3 starts the merge. For failing checks, subagents can't run `gh`, so gather the evidence yourself:
