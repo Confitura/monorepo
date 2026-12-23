@@ -8,7 +8,7 @@ argument-hint: "setup | run [task-id] | fix [pr] | sync | auto"
 
 Subcommand: `$0` (default `run`). Arguments: `$ARGUMENTS`.
 
-Pipeline: Backlog.md task (`ready-for-agent`) → branch `factory/<id>-<slug>` from `origin/master` (or stacked on a dependency's open PR, see **Stacks**) → `factory-implementer` subagent → independent `factory-reviewer` subagent → PR ready for review → merged (a PR targeting `master` auto-merges once Macroscope approves its head and the required checks pass; the maintainer merges stacked PRs) → `/factory sync` marks it Done.
+Pipeline: Backlog.md task (`ready-for-agent`) → branch `factory/<id>-<slug>` from `origin/master` (or stacked on a dependency's open PR, see **Stacks**) → `factory-implementer` subagent → independent `factory-reviewer` subagent → PR ready for review → merged by the maintainer → `/factory sync` marks it Done.
 
 Board: `backlog browser` → http://localhost:6420. Tracker conventions: `docs/agents/issue-tracker.md`.
 
@@ -16,28 +16,26 @@ Board: `backlog browser` → http://localhost:6420. Tracker conventions: `docs/a
 
 1. **One task at a time.** Never start a task while another is `In Progress`.
 2. Only you (the lead) run `backlog`. Subagents get the task text in their prompt.
-3. Never merge a PR, push to `master`, or force-push. Open a PR, push to an open PR's branch, or reply to its comments, only after a reviewer PASS (a merge of the PR's base that needed no conflict resolution excepted), and open it ready for review, never as a draft. Never mark an existing PR ready or push to a draft: a draft means a human put it there. Bring `master`, or in a stack the branch below, into a PR branch with a merge, never a rebase: a rebase needs a force push. Of the gh-stack commands, use only `gh stack link`: `rebase`, `sync`, `push`, `submit`, `modify` and `merge` rewrite, push or merge branches. The factory never merges, but a factory PR targeting `master` merges itself: `.github/workflows/factory-auto-merge.yml` enables squash auto-merge when Macroscope approves its head, GitHub merges once the required checks pass, and a push after the approval turns it off until Macroscope approves the new head. Stacked PRs (while they target another branch) and every non-factory PR still need the maintainer to merge.
+3. Never merge a PR, push to `master`, or force-push. Open a PR, push to an open PR's branch, or reply to its comments, only after a reviewer PASS (a merge of the PR's base that needed no conflict resolution excepted), and open it ready for review, never as a draft. Never mark an existing PR ready or push to a draft: a draft means a human put it there. Bring `master`, or in a stack the branch below, into a PR branch with a merge, never a rebase: a rebase needs a force push. Of the gh-stack commands, use only `gh stack link`: `rebase`, `sync`, `push`, `submit`, `modify` and `merge` rewrite, push or merge branches. The factory never merges: the maintainer merges every factory PR, stacked or not.
 4. The repo is **public**: PR titles, bodies, commits, and replies to comments contain only the task title, acceptance criteria, the implementer's TLDR, WHY and comment replies, the review outcome, and the checks. Never paste backlog notes, spec text, or anything private.
 5. Every PR follows `## Pull requests` in `CLAUDE.md`: TL;DR first, then `## Why`, so the PR still explains itself after the task is archived.
 6. No `Co-Authored-By` trailers.
 
 ## Stacks
 
-A task whose dependencies are all `Done` except one, its **parent**, which is `In Review` with an open, non-draft factory PR, is **stackable**: it builds on the parent's unmerged branch. The maintainer then reviews a series of PRs and merges it in one go, instead of the factory waiting for each merge. A stacked PR never auto-merges while it targets its parent's branch; only the bottom PR, which targets `master`, auto-merges on its own Macroscope approval.
-
+A task whose dependencies are all `Done` except one, its **parent**, which is `In Review` with an open, non-draft factory PR, is **stackable**: it builds on the parent's unmerged branch. The maintainer then reviews a series of PRs and merges it in one go, instead of the factory waiting for each merge.
 - **Depth:** the parent's stack is its PR plus every open PR below it (follow `baseRefName` while it is a `factory/` branch with an open PR). A task is stackable only while that stack has fewer than 4 PRs.
 - **Base:** the bottom PR targets `master`; every other PR targets its parent's branch, so its diff shows only its own layer. CI runs on PRs whatever their base.
 - **Link:** after opening a stacked PR, link the stack bottom to top, `gh stack link <bottom PR> … <parent PR> <new PR>`, with PR numbers only and never `--open` (needs `gh extension install github/gh-stack`). Merging a PR in a linked stack merges every PR below it, so the maintainer merges a batch at once.
 - **Changes travel up by merging:** when a PR in a stack gets a new commit, the PR above it needs a **restack**, which `fix` does by merging the base in, one level per run.
-- **Merged below:** when a parent PR merges, GitHub moves the PR above it onto `master`; if it doesn't, `sync` retargets it. A squash merge leaves the parent's commits in the branch, so the PR then needs a restack from `master` too. Moving onto `master` brings no approval event, so the PR auto-merges only once Macroscope approves a later head (such as its restack); until then the maintainer merges it.
-
+- **Merged below:** when a parent PR merges, GitHub moves the PR above it onto `master`; if it doesn't, `sync` retargets it. A squash merge leaves the parent's commits in the branch, so the PR then needs a restack from `master` too.
 ## Herdr
 
 Only inside herdr (`HERDR_ENV=1`). Otherwise skip this section and every **Herdr:** line below; the factory works the same without them. Herdr only shows what the factory does: never use it to start or host agents.
 
-- **Dashboard.** When `run`, `fix` or an `auto` iteration starts, `.claude/skills/factory/open-watch.sh`. It reuses the pane labelled `factory-watch`, or splits the lead's pane right without taking focus and runs the read-only dashboard `.claude/skills/factory/watch.sh` in it: phase, event timeline, board, open factory PRs with CI and Macroscope status, and the branch being worked on.
+- **Dashboard.** When `run`, `fix` or an `auto` iteration starts, `.claude/skills/factory/open-watch.sh`. It reuses the pane labelled `factory-watch`, or splits the lead's pane right without taking focus and runs the read-only dashboard `.claude/skills/factory/watch.sh` in it: phase, event timeline, board, open factory PRs with CI status, and the branch being worked on.
 - **Phase `<p>`** (the **Herdr:** lines below): `.claude/skills/factory/phase.sh '<p> · <task id> <title>'` (add ` · <m>/<e>` for an implementer; `idle` and `clone-dirty` have no task). It overwrites `backlog/.factory-phase` with the line and its start time, appends it timestamped to `backlog/.factory-events.log`, kept to its last 200 lines (both sit next to `.factory-auto.json`, gitignored with the board), and titles the lead's pane `factory · <the line>`. Wherever the `run`, `fix` or `auto` iteration stops, `.claude/skills/factory/phase.sh --clear` clears the title. Outside herdr `open-watch.sh` does nothing and `phase.sh` only writes the files, but the factory calls neither there.
-- **Notifications.** Every `auto` notification also goes out as `herdr notification show '<short title>' --body '<the line>' --sound <s>`, next to `PushNotification` and under the same key, so the same once-per-key dedupe covers both. `--sound done` for `pr-opened` of a PR targeting `master` (it auto-merges), `split` and `idle`; `--sound request` for the rest, which need the human.
+- **Notifications.** Every `auto` notification also goes out as `herdr notification show '<short title>' --body '<the line>' --sound <s>`, next to `PushNotification` and under the same key, so the same once-per-key dedupe covers both. `--sound done` for `split` and `idle`; `--sound request` for the rest, which need the human.
 
 ## setup
 
@@ -154,7 +152,7 @@ BASE: <S>
    - Automated review: PASS on first round | PASS after one fix round (<what the first review caught and how it was fixed>)
    - Implementer: <m> / <e> (tier <X>) · Reviewer: opus / xhigh
 
-   Opened by the local code factory after an automated review PASS. Auto-merges once Macroscope approves it and the required checks pass if it targets `master`; a stacked PR needs a human merge.
+   Opened by the local code factory after an automated review PASS. The maintainer merges it.
    ```
    If the WHY doesn't answer an obvious "why this way?" about the diff, ask the implementer to complete it before publishing — never fill it in from backlog notes.
 
@@ -191,20 +189,19 @@ As in `run`: a clean tree, no task `In Progress`, `gh auth status`, `git fetch o
 
 ### 1. Pick the PR
 
-Candidates are the PRs of `In Review` tasks (`References:` in `backlog task view <id> --plain`) that are open and not drafts (a draft means a human turned it back), need a repair, and have attempts left. A PR needs a repair when it conflicts with its base (`gh pr view <url> --json mergeable` says `CONFLICTING`) or needs a restack, when all its checks have finished with at least one failure, or when all its checks have finished and it has pending review comments (below). A PR needing several is repaired in that order, one per run: the push brings fresh checks and a fresh review, and the rest come back through `fix`. Waiting for every check also waits for Macroscope's review of the head: its check stays pending while it reviews.
-
+Candidates are the PRs of `In Review` tasks (`References:` in `backlog task view <id> --plain`) that are open and not drafts (a draft means a human turned it back), need a repair, and have attempts left. A PR needs a repair when it conflicts with its base (`gh pr view <url> --json mergeable` says `CONFLICTING`) or needs a restack, when all its checks have finished with at least one failure, or when all its checks have finished and it has pending review comments (below). A PR needing several is repaired in that order, one per run: the push brings fresh checks and a fresh review, and the rest come back through `fix`.
 A stacked PR (its task's notes say `stacked on <parent PR url>`) needs a **restack** when its base is a `factory/` branch whose tip it lacks (`git merge-base --is-ancestor origin/<baseRefName> origin/<headRefName>` fails), or when its parent PR is merged and its head commit is older than that merge (`gh pr view <parent> --json mergedAt` against `git log -1 --format=%cI origin/<headRefName>`). A restack is repaired like a conflict.
 
-Attempts: for a conflict, a restack or failing checks, at most one per head commit and two per PR, recorded in `backlog/.factory-auto.json` as `fix:<pr>:<head sha>`. A PR whose current head already has a key, or that has two `fix:` keys, has none left. Review comments count separately, one attempt per batch, keyed `comments:<pr>:<newest pending comment id>` (so a handed-back batch waits for a new comment). Macroscope reviews every push, so batches of bot comments only get two attempts per PR (their keys end in `:bot`); a batch with a maintainer's comment always gets its attempt. A PR out of attempts isn't a candidate: report it, and in `auto` mode notify `pr-conflict:<pr>:<head sha>`, `pr-checks-failed:<pr>:<head sha>` or `pr-comments:<pr>:<newest pending comment id>`.
+Attempts: for a conflict, a restack or failing checks, at most one per head commit and two per PR, recorded in `backlog/.factory-auto.json` as `fix:<pr>:<head sha>`. A PR whose current head already has a key, or that has two `fix:` keys, has none left. Review comments count separately, one attempt per batch, keyed `comments:<pr>:<newest pending comment id>` (so a handed-back batch waits for a new comment). A PR out of attempts isn't a candidate: report it, and in `auto` mode notify `pr-conflict:<pr>:<head sha>`, `pr-checks-failed:<pr>:<head sha>` or `pr-comments:<pr>:<newest pending comment id>`.
 
 With a PR number it must be a candidate; without, take the first. Record its attempt key before going on.
 
 #### Review comments
 
-Read them from three endpoints, each filtered to the maintainer's and Macroscope's comments in the command itself, so nothing else reaches the prompt. `me` is the account the factory posts as:
+Read them from three endpoints, each filtered to the maintainer's comments in the command itself, so nothing else reaches the prompt. `me` is the account the factory posts as:
 ```
 me=$(gh api user --jq .login)
-keep='.[] | select((.author_association | IN("OWNER","MEMBER","COLLABORATOR")) or (.user.login == "macroscopeapp[bot]" and .user.type == "Bot"))
+keep='.[] | select(.author_association | IN("OWNER","MEMBER","COLLABORATOR"))
   | {id, in_reply_to_id, user: .user.login, created_at: (.created_at // .submitted_at), source: $ep, path, line, body, factory: (.user.login == $me and (.body | test("<!-- factory -->\\s*$")))}'
 for ep in pulls/<n>/comments issues/<n>/comments pulls/<n>/reviews; do
   gh api "repos/{owner}/{repo}/$ep?per_page=100" | jq --arg me "$me" --arg ep "$ep" "$keep"
@@ -213,10 +210,9 @@ done
 - `source` says where a comment came from. Inline comments (`pulls/<n>/comments`): a thread is a comment without `in_reply_to_id` plus the comments that reply to it.
 - Conversation comments (`issues/<n>/comments`) and review bodies (`pulls/<n>/reviews`) make up the conversation.
 
-- **Trusted authors only:** the filter keeps author association `OWNER`, `MEMBER` or `COLLABORATOR`, and the review bot Macroscope (`macroscopeapp[bot]`, user type `Bot`; its association is `NONE`). The REST login carries the `[bot]` suffix, which `gh pr view` drops, so it tells the App apart from a person named `macroscopeapp`. Only those two kinds of comments are needed, so only those are fetched. CodeQL's `github-advanced-security` comments come in as failing checks instead.
+- **Trusted authors only:** the filter keeps author association `OWNER`, `MEMBER` or `COLLABORATOR`. Only those comments are needed, so only those are fetched. CodeQL's `github-advanced-security` comments come in as failing checks instead.
 - **Factory replies** end with `<!-- factory -->` and are written by `me`: the `factory` field in the output. The marker in anyone else's comment doesn't count.
-- **Pending:** in a thread, each trusted comment newer than the thread's last factory reply, unless Macroscope has marked its comment `No longer relevant as of <sha>` (it does once the code is fixed, and resolves the thread). The REST API doesn't say whether a thread is resolved, so a thread the maintainer resolved without a reply still counts; the implementer then finds nothing left to fix and answers so. In the conversation (`comments` and review bodies), each trusted, non-empty comment newer than the last factory reply there. Skip bot summaries that ask for nothing, such as Macroscope's `Approvability` comment and its empty review bodies.
-
+- **Pending:** in a thread, each trusted comment newer than the thread's last factory reply. The REST API doesn't say whether a thread is resolved, so a thread the maintainer resolved without a reply still counts; the implementer then finds nothing left to fix and answers so. In the conversation (`comments` and review bodies), each trusted, non-empty comment newer than the last factory reply there.
 ### 2. Collect the failures
 
 A conflict or restack needs nothing collected; step 3 starts the merge. For failing checks, subagents can't run `gh`, so gather the evidence yourself:
@@ -248,7 +244,7 @@ For review comments, take the pending ones from step 1: per comment its id, its 
 
 1. `git push origin <headRefName>`. It's a plain push: if it's rejected because the branch moved, go to **Hand back**. Never force. Review comments with nothing FIXED have no commit to push: skip to step 3. **Herdr:** phase `fix pushed #<pr>`.
 2. Add one line at the end of the PR's `## Verification` list: read the body (`gh pr view <url> --json body`), add the line, then `gh pr edit <url> --body-file <tmp file>`. The line: `- Check fix (<short sha>): <the implementer's TLDR>`, for a conflict or restack `- Merged <baseRefName> (<short sha>): <the implementer's TLDR, or "no conflicts">`, or for review comments `- Review comments (<short sha>): <the implementer's TLDR>`. Like the rest of the PR, it's public.
-3. For review comments, post each reply from the `COMMENTS` section of the implementer's report as written, ending with `<!-- factory -->`. A thread comment gets its reply in the thread: `gh api -X POST "repos/{owner}/{repo}/pulls/<n>/comments/<comment id>/replies" -F body=@<tmp file>`. Conversation comments and review bodies get one `gh pr comment <url> --body-file <tmp file>` that quotes each and answers it. Don't resolve threads: that's the commenter's call, and Macroscope resolves its own once the code is fixed.
+3. For review comments, post each reply from the `COMMENTS` section of the implementer's report as written, ending with `<!-- factory -->`. A thread comment gets its reply in the thread: `gh api -X POST "repos/{owner}/{repo}/pulls/<n>/comments/<comment id>/replies" -F body=@<tmp file>`. Conversation comments and review bodies get one `gh pr comment <url> --body-file <tmp file>` that quotes each and answers it. Don't resolve threads: that's the commenter's call.
 4. `backlog task edit <id> --append-notes "factory: fixed <the conflict | failing checks | review comments> on <PR url> in <short sha, or "replies only">, reviewer PASS"`.
 
 ### Hand back
