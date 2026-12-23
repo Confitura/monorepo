@@ -1,5 +1,6 @@
 // @vitest-environment nuxt
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 
 // Mock the archive/api fetch composable used by pages and PageFragment
@@ -42,8 +43,9 @@ const VOLUNTEERS = [
 
 // edition.json as the backend dumps it; a test sets `edition` to null to simulate the file being missing
 const EDITION = { year: 2026, name: 'Confitura 2026', conferenceStart: '2026-09-25T09:00:00+02:00', lastDay: '2026-09-26' }
-const dumped = vi.hoisted(() => ({ edition: null as Record<string, unknown> | null }))
+const dumped = vi.hoisted(() => ({ edition: null as Record<string, unknown> | null, partners: [] as unknown[] }))
 dumped.edition = EDITION
+dumped.partners = PARTNERS
 
 vi.mock('~/composables/useAPIFetch', async () => {
   const { ref } = await import('vue')
@@ -52,7 +54,7 @@ vi.mock('~/composables/useAPIFetch', async () => {
       path === '/faq/entries.json' ? FAQ_ENTRIES
       : path === '/edition.json' ? dumped.edition
       : path === '/news.json' ? NEWS
-      : path === '/partners/list.json' ? PARTNERS
+      : path === '/partners/list.json' ? dumped.partners
       : path === '/users/123/public.json' ? SPEAKER
       : path === '/agenda/day-1.json' ? DAY1_AGENDA
       : path === '/users/search/admins.json' ? ADMINS
@@ -110,6 +112,23 @@ describe('pages render without errors', () => {
   it('renders the calendar page', async () => {
     const wrapper = await mountSuspended(CalendarPage)
     expect(wrapper.find('.calendar__page').exists()).toBe(true)
+  })
+
+  it('offers the same event in the .ics download as in the Google and Outlook links', async () => {
+    const wrapper = await mountSuspended(CalendarPage)
+    const ics = readFileSync(`public${wrapper.find('a[download]').attributes('href')}`, 'utf8')
+    const field = (name: string) => ics.match(new RegExp(`^${name}[^:]*:(.*?)\\r?$`, 'm'))![1]
+    const isoDay = (day: string) => day.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3')
+    const link = (host: string) => new URL(wrapper.find(`a[href*="${host}"]`).attributes('href')!).searchParams
+
+    const google = link('calendar.google.com')
+    expect(google.get('text')).toBe(field('SUMMARY'))
+    expect(google.get('dates')).toBe(`${field('DTSTART')}/${field('DTEND')}`)
+    expect(google.get('location')).toBe(field('LOCATION'))
+    const outlook = link('outlook.live.com')
+    expect(outlook.get('subject')).toBe(field('SUMMARY'))
+    expect(outlook.get('startdt')).toBe(isoDay(field('DTSTART')))
+    expect(outlook.get('enddt')).toBe(isoDay(field('DTEND')))
   })
 
   it('renders the workshop sign-up page', async () => {
@@ -292,6 +311,30 @@ describe('pages render without errors', () => {
     expect(wrapper.find('h1').text()).toContain('XTB')
     const paths = vi.mocked(useArchiveFetch).mock.calls.map(call => call[0])
     expect(paths).not.toContain('/pages/undefined.json')
+  })
+
+  describe('without published partners', () => {
+    beforeEach(() => { dumped.partners = [] })
+    afterEach(() => { dumped.partners = PARTNERS })
+
+    it('renders the partners listing page without any partner', async () => {
+      const wrapper = await mountSuspended(PartnersIndexPage)
+      expect(wrapper.find('.partners').exists()).toBe(true)
+      expect(wrapper.findAll('.logo-link')).toHaveLength(0)
+    })
+
+    it('renders the home partners section without any partner', async () => {
+      const wrapper = await mountSuspended(HomePartners)
+      expect(wrapper.find('.partners').exists()).toBe(true)
+      expect(wrapper.findAll('a.link')).toHaveLength(0)
+      wrapper.unmount()
+    })
+
+    it("does not show a past Edition's sponsor on its old partner page", async () => {
+      const wrapper = await mountSuspended(PartnersDetailPage, { route: { params: { id: 'xtb' } } })
+      expect(wrapper.find('.partners').exists()).toBe(true)
+      expect(wrapper.text()).not.toContain('XTB')
+    })
   })
 
   describe('home partners carousel', () => {
