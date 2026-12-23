@@ -1,0 +1,6 @@
+# The shared demo site on a server. application.yml's profile group adds fake-db and fake-security,
+# so every start wipes the database and re-seeds it. Secrets, the database and the site's addresses
+# come from the environment variables StagingConfiguration requires.
+resources:
+  path: resources
+  folder: /tmp/confitura

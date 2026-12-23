@@ -9,9 +9,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import pl.confitura.jelatyna.conference.dashboard.domain.NewsletterApi;
 
+import static pl.confitura.jelatyna.platform.Profiles.STAGING;
+
 @Configuration
 @RequiredArgsConstructor
-@Profile("!test")
+@Profile("!test & !" + STAGING)
 @EnableConfigurationProperties(ListmonkConfiguration.ListMonkConfigurationProperties.class)
 public class ListmonkConfiguration {
 
