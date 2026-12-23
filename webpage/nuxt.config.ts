@@ -11,6 +11,10 @@ export default defineNuxtConfig({
     routeRules: {
         '/**': {swr: 600}
     },
+    // Inline the payload: the link to an extracted _payload.json repeats the query string in the cached page.
+    experimental: {
+        payloadExtraction: false
+    },
     runtimeConfig: {
         public: {
             apiServer: "https://api.confitura.pl/api/resources/archive/2026/",
