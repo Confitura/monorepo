@@ -278,9 +278,22 @@ describe('pages render without errors', () => {
 
   it('renders the partner detail page', async () => {
     const wrapper = await mountSuspended(PartnersDetailPage, {
-      route: { params: { id: 'join-us' } },
+      route: { params: { id: 'xtb' } },
     })
     expect(wrapper.find('.partners').exists()).toBe(true)
+  })
+
+  it('answers 404 for an unknown partner id', async () => {
+    await mountSuspended(PartnersDetailPage, { route: { params: { id: 'join-us' } } })
+    expect(useError().value?.statusCode).toBe(404)
+    clearError()
+  })
+
+  it('does not answer 404 for a partner when the partner list failed to load', async () => {
+    const failed = { data: ref(null), pending: ref(false), error: ref({ statusCode: 502 }), refresh: vi.fn(), execute: vi.fn() }
+    vi.mocked(useArchiveFetch).mockImplementationOnce((() => Object.assign(Promise.resolve(failed), failed)) as never)
+    await mountSuspended(PartnersDetailPage, { route: { params: { id: 'real-partner' } } })
+    expect(useError().value).toBeFalsy()
   })
 
   it('shows the partner type and name in the partner page header, without fetching a missing page', async () => {
@@ -332,6 +345,15 @@ describe('pages render without errors', () => {
     expect(wrapper.find('.speaker').exists()).toBe(true)
   })
 
+  it('answers 404 for an unknown speaker id', async () => {
+    const data = ref(null)
+    const missing = { data, pending: ref(false), error: ref({ statusCode: 404 }), refresh: vi.fn(), execute: vi.fn() }
+    vi.mocked(useArchiveFetch).mockImplementationOnce((() => Object.assign(Promise.resolve(missing), missing)) as never)
+    await mountSuspended(SpeakersDetailPage, { route: { params: { id: 'nope' } } })
+    expect(useError().value?.statusCode).toBe(404)
+    clearError()
+  })
+
   it('shows a calendar link only for the speaker\'s scheduled talk', async () => {
     const wrapper = await mountSuspended(SpeakersDetailPage, {
       route: { params: { id: '123' } },
@@ -354,6 +376,15 @@ describe('pages render without errors', () => {
       route: { params: { dayId: 'day-2' } },
     })
     expect(wrapper.find('.agendaPage').exists()).toBe(true)
+  })
+
+  it.each([
+    ['schedule', SchedulePage],
+    ['schedule workshops', ScheduleWorkshopsPage],
+  ])('answers 404 for an unknown %s day', async (_, page) => {
+    await mountSuspended(page, { route: { params: { dayId: 'day-9' } } })
+    expect(useError().value?.statusCode).toBe(404)
+    clearError()
   })
 
   it('renders the schedule workshops page (default day)', async () => {
