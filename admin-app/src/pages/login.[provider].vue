@@ -8,7 +8,6 @@ definePage({
     breadcrumb: 'hidden',
     icon: 'mdi-home',
     title: 'Login',
-    drawerIndex: 0,
     skipMenu: true,
     layout: 'whole-page',
   },

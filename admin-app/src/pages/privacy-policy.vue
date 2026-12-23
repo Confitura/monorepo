@@ -10,7 +10,6 @@ definePage({
   meta: {
     icon: 'mdi-home',
     title: 'Privacy Policy',
-    drawerIndex: 0,
     skipMenu: true,
     layout: 'whole-page',
   },
