@@ -1,7 +1,15 @@
 <script setup lang="ts">
-import {routes} from 'vue-router/auto-routes'
-import type {RouteRecordRaw} from "vue-router";
-import type {UnwrapRef} from "vue";
+import type {RouteLocationRaw, RouteMap} from 'vue-router'
+
+// The menu by topic, in order. Each page file still decides whether its link shows: it needs an icon,
+// no skipMenu, and the visitor must pass its requiresAuth/requiresAdmin.
+const groups: { heading?: string; pages: (keyof RouteMap)[] }[] = [
+  {pages: ['/dashboard']},
+  {heading: 'my confitura', pages: ['/homepage.[[id]]', '/vote-for-papers', '/rate.[[entryId]]', '/rooms/']},
+  {heading: 'programme', pages: ['/admin/presentations', '/admin/vote-results', '/admin/agenda', '/admin/rates']},
+  {heading: 'website', pages: ['/admin/news', '/admin/faq', '/admin/pages', '/admin/partners']},
+  {heading: 'settings', pages: ['/admin/editions', '/admin/users']},
+]
 
 const appStore = useAppStore()
 const {drawer: drawerStored} = storeToRefs(appStore)
@@ -16,19 +24,24 @@ const drawer = computed({
   },
 })
 const rail = computed(() => !drawerStored.value && !mobile.value)
-const sortedRoutes = [...routes].sort((a: RouteRecordRaw, b: RouteRecordRaw) => (a.meta?.drawerIndex ?? 99) - (b.meta?.drawerIndex ?? 98))
 
 drawerStored.value = lgAndUp.value && width.value !== 1280
 
-let filteredRoutes: Ref<UnwrapRef<RouteRecordRaw[]>, UnwrapRef<RouteRecordRaw[]> | RouteRecordRaw[]> = ref([])
-
-onMounted(() => {
-  const currentUser = useAuthStore().user;
-  filteredRoutes.value = sortedRoutes
-    .filter((r) => r.meta?.skipMenu !== true)
-    .filter((r) => r.meta?.requireAuth !== true || currentUser != null)
-    .filter((r) => r.meta?.requiresAdmin !== true || currentUser?.isAdmin)
-});
+const router = useRouter()
+const authStore = useAuthStore()
+const menu = computed(() => {
+  const user = authStore.user
+  return groups
+    .map(({heading, pages}) => ({
+      heading,
+      items: pages
+        // resolved, so a child of /admin carries the parent's requiresAdmin
+        .map((name) => ({name, meta: router.resolve({name} as RouteLocationRaw).meta}))
+        .filter(({meta}) => meta.icon && !meta.skipMenu
+          && (!meta.requiresAuth || user) && (!meta.requiresAdmin || user?.isAdmin)),
+    }))
+    .filter(({items}) => items.length)
+})
 </script>
 
 <template>
@@ -59,8 +72,10 @@ onMounted(() => {
       </v-list>
     </template>
     <v-list nav density="compact">
-      <AppDrawerItem v-for="route in filteredRoutes" :key="route.name"
-                     :item="route"/>
+      <template v-for="group in menu" :key="group.heading">
+        <v-list-subheader v-if="group.heading">{{ group.heading }}</v-list-subheader>
+        <AppDrawerItem v-for="item in group.items" :key="item.name" :item="item"/>
+      </template>
     </v-list>
     <v-spacer/>
     <template #append>
@@ -90,9 +105,9 @@ onMounted(() => {
         width: 1em !important;
       }
 
-      .v-list-group {
-        --list-indent-size: 0px;
-        --prepend-width: 0px;
+      /* no room for headings in the rail; hidden, not removed, so the icons don't jump on hover */
+      .v-list-subheader__text {
+        opacity: 0;
       }
     }
   }
@@ -116,10 +131,6 @@ onMounted(() => {
     width: 1.2em !important;
     transition: all 0.2s;
     margin-right: -10px;
-  }
-
-  .v-list-group {
-    --prepend-width: 10px;
   }
 
   .v-list-item {

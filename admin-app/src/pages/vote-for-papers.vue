@@ -8,7 +8,6 @@ definePage({
   meta: {
     icon: 'mdi-home',
     title: 'Vote for papers',
-    drawerIndex: 0,
     skipMenu: true,
     layout: 'whole-page',
   },

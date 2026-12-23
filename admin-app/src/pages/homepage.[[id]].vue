@@ -27,7 +27,6 @@ definePage({
   meta: {
     icon: 'mdi-home',
     title: 'Homepage',
-    drawerIndex: 0,
     requiresAuth: true,
   },
 })

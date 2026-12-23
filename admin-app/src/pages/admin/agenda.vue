@@ -9,7 +9,6 @@ definePage({
   meta: {
     icon: 'mdi-calendar',
     title: 'Agenda Management',
-    drawerIndex: 1,
   },
 })
 
