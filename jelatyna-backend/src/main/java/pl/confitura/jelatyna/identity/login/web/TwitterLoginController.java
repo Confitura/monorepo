@@ -1,6 +1,7 @@
 package pl.confitura.jelatyna.identity.login.web;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.PERMANENT_REDIRECT;
 import static org.springframework.http.HttpStatus.TOO_MANY_REQUESTS;
 import static pl.confitura.jelatyna.platform.Profiles.FAKE_SECURITY;
@@ -19,8 +20,10 @@ import com.github.scribejava.core.model.OAuth1AccessToken;
 import com.github.scribejava.core.model.OAuth1RequestToken;
 import pl.confitura.jelatyna.platform.security.OAuthCallbackContextHolder;
 import pl.confitura.jelatyna.platform.web.ClientLimit;
+import pl.confitura.jelatyna.identity.login.domain.LoginNotMigratedException;
 import pl.confitura.jelatyna.identity.login.providers.twitter.TwitterService;
 import pl.confitura.jelatyna.identity.user.domain.TokenService;
+import pl.confitura.jelatyna.identity.user.domain.User;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -33,6 +36,9 @@ public class TwitterLoginController {
 
     // The admin app sends a 36-character UUID; the holder keeps the state until the callback.
     private static final int MAX_STATE_LENGTH = 128;
+
+    static final String LOGIN_NOT_MIGRATED = "X sign-in is being updated and does not know your X account yet, so please try"
+            + " again later. If you have signed in to Confitura with another provider before, you can still use that one.";
 
     private final OAuthCallbackContextHolder holder;
     private final TwitterService twitter;
@@ -71,7 +77,14 @@ public class TwitterLoginController {
             throw new ResponseStatusException(BAD_REQUEST, "Unknown or expired X sign-in");
         }
         OAuth1AccessToken accessToken = twitter.getAccessToken(new OAuth1RequestToken(token, context.secret()), verifier);
-        String code = tokenService.asToken(twitter.getUser(accessToken));
+        User user;
+        try {
+            user = twitter.getUser(accessToken);
+        } catch (LoginNotMigratedException e) {
+            // X sends the browser to this URL, so a refusal's body is the page the person sees.
+            return ResponseEntity.status(CONFLICT).body(LOGIN_NOT_MIGRATED);
+        }
+        String code = tokenService.asToken(user);
         String state = URLEncoder.encode(context.state(), StandardCharsets.UTF_8);
         String callbackUrl = "https://app.confitura.pl/login/twitter?state=" + state + "#access_token=" + code;
         return ResponseEntity

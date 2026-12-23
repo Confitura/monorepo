@@ -24,6 +24,11 @@ public class OAuthUserService {
     }
 
     private User createUserWithLogin(OAuthUserBase oauthUser) {
+        // V015 marks a Login keyed by a username with an @ until scripts/x-login-ids.sh finds its account id. The person
+        // may have renamed since, so any Login still waiting could be theirs.
+        if (loginRepository.existsByProviderAndExternalIdStartingWith(oauthUser.getSystem(), "@")) {
+            throw new LoginNotMigratedException();
+        }
         User user = userRepository.save(oauthUser.toUser());
         loginRepository.save(new Login(user, oauthUser.getSystem(), oauthUser.getExternalId()));
         return user;
