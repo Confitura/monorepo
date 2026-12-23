@@ -1,12 +1,17 @@
 package pl.confitura.jelatyna;
 
+import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -24,6 +29,7 @@ import pl.confitura.jelatyna.conference.registration.domain.MessageInfo;
 import pl.confitura.jelatyna.platform.web.WebConfiguration.CorsConfigurationProperties;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -43,11 +49,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("staging")
 @ContextConfiguration(initializers = StagingProfileTest.StagingVariables.class)
 @DirtiesContext
+@ExtendWith(OutputCaptureExtension.class)
 class StagingProfileTest {
 
     private static final String STAGING_DATABASE = "jelatyna_staging";
     private static final String PRODUCTION_DATABASE = "confitura";
     private static final PostgreSQLContainer postgres = BaseIntegrationTest.postgres;
+
+    @TempDir
+    static Path resourcesFolder;
 
     @Autowired
     ApplicationContext context;
@@ -105,6 +115,11 @@ class StagingProfileTest {
         assertThat(newsletterApi.getSubscribersCount()).isZero();
     }
 
+    @Test
+    void doesNotLogTheFakeAdminsToken(CapturedOutput output) {
+        assertThat(output).contains("saved fake users").doesNotContain("fake admin token");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"SPRING_DATASOURCE_URL", "SPRING_DATASOURCE_USERNAME", "SPRING_DATASOURCE_PASSWORD",
             "APP_JWT_SECRETKEY", "APP_CORS_ORIGINS", "RESOURCES_RESOURCES_BASE_URL"})
@@ -113,6 +128,15 @@ class StagingProfileTest {
         variables.remove(variable);
 
         assertThatThrownBy(() -> start(variables, "staging")).hasMessageContaining(variable);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"not-base64!", "dG9vLXNob3J0"})
+    void refusesToStartWithAMalformedJwtSecret(String secret) {
+        Map<String, Object> variables = variables(STAGING_DATABASE);
+        variables.put("APP_JWT_SECRETKEY", secret);
+
+        assertThatThrownBy(() -> start(variables, "staging")).hasRootCauseInstanceOf(JwtException.class);
     }
 
     @ParameterizedTest
@@ -150,7 +174,8 @@ class StagingProfileTest {
                 "SPRING_DATASOURCE_PASSWORD", postgres.getPassword(),
                 "APP_JWT_SECRETKEY", "c3RhZ2luZy1wcm9maWxlLXRlc3Qtc2VjcmV0LWtleS0zMi1ieXRlcw==",
                 "APP_CORS_ORIGINS", "https://admin.example,https://web.example",
-                "RESOURCES_RESOURCES_BASE_URL", "https://api.example/api"));
+                "RESOURCES_RESOURCES_BASE_URL", "https://api.example/api",
+                "RESOURCES_FOLDER", resourcesFolder.toString()));
     }
 
     private static void addVariables(ConfigurableApplicationContext context, Map<String, Object> variables) {
