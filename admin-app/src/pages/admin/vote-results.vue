@@ -2,6 +2,7 @@
 import type {DataTableHeaders} from '@/plugins/vuetify'
 import {results as fetchResults, setPreSelection as apiSetPreSelection, accept, reject} from '@/utils/api.ts'
 import type {VoteResult} from '@/utils/api'
+import {useEditionRows} from '@/composables/useEditionRows.ts'
 
 definePage({
   meta: {
@@ -18,7 +19,6 @@ interface Voter {
 const VOTERS_STORAGE_KEY = 'vote-results-voters'
 
 const search = ref('')
-const results = ref<VoteResult[]>([])
 const voters = ref<Voter[]>(loadVoters())
 const votersText = ref(voters.value.map(v => `${v.name}=${v.token}`).join('\n'))
 
@@ -111,16 +111,11 @@ function applyVoters() {
   reload()
 }
 
-const loading = ref(false)
-
-function reload() {
-  loading.value = true
-  const tokens = voters.value.map(v => v.token)
-  fetchResults({ query: { tokens: tokens.length ? tokens : undefined } })
-    .then(res => results.value = res.data ?? [])
-    .catch(e => console.error(e))
-    .finally(() => loading.value = false)
-}
+const {editions, year, pastYear, rows: results, loading, reload, pick, previewHref} =
+  useEditionRows<VoteResult>(year => {
+    const tokens = voters.value.map(v => v.token)
+    return fetchResults({ query: { tokens: tokens.length ? tokens : undefined, year } })
+  })
 
 function rowClass(item: VoteResult): string {
   if (item.preSelectionStatus === 'PRE_APPROVED') return 'pre-approved-row'
@@ -175,13 +170,21 @@ function toggleAccepted(item: VoteResult) {
       Notify.error('Failed to update status')
     })
 }
-
-onMounted(reload)
 </script>
 
 <template>
   <v-container fluid>
     <SectionHeading title="Vote results" class="mb-6" />
+    <v-select
+      v-model="year"
+      :items="editions"
+      item-title="name"
+      item-value="year"
+      label="Edition"
+      hide-details
+      class="mb-4"
+      @update:model-value="pick"
+    />
     <v-row>
       <v-col>
         <teleport to="#app-bar">
@@ -271,14 +274,15 @@ onMounted(reload)
           >
             <template #item.title="{ item }">
               <a
-                :href="`/admin/presentation-preview/${item.presentationId}`"
+                :href="previewHref(item.presentationId)"
                 target="_blank"
                 class="text-primary"
               >{{ item.title }}</a>
             </template>
             <template #item.flatSpeakers="{ item }">
               <template v-for="(speaker, i) in item.speakers" :key="speaker.id">
-                <RouterLink :to="`/homepage/${speaker.id}`" class="text-primary">{{ speaker.name }}</RouterLink><span v-if="i < item.speakers.length - 1">, </span>
+                <span v-if="pastYear">{{ speaker.name }}</span>
+                <RouterLink v-else :to="`/homepage/${speaker.id}`" class="text-primary">{{ speaker.name }}</RouterLink><span v-if="i < item.speakers.length - 1">, </span>
               </template>
               <v-chip v-if="item.speakerHasPreSelectedPresentation" color="blue" size="small" label class="ml-2">Speaker pre-approved</v-chip>
             </template>
@@ -289,7 +293,9 @@ onMounted(reload)
             <template #item.negativePercent="{ item }">{{ item.negativePercent }}%</template>
             <template #item.neutralPercent="{ item }">{{ item.neutralPercent }}%</template>
             <template #item.preSelectionStatus="{ item }">
+              <span v-if="pastYear">{{ preSelectionOptions.find(o => o.value === item.preSelectionStatus)?.title }}</span>
               <v-select
+                v-else
                 :model-value="item.preSelectionStatus"
                 :items="preSelectionOptions"
                 density="compact"
@@ -300,7 +306,9 @@ onMounted(reload)
               />
             </template>
             <template #item.preSelectionComment="{ item }">
+              <span v-if="pastYear">{{ item.preSelectionComment }}</span>
               <v-text-field
+                v-else
                 v-model="item.preSelectionComment"
                 density="compact"
                 variant="plain"
@@ -321,7 +329,9 @@ onMounted(reload)
               </span>
             </template>
             <template #item.accepted="{ item }">
+              <span v-if="pastYear">{{ item.accepted ? 'Accepted' : 'Reported' }}</span>
               <v-btn
+                v-else
                 :color="item.accepted ? 'green' : 'grey'"
                 :variant="item.accepted ? 'flat' : 'outlined'"
                 size="small"
