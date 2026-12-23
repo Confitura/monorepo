@@ -198,7 +198,15 @@ Until the two secrets below exist, OpenTofu plans nothing for staging.
 
    That PR's plan must only add resources under `module.staging`.
 3. Approve the `infra apply` run.
-4. In Coolify, start `staging database`, then deploy `staging gate`.
+4. In Coolify, start `staging database`, then deploy `staging gate`. Check that
+   all three addresses answer 401 before you deploy the applications:
+
+   ```bash
+   for host in staging staging-app staging-api; do
+     curl -s -o /dev/null -w "$host %{http_code}\n" "https://$host.confitura.pl/"
+   done
+   ```
+
 5. Once images tagged `staging` exist, deploy the backend, webpage and admin app.
 
 To change the login, change `GATE_USERS`, merge, and deploy `staging gate`

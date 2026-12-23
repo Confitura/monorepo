@@ -11,7 +11,8 @@ data "sops_file" "secrets" {
   source_file = "${path.module}/secrets.enc.yaml"
 
   lifecycle {
-    # Anyone past staging's gate can get an admin token there. With a shared key, production would accept it.
+    # With a shared key, production would accept the signature of a token issued on staging. Only looking up
+    # the token's user in production's database would then be left to refuse it.
     postcondition {
       condition = nonsensitive(
         lookup(self.data, "staging.APP_JWT_SECRETKEY", "") != lookup(self.data, "backend.APP_JWT_SECRETKEY", null)
