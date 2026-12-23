@@ -30,6 +30,8 @@ The countdown (`components/TheTimer.vue`, commented out in the banner) reads the
 
 - **`components/home/MainBanner.vue`** — the slogan (`We are working on the July 2027 edition!`) and the venue
   (`ADN Conference Center, Grzybowska 56`).
+- **`components/home/main-banner/YtVideo.vue`** — the embedded YouTube video is the last edition's aftermovie
+  (now 2026's); swap the video id in the `src`.
 - **`pages/index.vue`** — the structured data (JSON-LD) search engines read: `name`, `startDate`, `endDate` (with
   Warsaw's UTC offset), and `location` (address and `geo`) if the venue moves.
 - **`public/og-image.png`** — the share image of every page has the dates and venue drawn into it.
@@ -72,10 +74,15 @@ If the date or venue changes, all of these must change together, or calendars ge
   Empty it if the past year added sponsors there.
 - **Admin app → Partners**: partners are not per Edition, so unpublish the past year's sponsors.
 
-## 4. Archive navigation
+## 4. Archive link & hidden pages
 
 - **`components/TheMenu.vue`**: the menu links the last edition's archive (`2026`, `http://2026.confitura.pl/`).
   Point the label and the link at the year being replaced, once that site is up.
+- Hidden after the 2026 edition; restore each once the new edition has content for it, and hide it again after
+  the conference:
+  - `components/TheMenu.vue`: the `tickets`, `schedule`, `speakers`, `presentations` and `workshops` links are
+    commented out (#847), and the `partners` link (`/partners`) is removed (#841),
+  - `pages/index.vue`: the partners section, `<HomePartners />` above `<HomeInvitePartners/>`, is removed (#841).
 
 ## 5. SEO titles & descriptions (mechanical, site-wide)
 
