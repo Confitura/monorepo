@@ -46,6 +46,7 @@ Still to do:
 infra/
   .sops.yaml                      age public key + encryption rules
   modules/coolify-app/            the shared shape of a Confitura application
+  modules/staging/                the staging site, see Staging below
   production/
     versions.tf                   provider pins + the B2 state backend
     providers.tf                  Coolify endpoint; token comes from the env
@@ -161,6 +162,55 @@ until a reviewer clicks *Review deployments → Approve* on it. Read the plan
 comment on the merged PR before approving. To apply without a merge (e.g. to
 correct drift), start `infra apply` by hand from the Actions tab; it waits for
 the same approval.
+
+## Staging
+
+One shared copy of the site for trying out a change, running the images tagged
+`staging`. It has its own Docker network, database and sign-in key, and every
+start of its backend wipes that database and fills it with demo data.
+
+| Address | What answers |
+| --- | --- |
+| https://staging.confitura.pl/ | `webpage`; its data files come from the staging backend, under `/api/resources/` |
+| https://staging-app.confitura.pl/ | `admin-app`, with the backend under `/api/` |
+| https://staging-api.confitura.pl/ | `jelatyna-backend`, for calling the API directly |
+
+All three point at one nginx container, the gate; the applications have no
+address of their own. The gate asks for a shared login once per address and
+then sets a cookie that stands in for it. That leaves the `Authorization` header
+to the admin app's own token, which is why the admin app calls the API on its
+own address: a browser sends the cookie only there. A script calling the API
+needs that cookie as well as its token.
+
+### Turning it on
+
+Until the two secrets below exist, OpenTofu plans nothing for staging.
+
+1. In DNS, point `staging`, `staging-app` and `staging-api` (`.confitura.pl`) at
+   the server `app.confitura.pl` points at.
+2. Run `sops infra/production/secrets.enc.yaml`, add this group, and merge it:
+
+   ```yaml
+   staging:
+     GATE_USERS: '...'        # the line `htpasswd -nB <user>` prints; use a long random password
+     APP_JWT_SECRETKEY: '...' # `openssl rand -base64 32`; never production's
+   ```
+
+   That PR's plan must only add resources under `module.staging`.
+3. Approve the `infra apply` run.
+4. In Coolify, start `staging database`, then deploy `staging gate`.
+5. Once images tagged `staging` exist, deploy the backend, webpage and admin app.
+
+To change the login, change `GATE_USERS`, merge, and deploy `staging gate`
+again. Everyone then has to log in again.
+
+### What the images need
+
+The admin app's image has its addresses baked in. Build it with
+`VITE_API_URL=https://staging-app.confitura.pl/api` and
+`VITE_SELF_URL=https://staging-app.confitura.pl`. The other two images need
+nothing special. The output `staging_application_uuids` has the ids for Coolify's
+deploy endpoint.
 
 ## Running tofu by hand
 

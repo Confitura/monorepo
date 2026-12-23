@@ -38,6 +38,7 @@ variable "app" {
 
     # ---- Routing ------------------------------------------------------
     domains                = optional(string) # comma-separated full URLs
+    autogenerate_domain    = optional(bool)   # create-only; the provider defaults it to true
     noindex_domains        = optional(list(string))
     redirect               = optional(string)
     force_domain_override  = optional(bool)
