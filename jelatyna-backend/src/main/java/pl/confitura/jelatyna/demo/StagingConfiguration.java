@@ -1,21 +1,23 @@
 package pl.confitura.jelatyna.demo;
 
-import lombok.extern.slf4j.Slf4j;
+import org.flywaydb.core.api.callback.BaseCallback;
+import org.flywaydb.core.api.callback.Callback;
+import org.flywaydb.core.api.callback.Context;
+import org.flywaydb.core.api.callback.Event;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
-import pl.confitura.jelatyna.conference.dashboard.domain.NewsletterApi;
-import pl.confitura.jelatyna.conference.registration.domain.MailSender;
 
 import java.util.List;
 
 import static pl.confitura.jelatyna.platform.Profiles.STAGING;
 
-@Slf4j
 @Configuration
 @Profile(STAGING)
 class StagingConfiguration {
@@ -36,15 +38,22 @@ class StagingConfiguration {
         };
     }
 
-    // These two replace Mandrill and Listmonk, whose configurations are off under staging.
+    // The environment variables could name production's database by mistake, so every clean checks it first.
     @Bean
-    MailSender mailSender() {
-        return (mailType, messageInfo) -> log.info("Not sending {} to {}: staging sends no mail",
-                mailType, messageInfo.maskedEmail());
-    }
+    Callback requireStagingDatabase() {
+        return new BaseCallback() {
+            @Override
+            public boolean supports(Event event, Context context) {
+                return event == Event.BEFORE_CLEAN;
+            }
 
-    @Bean
-    NewsletterApi newsletterApi() {
-        return () -> 0;
+            @Override
+            public void handle(Event event, Context context) {
+                String database = new JdbcTemplate(new SingleConnectionDataSource(context.getConnection(), true))
+                        .queryForObject("SELECT current_database()", String.class);
+                Assert.state(database.contains(STAGING), () -> "The staging profile wipes its database on every start, "
+                        + "so the database's name must contain \"staging\"; this one is \"" + database + "\"");
+            }
+        };
     }
 }

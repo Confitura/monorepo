@@ -5,10 +5,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
-import static pl.confitura.jelatyna.platform.Profiles.STAGING;
+import static pl.confitura.jelatyna.platform.Profiles.FAKE_OUTBOUND;
 
 @Configuration
-@Profile("!" + STAGING)
+@Profile("!" + FAKE_OUTBOUND)
 @EnableConfigurationProperties(MailConfigurationProperties.class)
 class MandrillConfiguration {
 
