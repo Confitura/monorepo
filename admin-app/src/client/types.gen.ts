@@ -1940,7 +1940,9 @@ export type UpdatePartnerResponse = UpdatePartnerResponses[keyof UpdatePartnerRe
 export type GetAllPresentationsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        year?: number;
+    };
     url: '/presentations';
 };
 
@@ -2188,7 +2190,9 @@ export type GetRatingStatusResponse = GetRatingStatusResponses[keyof GetRatingSt
 export type RatesData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        year?: number;
+    };
     url: '/ratings';
 };
 
@@ -2909,6 +2913,7 @@ export type ResultsData = {
     path?: never;
     query?: {
         tokens?: Array<string>;
+        year?: number;
     };
     url: '/votes/results';
 };

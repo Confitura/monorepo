@@ -3,6 +3,7 @@ package pl.confitura.jelatyna.conference.presentation.web;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
@@ -17,6 +18,8 @@ import pl.confitura.jelatyna.conference.rating.domain.RateValue;
 import java.time.Instant;
 import java.time.LocalDate;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;
@@ -26,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.admin;
 
-// Admin pages show only the Current Edition (ADR-0004).
+// Admin lists cover the Current Edition unless the request names another one's year (ADR-0004).
 @Transactional
 class AdminPresentationListsTest extends BaseIntegrationTest {
 
@@ -73,6 +76,44 @@ class AdminPresentationListsTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].presentationId", hasItem(currentTalk.getId())))
                 .andExpect(jsonPath("$[*].presentationId", not(hasItem(pastTalk.getId()))));
+    }
+
+    @Test
+    void adminListsAPastEditionsTalksAndWorkshops() throws Exception {
+        mockMvc.perform(get("/presentations").param("year", "2025").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id", containsInAnyOrder(pastTalk.getId(), pastWorkshop.getId())));
+    }
+
+    @Test
+    void adminReadsAPastEditionsRates() throws Exception {
+        rateRepository.save(new Rate().setValue(RateValue.AWESOME).setReviewerToken("A").setPresentation(currentTalk));
+        rateRepository.save(new Rate().setValue(RateValue.BAD).setReviewerToken("A").setPresentation(pastTalk));
+        rateRepository.save(new Rate().setValue(RateValue.GREAT).setReviewerToken("A").setPresentation(pastWorkshop));
+
+        mockMvc.perform(post("/ratings").param("year", "2025").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].presentationId", contains(pastWorkshop.getId(), pastTalk.getId())));
+    }
+
+    @Test
+    void anUnknownYearIsNotFound() throws Exception {
+        mockMvc.perform(get("/presentations").param("year", "1999").with(admin()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/ratings").param("year", "1999").with(admin()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void onlyAdminsMayNameAYear() throws Exception {
+        for (RequestPostProcessor nonAdmin : SecurityHelper.nonAdmins()) {
+            mockMvc.perform(get("/presentations").with(nonAdmin))
+                    .andExpect(status().isOk());
+            mockMvc.perform(get("/presentations").param("year", "2025").with(nonAdmin))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(post("/ratings").param("year", "2025").with(nonAdmin))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     private Presentation presentation(String title, Edition edition, boolean workshop) {

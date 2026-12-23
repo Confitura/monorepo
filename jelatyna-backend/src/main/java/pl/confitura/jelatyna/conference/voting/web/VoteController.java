@@ -21,6 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
 import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.conference.voting.domain.Vote;
@@ -115,17 +116,19 @@ public class VoteController {
     @GetMapping("/votes/results")
     @ResponseBody
     @Transactional
-    public List<VoteResult> results(@RequestParam(required = false) List<String> tokens) {
+    public List<VoteResult> results(@RequestParam(required = false) List<String> tokens,
+                                    @RequestParam(required = false) Integer year) {
+        Edition edition = editionRepository.findByYearOrCurrent(year)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Set<String> selectedTokens = tokens == null ? Set.of() : new HashSet<>(tokens);
 
-        Set<String> preSelectedSpeakerIds = presentationRepository.findAllInCurrentEdition().stream()
+        Set<String> preSelectedSpeakerIds = presentationRepository.findByEdition(edition).stream()
                 .filter(presentation -> presentation.getPreSelectionStatus() == PreSelectionStatus.PRE_APPROVED)
                 .flatMap(presentation -> presentation.getSpeakers().stream())
                 .map(User::getId)
                 .collect(Collectors.toSet());
 
-        Map<String, List<Vote>> votesByPresentation = StreamSupport
-                .stream(voteRepository.findAllInCurrentEdition().spliterator(), false)
+        Map<String, List<Vote>> votesByPresentation = voteRepository.findByPresentationEdition(edition).stream()
                 .filter(vote -> vote.getRate() != null)
                 .collect(Collectors.groupingBy(vote -> vote.getPresentation().getId()));
 

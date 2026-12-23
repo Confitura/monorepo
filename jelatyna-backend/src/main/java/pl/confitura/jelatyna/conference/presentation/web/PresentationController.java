@@ -10,7 +10,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
+import pl.confitura.jelatyna.conference.edition.domain.EditionRepository;
 import pl.confitura.jelatyna.conference.presentation.domain.Presentation;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRepository;
 import pl.confitura.jelatyna.conference.presentation.domain.Tag;
@@ -28,6 +30,7 @@ public class PresentationController {
     private final PresentationRepository repository;
     private final UserRepository userRepository;
     private final TagRepository tagRepository;
+    private final EditionRepository editionRepository;
     private final Security security;
 
 
@@ -95,10 +98,16 @@ public class PresentationController {
         return ResponseEntity.ok(tagRepository.findAll());
     }
 
+    /**
+     * Admins get every talk and workshop of the given year's Edition, the Current one without a year; everyone
+     * else gets the accepted ones and may not name a year.
+     */
+    @PreAuthorize("#year == null || @security.isAdmin()")
     @GetMapping("/presentations")
-    public ResponseEntity<List<FullPresentation>> getAllPresentations() {
+    public ResponseEntity<List<FullPresentation>> getAllPresentations(@RequestParam(required = false) Integer year) {
         List<Presentation> presentations = security.isAdmin()
-                ? repository.findAllInCurrentEdition()
+                ? repository.findByEdition(editionRepository.findByYearOrCurrent(year)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)))
                 : repository.findAccepted();
         return ResponseEntity.ok(presentations.stream().map(FullPresentation::new).collect(toList()));
     }

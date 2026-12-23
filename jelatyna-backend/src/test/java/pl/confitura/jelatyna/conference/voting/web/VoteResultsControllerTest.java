@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.conference.edition.domain.Edition;
@@ -141,6 +142,36 @@ class VoteResultsControllerTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.presentationId=='" + thisYears.getId() + "')].speakerHasPreSelectedPresentation",
                         contains(false)));
+    }
+
+    @Test
+    void adminGetsAPastEditionsResults() throws Exception {
+        //given a speaker with a pre-approved and a voted talk in the past Edition
+        Edition past = pastEdition();
+        User speaker = userRepository.save(new User().setName("Returning Speaker"));
+        createPresentation("Pre-approved Talk", speaker).setEdition(past)
+                .setPreSelectionStatus(PreSelectionStatus.PRE_APPROVED);
+        Presentation pastTalk = createPresentation("Last Year's Talk", speaker).setEdition(past);
+        voteRepository.saveAll(List.of(vote("A", 1), new Vote().setToken("A").setRate(1).setPresentation(pastTalk)));
+
+        mockMvc.perform(get("/votes/results").param("year", "2025").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].presentationId", contains(pastTalk.getId())))
+                .andExpect(jsonPath("$[0].speakerHasPreSelectedPresentation").value(true));
+    }
+
+    @Test
+    void resultsOfAnUnknownYearAreNotFound() throws Exception {
+        mockMvc.perform(get("/votes/results").param("year", "1999").with(admin()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void onlyAdminsMayGetAPastEditionsResults() throws Exception {
+        for (RequestPostProcessor nonAdmin : SecurityHelper.nonAdmins()) {
+            mockMvc.perform(get("/votes/results").param("year", "2025").with(nonAdmin))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     private Edition pastEdition() {
