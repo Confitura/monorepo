@@ -3,9 +3,12 @@ name: dependabot auto-merge
 on:
   pull_request:
 
-# Auto-merge is enabled with the AUTO_MERGE_TOKEN PAT (described in factory-auto-merge.yml) so the
-# merge triggers master's workflows; GITHUB_TOKEN only reads. Dependabot runs read secrets from the
-# Dependabot store, so the PAT is added under Settings → Secrets and variables → Dependabot too.
+# Auto-merge is enabled with the AUTO_MERGE_TOKEN PAT, not GITHUB_TOKEN (which only reads here): a
+# merge enabled with GITHUB_TOKEN triggers no workflows, so master would get no deploy-images,
+# run-tests or check-builds. Create a fine-grained PAT for this repository only with Contents, Pull
+# requests and Workflows (GitHub refuses to merge a PR changing .github/workflows without it) set to
+# read and write. Dependabot runs read secrets from the Dependabot store, so add it as
+# AUTO_MERGE_TOKEN under Settings → Secrets and variables → Dependabot.
 permissions:
   contents: read
   pull-requests: read
@@ -26,7 +29,7 @@ jobs:
           steps.metadata.outputs.update-type == 'version-update:semver-patch'
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::The AUTO_MERGE_TOKEN secret is missing from the Dependabot store: add the PAT described in .github/workflows/factory-auto-merge.yml under Settings → Secrets and variables → Dependabot"
+            echo "::error::The AUTO_MERGE_TOKEN secret is missing from the Dependabot store: add the PAT described in .github/workflows/dependabot-auto-merge.yml under Settings → Secrets and variables → Dependabot"
             exit 1
           fi
           gh pr merge --auto --squash "$PR_URL"

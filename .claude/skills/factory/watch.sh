@@ -5,14 +5,11 @@ export GIT_OPTIONAL_LOCKS=0
 cd "$(dirname "$0")" && cd "$(git rev-parse --show-toplevel)" || exit 1
 
 pr_filter='def n($s): map(select(. == $s)) | length;
-.[] | select(.headRefName | startswith("factory/")) | .headRefOid as $head
+.[] | select(.headRefName | startswith("factory/"))
 | [.statusCheckRollup[] | .state // (if .status == "COMPLETED" then .conclusion else "PENDING" end)
    | if test("SUCCESS|NEUTRAL|SKIPPED") then "passing" elif test("PENDING|EXPECTED") then "pending" else "failing" end] as $ci
-| ([.comments[] | select(.author.login == "macroscopeapp") | .body | select(contains("**Verdict:**"))] | last // "") as $verdict
 | "#\(.number) \(.title)",
   "    CI \($ci | n("passing")) passing, \($ci | n("failing")) failing, \($ci | n("pending")) pending"
-  + " · Macroscope \(if any(.reviews[]; .author.login == "macroscopeapp" and .state == "APPROVED" and .commit.oid == $head) then "approved"
-     elif ($verdict | contains("Needs human approval")) then "needs human" else "pending" end)"
   + " · \(.mergeable | ascii_downcase)"'
 
 # gh at most once a minute, cached between redraws; timeout keeps a slow network from stalling the loop; a missing timeout fails fast (no fallback can stop gh, a Go binary that ignores SIGALRM).
@@ -21,7 +18,7 @@ refresh_prs() {
   [ $((SECONDS - prs_at)) -ge 60 ] || return
   prs_at=$SECONDS
   if out=$(timeout 20 gh pr list --state open \
-      --json number,title,headRefName,headRefOid,mergeable,statusCheckRollup,reviews,comments \
+      --json number,title,headRefName,mergeable,statusCheckRollup \
       --jq "$pr_filter" 2>/dev/null); then
     prs=${out:-none}
   else
