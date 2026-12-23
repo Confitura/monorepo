@@ -102,6 +102,23 @@ GitHub Actions (`.github/workflows/run-tests.yml`) runs on pushes to `master` an
 
 Each workflow ends in an aggregator job — `all-tests-passed` and `all-builds-passed` — that fails if any job failed and passes if they passed or were skipped. These two are the required checks on `master`.
 
+### Preview a PR
+
+The label `preview` puts a PR on the shared staging site (`infra/README.md`, "Staging"): https://staging.confitura.pl and https://staging-app.confitura.pl, behind the shared staging login. `.github/workflows/deploy-preview.yml` builds all three images from the PR merged into its base, pushes them as `staging`, redeploys the staging apps and comments the address once.
+
+- **One PR at a time.** The PR labelled last has staging, and the workflow takes the label off every other PR, so a push to an older one cannot take staging back. Label the older PR again to return to it. Taking the label off only stops updates; staging keeps running the last deployed PR.
+- **Each push to the labelled PR deploys it again**, which wipes staging's demo data. Any base branch works, so stacked PRs do too. Nothing runs while the PR conflicts with its base.
+- **Forks never deploy.** Dependabot's own pushes don't either, because they get no repository secrets: take the label off its PR and add it again.
+- **What is on staging:** the last successful deployment in the repo's `staging` environment on GitHub. A red or cancelled `deploy` job may have left a mix of two PRs, so run it again. Green means Coolify accepted all three deployments; whether the apps then started shows only in Coolify.
+
+**Setup, once staging runs** (each run stops with a message until the last two exist):
+
+1. The label: `gh label create preview --description "Deploy this PR to staging"`.
+2. The repository secret `COOLIFY_TOKEN_STAGING`: a Coolify token with only the `deploy` permission, limited to the three staging applications (Coolify 4.6 or newer; an older one can only issue tokens for the whole team, production included).
+3. The repository variable with the apps' ids, from `infra/production` after `tofu init`: `gh variable set STAGING_APPLICATION_UUIDS --body "$(tofu output -json staging_application_uuids)"`.
+
+**What protects production:** the PR's code is built in jobs without secrets or write access, and the job that deploys runs none of it, pushes only the tag `staging` and has only the staging token. Nothing stops someone who can push a branch here from editing the workflow in that branch: GitHub lets any workflow in the repo push any tag of these images and read the repository secret `COOLIFY_TOKEN`, production's. Moving that secret into an environment limited to `master` would close the second hole.
+
 ## Pull requests
 
 A PR description must stand on its own: the chat or Backlog.md task behind it will be forgotten or deleted, so every "why is it done this way?" has to be answerable from the PR alone. Applies to every PR — by hand, in a Claude session, or from `/factory`.
