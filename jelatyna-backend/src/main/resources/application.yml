@@ -15,7 +15,7 @@ spring:
     name: jelatyna-backend
   profiles:
     group:
-      staging: fake-db,fake-security
+      staging: fake-db,fake-security,fake-outbound
   datasource:
     url: jdbc:postgresql://localhost:5432/jelatyna
     username: jelatyna
