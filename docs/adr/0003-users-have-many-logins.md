@@ -63,5 +63,8 @@ header, so the callback cannot tell who is already signed in. The admin app sent
 - A merge can break a public speaker URL (`/speakers/{id}`) when the absorbed User was the
   published speaker; in an admin merge the admin avoids it by keeping that User as the
   survivor.
-- Twitter Logins stay keyed by username, as before, so a Twitter rename still produces a
-  new Login.
+- X (Twitter) Logins are keyed by X's numeric account id, which stays the same when a
+  person renames. They were first keyed by username; migration V015 marks those as
+  `@username`, and `scripts/x-login-ids.sh` looks their ids up for review and describes the
+  steps. Until none is left, an X sign-in that matches no Login is refused and creates no
+  User: the person may have renamed, so any marked Login could be theirs.

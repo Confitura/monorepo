@@ -12,6 +12,7 @@ import com.github.scribejava.core.model.OAuth1RequestToken;
 import com.github.scribejava.core.model.OAuthRequest;
 import com.github.scribejava.core.model.Response;
 import com.github.scribejava.core.oauth.OAuth10aService;
+import pl.confitura.jelatyna.identity.login.domain.LoginNotMigratedException;
 import pl.confitura.jelatyna.identity.login.domain.OAuthUserService;
 import pl.confitura.jelatyna.identity.user.domain.User;
 
@@ -48,17 +49,19 @@ public class TwitterService {
 
     public User getUser(OAuth1AccessToken accessToken) {
         try {
-            return oauthUserService.mapToUser(doGetUser(accessToken));
+            return oauthUserService.mapToUser(mapToUser(fetchProfile(accessToken)));
+        } catch (LoginNotMigratedException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException("Exception while validating a user", e);
         }
     }
 
-    private TwitterUser doGetUser(OAuth1AccessToken accessToken) throws Exception {
+    protected String fetchProfile(OAuth1AccessToken accessToken) throws Exception {
         OAuthRequest request = new OAuthRequest(GET, "https://api.twitter.com/1.1/account/verify_credentials.json");
         service.signRequest(accessToken, request);
         Response response = service.execute(request);
-        return mapToUser(response.getBody());
+        return response.getBody();
     }
 
     private TwitterUser mapToUser(String body) throws java.io.IOException {
