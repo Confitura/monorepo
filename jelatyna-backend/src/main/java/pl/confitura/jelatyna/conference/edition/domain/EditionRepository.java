@@ -5,6 +5,7 @@ import org.springframework.data.repository.Repository;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface EditionRepository extends Repository<Edition, String> {
 
@@ -20,6 +21,13 @@ public interface EditionRepository extends Repository<Edition, String> {
     Edition findById(String id);
 
     boolean existsByYear(int year);
+
+    Optional<Edition> findByYear(int year);
+
+    // The Current Edition when no year is given; empty when no Edition has the given year.
+    default Optional<Edition> findByYearOrCurrent(Integer year) {
+        return year == null ? Optional.of(findCurrent()) : findByYear(year);
+    }
 
     List<Edition> findAllByOrderByYearDesc();
 

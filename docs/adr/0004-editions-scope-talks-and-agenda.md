@@ -51,8 +51,10 @@ that read their own frozen dump folders.
 
 - The previous Archive freezes at the switch. Change admins and volunteers for the new
   year after switching, or the past Archive loses the people who organised it.
-- Admin pages show only the Current Edition. Looking at past years in the admin app is
-  left for later.
+- Admin pages show the Current Edition. The reads behind the presentations, vote results
+  and rates pages also take a past Edition's year, for admins only; no write takes one.
+  The other admin pages stay on the Current Edition: a past agenda is already public in
+  its Archive.
 - Past Editions' talks are read-only for speakers, who see them through an Edition picker
   that appears only when they have talks outside the Current Edition.
 - A migration creates Edition 2026 as current, with prod's C4P period at the time, and
