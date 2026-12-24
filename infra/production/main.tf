@@ -9,6 +9,17 @@
 # on, and keep the bucket private.
 data "sops_file" "secrets" {
   source_file = "${path.module}/secrets.enc.yaml"
+
+  lifecycle {
+    # With a shared key, production would accept the signature of a token issued on staging. Only looking up
+    # the token's user in production's database would then be left to refuse it.
+    postcondition {
+      condition = nonsensitive(
+        lookup(self.data, "staging.APP_JWT_SECRETKEY", "") != lookup(self.data, "backend.APP_JWT_SECRETKEY", null)
+      )
+      error_message = "staging.APP_JWT_SECRETKEY must not be production's backend.APP_JWT_SECRETKEY."
+    }
+  }
 }
 
 locals {
@@ -32,4 +43,18 @@ module "app" {
   env_vars             = try(each.value.env_vars, {})
   secret_env_vars      = local.secrets_for[each.key]
   secret_env_var_flags = try(each.value.secret_env_var_flags, {})
+}
+
+# Staging exists once both of its secrets do, so until then the plan for production stays as it was.
+module "staging" {
+  source = "../modules/staging"
+  count = alltrue([
+    for name in ["staging.APP_JWT_SECRETKEY", "staging.GATE_USERS"] :
+    contains(nonsensitive(keys(data.sops_file.secrets.data)), name)
+  ]) ? 1 : 0
+
+  project_uuid   = var.applications.backend.app.project_uuid
+  server_uuid    = var.applications.backend.app.server_uuid
+  gate_users     = data.sops_file.secrets.data["staging.GATE_USERS"]
+  jwt_secret_key = data.sops_file.secrets.data["staging.APP_JWT_SECRETKEY"]
 }
