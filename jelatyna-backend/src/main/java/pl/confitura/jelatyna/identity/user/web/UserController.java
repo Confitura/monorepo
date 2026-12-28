@@ -47,12 +47,11 @@ public class UserController {
     )
     @Transactional
     @PreAuthorize("@security.isOwner(#userId)")
-    public String storeUserProfilePicture(@RequestParam("file") MultipartFile file, @PathVariable String userId) throws IOException {
+    public void storeUserProfilePicture(@RequestParam("file") MultipartFile file, @PathVariable String userId) throws IOException {
         User user = repository.findById(userId);
         String path = storage.storePhoto(user.getId(), file, "photos");
         user.setPhoto(path);
         repository.save(user);
-        return user.getPhoto();
     }
 
     @GetMapping("/users/search/admins")

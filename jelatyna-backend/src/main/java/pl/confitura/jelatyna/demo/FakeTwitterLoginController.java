@@ -40,7 +40,7 @@ public class FakeTwitterLoginController {
     }
 
     @GetMapping("/callback")
-    public ResponseEntity<String> doLoginWithTwitter(
+    public ResponseEntity<Void> doLoginWithTwitter(
             @RequestParam("redirect_uri") String redirectUri,
             @RequestParam("state") String state) {
         User user = getUser();
