@@ -7,6 +7,8 @@ import { Notify } from '@/stores/notification'
 
 const route = useRoute()
 const presentationId = (route.params as { id?: string }).id as string
+// Set only by the links of a past Edition's pages, so the talk is read-only.
+const pastYear = route.query.year ? Number(route.query.year) : undefined
 
 const loading = ref(true)
 const actionLoading = ref(false)
@@ -28,7 +30,7 @@ const languageCodes: Record<string, [string, string]> = {
 async function loadData() {
   try {
     // There is no get-by-id in PresentationControllerApi, fetch all and find one
-    const presList = await getAllPresentations()
+    const presList = await getAllPresentations({ query: { year: pastYear } })
     const items = presList.data || []
     presentation.value = (items as FullPresentation[]).find(p => p.id === presentationId) || null
   } catch (e) {
@@ -89,7 +91,7 @@ onMounted(() => {
         <div class="d-flex justify-space-between align-end mb-6">
           <SectionHeading title="Presentation preview" />
           <!-- the one page-level action: approving, or taking the approval back -->
-          <template v-if="presentation">
+          <template v-if="presentation && !pastYear">
             <v-btn
               v-if="presentation.status !== 'accepted'"
               :loading="actionLoading"

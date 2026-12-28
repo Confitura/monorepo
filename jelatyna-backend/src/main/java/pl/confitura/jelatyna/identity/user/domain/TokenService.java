@@ -10,7 +10,6 @@ import java.util.Optional;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import jakarta.validation.constraints.NotBlank;
-import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import io.jsonwebtoken.Claims;
@@ -26,15 +25,20 @@ import javax.crypto.SecretKey;
 
 
 @Slf4j
-@RequiredArgsConstructor
 public class TokenService {
 
     // OpenID Connect's name for when the person authenticated, in seconds since the epoch. Unlike iat it
     // survives refreshing, so it proves a fresh sign-in (ADR-0003).
     private static final String AUTH_TIME = "auth_time";
 
-    private final JwtProperties properties;
+    private final SecretKey key;
     private final Speakers speakers;
+
+    TokenService(JwtProperties properties, Speakers speakers) {
+        // Decoded here so that a malformed secret stops the start instead of breaking every sign-in.
+        this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(properties.secretKey()));
+        this.speakers = speakers;
+    }
 
     /** A token for a person who has just signed in with a provider. */
     public String asToken(User user) {
@@ -54,12 +58,12 @@ public class TokenService {
                 .subject(user.getName())
                 .issuedAt(new Date())
                 .expiration(Date.from(LocalDateTime.now().plusMonths(12).toInstant(ZoneOffset.UTC)))
-                .signWith(getKey())
+                .signWith(key)
                 .compact();
     }
 
     public JelatynaPrincipal toUser(String token) {
-        return Jwts.parser().verifyWith(getKey()).build()
+        return Jwts.parser().verifyWith(key).build()
                 .parse(token).accept(new JwtHandlerAdapter<>() {
 
                     @Override
@@ -80,7 +84,7 @@ public class TokenService {
     /** The id of the User a genuine token names, provided the person signed in at most {@code maxAge} ago. */
     public Optional<String> userIdIfSignedInWithin(String token, Duration maxAge) {
         try {
-            Claims claims = Jwts.parser().verifyWith(getKey()).build().parseSignedClaims(token).getPayload();
+            Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
             Instant authTime = authTime(claims);
             if (authTime == null || authTime.isBefore(Instant.now().minus(maxAge))) {
                 return Optional.empty();
@@ -94,11 +98,6 @@ public class TokenService {
     private static Instant authTime(Claims claims) {
         Long seconds = claims.get(AUTH_TIME, Long.class);
         return seconds == null ? null : Instant.ofEpochSecond(seconds);
-    }
-
-    private SecretKey getKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(properties.secretKey());
-        return Keys.hmacShaKeyFor(keyBytes);
     }
 
     @ConfigurationProperties(prefix = "app.jwt")

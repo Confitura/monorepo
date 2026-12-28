@@ -48,6 +48,7 @@ vi.mock('@/utils/api.ts', () => {
   return {
     // presentations & workshops
     getAllPresentations: ok([]),
+    getAllEditions: ok([]),
     getAllTags: ok([]),
     getCospeakers: ok([]),
     getPresentation: ok({}),
