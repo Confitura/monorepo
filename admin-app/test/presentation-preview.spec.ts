@@ -14,12 +14,12 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/utils/api.ts', () => api)
 
-async function mountPreview() {
+async function mountPreview(query = '') {
   const router = createRouter({
     history: createWebHistory(),
     routes: [{ path: '/admin/presentation-preview/:id?', component: PresentationPreview }],
   })
-  await router.push('/admin/presentation-preview/p1')
+  await router.push(`/admin/presentation-preview/p1${query}`)
 
   const wrapper = mount(PresentationPreview, {
     global: {
@@ -99,5 +99,16 @@ describe('admin presentation preview', () => {
     expect(tags.map((tag) => tag.text())).toEqual(expect.arrayContaining(['Workshop', 'PL']))
     expect(wrapper.get('[title="In Polish"]').classes()).toContain('mono')
     expect(wrapper.findAll('.mono').map((mono) => mono.text())).toEqual(expect.arrayContaining(['90', '120']))
+  })
+
+  it("shows a past Edition's talk with no way to change its acceptance", async () => {
+    api.getAllPresentations.mockResolvedValue({ data: [{ id: 'p1', title: 'Java 8 in anger', status: 'accepted' }] })
+    api.getCospeakers.mockResolvedValue({ data: [] })
+
+    const wrapper = await mountPreview('?year=2025')
+
+    expect(api.getAllPresentations).toHaveBeenLastCalledWith({ query: { year: 2025 } })
+    expect(wrapper.text()).toContain('Java 8 in anger')
+    expect(wrapper.findAll('button')).toEqual([])
   })
 })

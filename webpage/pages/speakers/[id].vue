@@ -58,7 +58,10 @@ import {useScheduledPresentationIds} from '~/composables/useScheduledPresentatio
 import { computed } from 'vue'
 
 let route = useRoute()
-let {data: speaker} = useArchiveFetch(`/users/${route.params.id}/public.json`)
+let {data: speaker, error} = await useArchiveFetch(`/users/${route.params.id}/public.json`)
+if (error.value?.statusCode === 404) {
+  throw createError({statusCode: 404, statusMessage: 'Speaker not found', fatal: true})
+}
 
 const scheduledIds = useScheduledPresentationIds()
 const icalUrl = (id: string) => `https://api.confitura.pl/api/agenda/ical/presentation/${id}`

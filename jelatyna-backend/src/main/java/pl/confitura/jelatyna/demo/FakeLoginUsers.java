@@ -37,6 +37,7 @@ public class FakeLoginUsers {
     private final PresentationRepository presentationRepository;
     private final EditionRepository editionRepository;
     private final TokenService tokenService;
+    private final boolean logAdminToken;
 
     public User getBySystem(String provider) {
         User user = bySystem.get(provider);
@@ -63,8 +64,10 @@ public class FakeLoginUsers {
                 presentationRepository.save(Presentation.from(new WorkshopRequest("test", "test", "description", "begingner", "Polish", new String[]{"java"}, false, 12.20, 45, 21), FAKE_SPEAKER, Set.of()).setEdition(edition));
             }
 
-            String token = tokenService.asToken(FAKE_ADMIN);
-            log.info("fake admin token ===================\n{}\n====================", token);
+            if (logAdminToken) {
+                String token = tokenService.asToken(FAKE_ADMIN);
+                log.info("fake admin token ===================\n{}\n====================", token);
+            }
         } catch (Exception e) {
             log.warn("exception occured", e);
         }

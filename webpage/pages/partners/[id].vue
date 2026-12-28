@@ -36,8 +36,13 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const partnersStore = usePartnersStore()
-const {data: partnersData} = await useArchiveFetch('/partners/list.json', {key: 'partners'})
+const {data: partnersData, error: partnersError} = await useArchiveFetch('/partners/list.json', {key: 'partners'})
 partnersStore.setPartners(partnersData.value as never)
+// A failed list fetch (not a 404) leaves the hardcoded fallback list, which may lack a real partner: keep the 503.
+const listFailed = partnersError.value && partnersError.value.statusCode !== 404
+if (!listFailed && !partnersStore.getPartnerById(route.params.id as string)) {
+  throw createError({statusCode: 404, statusMessage: 'Partner not found', fatal: true})
+}
 const partner = ref<Partner>({
   name: "",
   description: "",

@@ -9,7 +9,6 @@ definePage({
   meta: {
     icon: 'mdi-monitor-dashboard',
     title: 'Dashboard',
-    drawerIndex: 1,
     requiresAuth: true,
     requiresAdmin: true,
   },
