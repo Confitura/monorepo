@@ -20,6 +20,10 @@ public class RatingService {
         return rate;
     }
 
+    public boolean isNew(String reviewerToken, String presentationId) {
+        return rateRepository.findByReviewerTokenAndPresentationId(reviewerToken, presentationId).isEmpty();
+    }
+
     private Rate saveRate(final Rate newRate, Presentation presentation) {
         var r = rateRepository.findByReviewerTokenAndPresentationId(newRate.getReviewerToken(), presentation.getId())
                 .map(it -> it.update(newRate))

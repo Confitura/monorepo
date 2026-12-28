@@ -2,6 +2,7 @@ package pl.confitura.jelatyna.identity.login.web;
 
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -14,6 +15,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.github.scribejava.core.model.OAuth1AccessToken;
 import com.github.scribejava.core.model.OAuth1RequestToken;
 import pl.confitura.jelatyna.platform.security.OAuthCallbackContextHolder;
+import pl.confitura.jelatyna.platform.web.ClientLimit;
 import pl.confitura.jelatyna.identity.login.providers.twitter.TwitterService;
 import pl.confitura.jelatyna.identity.user.domain.TokenService;
 import pl.confitura.jelatyna.identity.user.domain.User;
@@ -23,7 +25,8 @@ class TwitterLoginControllerTest {
     private final TwitterService twitter = mock(TwitterService.class);
     private final TokenService tokenService = mock(TokenService.class);
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new TwitterLoginController(new OAuthCallbackContextHolder(), twitter, tokenService))
+            .standaloneSetup(new TwitterLoginController(new OAuthCallbackContextHolder(), twitter, tokenService,
+                    new ClientLimit(Integer.MAX_VALUE)))
             .build();
 
     @Test
@@ -49,6 +52,15 @@ class TwitterLoginControllerTest {
                 .andExpect(status().isPermanentRedirect())
                 .andExpect(header().string("Location",
                         "https://app.confitura.pl/login/twitter?state=the+state#access_token=the-token"));
+    }
+
+    @Test
+    void refusesAStateLongerThan128Characters() throws Exception {
+        mockMvc.perform(get("/login/twitter")
+                        .param("redirect_uri", "https://app.confitura.pl/login/twitter")
+                        .param("state", "s".repeat(129)))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(twitter);
     }
 
     // The request token is kept for 5 minutes only, so an expired one looks unknown.

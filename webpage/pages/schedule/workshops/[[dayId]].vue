@@ -56,7 +56,11 @@ let sortByTime = (a: DayTimeSlot, b: DayTimeSlot) =>
     a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.displayOrder - b.displayOrder
 
 let days = ['day-1', 'day-2']
-let dayId = (useRoute().params.dayId || 'day-1') + '-workshops';
+let day = useRoute().params.dayId || 'day-1';
+if (!days.includes(String(day))) {
+  throw createError({statusCode: 404, statusMessage: 'Day not found', fatal: true})
+}
+let dayId = day + '-workshops';
 let dayPath = '/agenda/' + dayId + '.json';
 
 // Separate variable declarations from assignment

@@ -88,6 +88,7 @@ it.
 ## Known gaps
 
 - `FakeLoginUsers` (profile `fake-security`, demo only) logs the fake admin's token on
-  start-up. It is a dummy secret for local development, never real data; do not copy it.
+  start-up, but only together with `local`, whose signing key is a dummy. On a server such as
+  staging the token would be a working admin credential, so it is not logged there.
 - `Security.isAuthenticated` and `TokenService.asToken` log a `JelatynaPrincipal` / `User` at
   info on every call; they are safe only because of S7, so keep those `toString`s allowlisted.

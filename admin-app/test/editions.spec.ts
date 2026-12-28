@@ -103,6 +103,16 @@ describe('admin editions page', () => {
     expect(rows[2]).toContain('Confitura 2024')
   })
 
+  it('is a brand page: lowercase heading, one primary "Add edition" button, square line-bordered table', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('editions')
+    const primary = wrapper.findAll('button.bg-primary')
+    expect(primary.map((b) => b.text())).toEqual(['Add edition'])
+    expect(wrapper.find('table').element.closest('.brand-table')).not.toBeNull()
+    expect(wrapper.findAll('tbody tr')[0].findAll('.mono').length).toBeGreaterThan(0)
+  })
+
   it('marks the current edition', async () => {
     const wrapper = mountPage()
     await flushPromises()
@@ -364,12 +374,12 @@ describe('admin editions page', () => {
     const vm = wrapper.vm as any
     vm.openCreate()
     await flushPromises()
-    expect(document.body.textContent).toContain('Add Edition')
+    expect(document.body.textContent).toContain('add edition')
     expect(document.body.textContent).toContain('Year')
     vm.dialog = false
     vm.openEdit(editions[1])
     await flushPromises()
-    expect(document.body.textContent).toContain('Edit Edition')
+    expect(document.body.textContent).toContain('edit edition')
     expect(document.body.textContent).not.toContain('Year')
   })
 

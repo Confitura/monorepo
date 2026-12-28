@@ -1,7 +1,15 @@
 <script setup lang="ts">
-import {routes} from 'vue-router/auto-routes'
-import type {RouteRecordRaw} from "vue-router";
-import type {UnwrapRef} from "vue";
+import type {RouteLocationRaw, RouteMap} from 'vue-router'
+
+// The menu by topic, in order. Each page file still decides whether its link shows: it needs an icon,
+// no skipMenu, and the visitor must pass its requiresAuth/requiresAdmin.
+const groups: { heading?: string; pages: (keyof RouteMap)[] }[] = [
+  {pages: ['/dashboard']},
+  {heading: 'my confitura', pages: ['/homepage.[[id]]', '/vote-for-papers', '/rate.[[entryId]]', '/rooms/']},
+  {heading: 'programme', pages: ['/admin/presentations', '/admin/vote-results', '/admin/agenda', '/admin/rates']},
+  {heading: 'website', pages: ['/admin/news', '/admin/faq', '/admin/pages', '/admin/partners']},
+  {heading: 'settings', pages: ['/admin/editions', '/admin/users']},
+]
 
 const appStore = useAppStore()
 const {drawer: drawerStored} = storeToRefs(appStore)
@@ -16,19 +24,24 @@ const drawer = computed({
   },
 })
 const rail = computed(() => !drawerStored.value && !mobile.value)
-const sortedRoutes = [...routes].sort((a: RouteRecordRaw, b: RouteRecordRaw) => (a.meta?.drawerIndex ?? 99) - (b.meta?.drawerIndex ?? 98))
 
 drawerStored.value = lgAndUp.value && width.value !== 1280
 
-let filteredRoutes: Ref<UnwrapRef<RouteRecordRaw[]>, UnwrapRef<RouteRecordRaw[]> | RouteRecordRaw[]> = ref([])
-
-onMounted(() => {
-  const currentUser = useAuthStore().user;
-  filteredRoutes.value = sortedRoutes
-    .filter((r) => r.meta?.skipMenu !== true)
-    .filter((r) => r.meta?.requireAuth !== true || currentUser != null)
-    .filter((r) => r.meta?.requiresAdmin !== true || currentUser?.isAdmin)
-});
+const router = useRouter()
+const authStore = useAuthStore()
+const menu = computed(() => {
+  const user = authStore.user
+  return groups
+    .map(({heading, pages}) => ({
+      heading,
+      items: pages
+        // resolved, so a child of /admin carries the parent's requiresAdmin
+        .map((name) => ({name, meta: router.resolve({name} as RouteLocationRaw).meta}))
+        .filter(({meta}) => meta.icon && !meta.skipMenu
+          && (!meta.requiresAuth || user) && (!meta.requiresAdmin || user?.isAdmin)),
+    }))
+    .filter(({items}) => items.length)
+})
 </script>
 
 <template>
@@ -40,7 +53,7 @@ onMounted(() => {
   >
     <template #prepend>
       <v-list>
-        <v-list-item class="pa-1" href="https://confitura.pl"  target="_blank" style="border-radius: 10px" >
+        <v-list-item class="pa-1" href="https://confitura.pl"  target="_blank">
           <template #prepend>
             <v-icon
               icon="custom:confitura"
@@ -53,14 +66,16 @@ onMounted(() => {
             class="text-h5 font-weight-bold"
             style="line-height: 2rem; text-overflow: clip"
           >
-            <span class="text-primary">Welcome</span>
+            <span class="text-primary">welcome</span>
           </v-list-item-title>
         </v-list-item>
       </v-list>
     </template>
     <v-list nav density="compact">
-      <AppDrawerItem v-for="route in filteredRoutes" :key="route.name"
-                     :item="route"/>
+      <template v-for="group in menu" :key="group.heading">
+        <v-list-subheader v-if="group.heading">{{ group.heading }}</v-list-subheader>
+        <AppDrawerItem v-for="item in group.items" :key="item.name" :item="item"/>
+      </template>
     </v-list>
     <v-spacer/>
     <template #append>
@@ -80,16 +95,6 @@ onMounted(() => {
   overflow: hidden;
 
   &.v-navigation-drawer--rail {
-    border-top-right-radius: 0px;
-    border-bottom-right-radius: 0px;
-
-    &.v-navigation-drawer--is-hovering {
-      border-top-right-radius: 10px;
-      border-bottom-right-radius: 10px;
-      box-shadow: 0px 1px 2px 0px rgb(0 0 0 / 30%),
-      0px 1px 3px 1px rgb(0 0 0 / 15%);
-    }
-
     &:not(.v-navigation-drawer--is-hovering) {
       .drawer-footer {
         transform: translateX(-160px);
@@ -100,9 +105,9 @@ onMounted(() => {
         width: 1em !important;
       }
 
-      .v-list-group {
-        --list-indent-size: 0px;
-        --prepend-width: 0px;
+      /* no room for headings in the rail; hidden, not removed, so the icons don't jump on hover */
+      .v-list-subheader__text {
+        opacity: 0;
       }
     }
   }
@@ -128,12 +133,14 @@ onMounted(() => {
     margin-right: -10px;
   }
 
-  .v-list-group {
-    --prepend-width: 10px;
-  }
-
   .v-list-item {
-    transition: all 0.2s;
+    /* the rail geometry keeps 0.2s; for a repeated property the last entry wins, so colours take 150ms */
+    transition:
+      all 0.2s,
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms,
+      outline-color 150ms;
   }
 }
 </style>

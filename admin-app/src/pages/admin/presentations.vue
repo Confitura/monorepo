@@ -3,6 +3,7 @@ import DialogConfirm from '@/components/DialogConfirm.vue'
 import type {DataTableHeaders} from '@/plugins/vuetify'
 import {accept, reject, enableRating, disableRating, getAllPresentations} from "@/utils/api.ts";
 import type {FullPresentation} from "@/utils/api";
+import {useEditionRows} from "@/composables/useEditionRows.ts";
 
 
 definePage({
@@ -17,12 +18,12 @@ const confirmDialog = useTemplateRef('confirmDialog')
 
 function showDialogApprove(presentation: FullPresentation) {
   confirmDialog.value
-    ?.open(`Are you sure you want to APPROVE ${presentation.title}?`)
+    ?.open(`Are you sure you want to APPROVE ${presentation.title}?`, 'Approve')
     .then(async (confirmed: boolean) => {
       if (confirmed) {
         accept({ path: { presentationId: presentation.id! } })
           .then(_ => Notify.success(`Approved ${presentation.title}`))
-          .then(_ => reloadPresentations())
+          .then(_ => reload())
           .catch(_ => Notify.error('Failed to approve'))
       }
     })
@@ -30,12 +31,12 @@ function showDialogApprove(presentation: FullPresentation) {
 
 function showDialogReject(presentation: FullPresentation) {
   confirmDialog.value
-    ?.open(`Are you sure you want to REJECT ${presentation.title}?`)
+    ?.open(`Are you sure you want to REJECT ${presentation.title}?`, 'Reject')
     .then(async (confirmed: boolean) => {
       if (confirmed) {
         reject({ path: { presentationId: presentation.id! } })
           .then(_ => Notify.success(`Rejected  ${presentation.title}`))
-          .then(_ => reloadPresentations())
+          .then(_ => reload())
           .catch(_ => Notify.error('Failed to reject'))
       }
     })
@@ -46,7 +47,7 @@ function toggleRating(presentation: FullPresentation) {
   const action = wasEnabled ? disableRating : enableRating
   action({ path: { presentationId: presentation.id! } })
     .then(_ => Notify.success(`Rating ${wasEnabled ? 'disabled' : 'enabled'} for ${presentation.title}`))
-    .then(_ => reloadPresentations())
+    .then(_ => reload())
     .catch(_ => Notify.error('Failed to change rating state'))
 }
 
@@ -64,23 +65,23 @@ const headers: DataTableHeaders = [
   {title: 'Status', key: 'status'},
   {title: 'Actions', key: 'actions', sortable: false},
 ]
-const presentations = ref<FullPresentation[]>([])
-
-
-function reloadPresentations() {
-  getAllPresentations()
-    .then(res => res.data ?? [])
-    .then((data: Array<FullPresentation>) => presentations.value = data)
-    .catch(e => console.error(e))
-}
-
-onMounted(() => {
-  reloadPresentations();
-});
+const {editions, year, pastYear, rows: presentations, loading, reload, pick, previewHref} =
+  useEditionRows<FullPresentation>(year => getAllPresentations({query: {year}}))
 </script>
 
 <template>
   <v-container fluid>
+    <SectionHeading title="Presentations & Workshops" class="mb-6" />
+    <v-select
+      v-model="year"
+      :items="editions"
+      item-title="name"
+      item-value="year"
+      label="Edition"
+      hide-details
+      class="mb-4"
+      @update:model-value="pick"
+    />
     <v-row>
       <v-col>
         <v-card>
@@ -101,14 +102,21 @@ onMounted(() => {
           </teleport>
           <v-data-table
             ref="table"
+            class="brand-table"
             :headers="headers"
             :items="presentations"
+            :loading="loading"
             item-value="name"
             :filter-keys="['title','flatSpeakers','flatTags']"
             :search="search"
           >
             <template #item.speakers="{ item }">
               {{ item.speakers?.map(speaker => speaker.name).join(', ') || '' }}
+            </template>
+            <template #item.status="{ item }">
+              <v-chip :color="item.status === 'accepted' ? 'success' : 'grey'" size="small" label class="text-capitalize">
+                {{ item.status }}
+              </v-chip>
             </template>
             <template #item.actions="{ item }">
               <v-defaults-provider
@@ -125,7 +133,7 @@ onMounted(() => {
                   },
                 }"
               >
-                <v-tooltip v-if="item.status !== 'accepted'" location="top">
+                <v-tooltip v-if="!pastYear && item.status !== 'accepted'" location="top">
                   <template #activator="{ props }">
                     <v-btn
                       icon="mdi-check-outline"
@@ -136,7 +144,7 @@ onMounted(() => {
                   <span>Approve</span>
                 </v-tooltip>
 
-                <v-tooltip v-else location="top">
+                <v-tooltip v-else-if="!pastYear" location="top">
                   <template #activator="{ props }">
                     <v-btn
                       icon="mdi-close"
@@ -147,7 +155,7 @@ onMounted(() => {
                   <span>Reject</span>
                 </v-tooltip>
 
-                <v-tooltip location="top">
+                <v-tooltip v-if="!pastYear" location="top">
                   <template #activator="{ props }">
                     <v-btn
                       v-if="item.isWorkshop"
@@ -165,7 +173,7 @@ onMounted(() => {
                   <span>Edit</span>
                 </v-tooltip>
 
-                <v-tooltip location="top">
+                <v-tooltip v-if="!pastYear" location="top">
                   <template #activator="{ props }">
                     <v-btn
                       icon="mdi-star"
@@ -176,7 +184,7 @@ onMounted(() => {
                   <span>Rate</span>
                 </v-tooltip>
 
-                <v-tooltip location="top">
+                <v-tooltip v-if="!pastYear" location="top">
                   <template #activator="{ props }">
                     <v-btn
                       :icon="item.ratingEnabled ? 'mdi-star-off-outline' : 'mdi-star-plus-outline'"
@@ -193,7 +201,7 @@ onMounted(() => {
                     <v-btn
                       icon="mdi-eye-outline"
                       v-bind="props"
-                      :href="`/admin/presentation-preview/${item.id}`"
+                      :href="previewHref(item.id)"
                       target="_blank"
                     />
                   </template>

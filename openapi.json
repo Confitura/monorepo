@@ -1107,6 +1107,8 @@
           },
           "value" : {
             "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1,
             "type" : "integer"
           }
         },
@@ -3606,6 +3608,15 @@
     "/presentations" : {
       "get" : {
         "operationId" : "getAllPresentations",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "year",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -3982,6 +3993,15 @@
     "/ratings" : {
       "post" : {
         "operationId" : "rates",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "year",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -5182,6 +5202,14 @@
               "type" : "string"
             },
             "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "year",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         } ],
         "responses" : {

@@ -60,6 +60,17 @@ describe('admin partners page', () => {
     expect(wrapper.text()).toContain('XTB')
   })
 
+  it('is a brand page: lowercase heading, one primary "Add partner" button, square line-bordered table', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('partners')
+    const primary = wrapper.findAll('button.bg-primary')
+    expect(primary.map((b) => b.text())).toEqual(['Add partner'])
+    expect(wrapper.find('table').element.closest('.brand-table')).not.toBeNull()
+    expect(wrapper.findAll('tbody tr').map((r) => r.text())[0]).toContain('Published')
+    expect(wrapper.findAll('tbody tr').map((r) => r.text())[1]).toContain('Draft')
+  })
+
   it('creates a partner and uploads the logo', async () => {
     const wrapper = mountPage()
     await flushPromises()

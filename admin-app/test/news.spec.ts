@@ -81,6 +81,16 @@ describe('admin news page', () => {
     expect(rows[2]).toContain('Draft')
   })
 
+  it('is a brand page: lowercase heading, one primary "Add news entry" button, square line-bordered table', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('news')
+    const primary = wrapper.findAll('button.bg-primary')
+    expect(primary.map((b) => b.text())).toEqual(['Add news entry'])
+    expect(wrapper.find('table').element.closest('.brand-table')).not.toBeNull()
+    expect(wrapper.find('tbody td .mono').text()).toContain('2026')
+  })
+
   it('shows dates in Europe/Warsaw time', async () => {
     const wrapper = mountPage()
     await flushPromises()
@@ -140,7 +150,7 @@ describe('admin news page', () => {
     vm.save()
     await flushPromises()
     expect(api.storeNewsEntryCover).toHaveBeenCalledWith({ path: { id: 'n-new' }, body: { file: cover } })
-    expect(document.body.textContent).not.toContain('Add news entry')
+    expect(document.body.textContent).not.toContain('add news entry')
   })
 
   it('replaces the cover of an entry being edited, keeping it until the upload', async () => {
@@ -190,7 +200,7 @@ describe('admin news page', () => {
     await flushPromises()
     const notifications = useNotificationStore().addNotification as ReturnType<typeof vi.fn>
     expect(notifications).toHaveBeenCalledWith('News entry saved, but the cover file is too large', 'error')
-    expect(document.body.textContent).toContain('Edit news entry')
+    expect(document.body.textContent).toContain('edit news entry')
     vm.save()
     await flushPromises()
     expect(api.createNewsEntry).toHaveBeenCalledTimes(1)
@@ -273,7 +283,7 @@ describe('admin news page', () => {
     const notifications = useNotificationStore().addNotification as ReturnType<typeof vi.fn>
     expect(notifications).toHaveBeenCalledTimes(1)
     expect(notifications.mock.calls[0][1]).toBe('error')
-    expect(document.body.textContent).toContain('Edit news entry')
+    expect(document.body.textContent).toContain('edit news entry')
     expect(vm.form.title).toBe('Edited title')
     // the failed save is over, so the admin can try again
     vm.save()

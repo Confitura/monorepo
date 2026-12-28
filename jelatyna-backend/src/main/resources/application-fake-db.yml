@@ -1,4 +1,4 @@
-# Destructive demo mode on top of local (or test): every start wipes the schema and re-seeds fake data.
+# Destructive demo mode on top of local, staging or test: every start wipes the schema and re-seeds fake data.
 spring:
   # FakeDbConfiguration cleans the schema on every start; nothing outside fake-db may clean.
   flyway:

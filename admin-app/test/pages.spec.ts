@@ -15,6 +15,7 @@ import DashboardPage from '@/pages/dashboard.vue'
 import HomepagePage from '@/pages/homepage.[[id]].vue'
 import ProfileFormPage from '@/pages/profile-form.[[id]].vue'
 import PresentationFormPage from '@/pages/presentation-form.[[id]].[[userId]].vue'
+import WorkshopFormPage from '@/pages/workshop-form.[[id]].[[userId]].vue'
 import RatePage from '@/pages/rate.[[entryId]].vue'
 import VoteForPapersPage from '@/pages/vote-for-papers.vue'
 import AdminPage from '@/pages/admin.vue'
@@ -47,6 +48,7 @@ vi.mock('@/utils/api.ts', () => {
   return {
     // presentations & workshops
     getAllPresentations: ok([]),
+    getAllEditions: ok([]),
     getAllTags: ok([]),
     getCospeakers: ok([]),
     getPresentation: ok({}),
@@ -205,11 +207,11 @@ async function mountPage(component: any, route = '/') {
 }
 
 // jsdom can't leave the page, so capture where a click sends the browser instead
-async function clickAndCaptureNavigation(wrapper: ReturnType<typeof mount>, selector: string) {
+async function clickAndCaptureNavigation(wrapper: ReturnType<typeof mount>, target: string | ReturnType<typeof button>) {
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
   try {
-    await wrapper.get(selector).trigger('click')
+    await (typeof target === 'string' ? wrapper.get(target) : target).trigger('click')
   } finally {
     vi.unstubAllGlobals()
   }
@@ -254,11 +256,29 @@ describe('admin-app pages render without errors', () => {
     expect(wrapper.html()).toContain('Call for Papers')
   })
 
+  it('keeps the intro free of the edition year and conference dates', async () => {
+    const text = (await mountPage(LoginPage)).text()
+    expect(text).toContain('Thanks for deciding to join Confitura!')
+    expect(text).not.toMatch(/20\d\d|Friday|Saturday|First things first/)
+  })
+
+  it('titles the login page with a lowercase brand heading and the logo', async () => {
+    const wrapper = await mountPage(LoginPage)
+    expect(wrapper.get('h1.brand-heading').text()).toBe('sign in')
+    expect(wrapper.get('img').attributes('alt')).toBe('Confitura')
+  })
+
+  it('labels every sign-in button with a verb and the provider', async () => {
+    const wrapper = await mountPage(LoginPage)
+    const labels = wrapper.findAll('button').map((b) => b.text())
+    expect(labels).toEqual(['Sign in with GitHub', 'Sign in with Google', 'Sign in with Facebook', 'Sign in with X'])
+  })
+
   it('starts every sign-in with a fresh random state, stored with its intent for this tab', async () => {
     const wrapper = await mountPage(LoginPage)
 
-    const first = await clickAndCaptureNavigation(wrapper, '[aria-label="Sign in with GitHub"]')
-    const second = await clickAndCaptureNavigation(wrapper, '[aria-label="Sign in with GitHub"]')
+    const first = await clickAndCaptureNavigation(wrapper, button(wrapper, 'Sign in with GitHub'))
+    const second = await clickAndCaptureNavigation(wrapper, button(wrapper, 'Sign in with GitHub'))
 
     expect(`${second.origin}${second.pathname}`).toBe(`${import.meta.env.VITE_API_URL}/login/github`)
     expect(second.searchParams.get('redirect_uri')).toBe(`${import.meta.env.VITE_SELF_URL}/login/github`)
@@ -290,7 +310,7 @@ describe('admin-app pages render without errors', () => {
     try {
       const wrapper = await mountPage(LoginProviderPage, `/login/google?state=forged#access_token=${fakeJwt()}`)
       expect(localStorage.getItem('token')).toBeNull()
-      expect(wrapper.text()).toContain('Sign-in failed')
+      expect(wrapper.get('h1.brand-heading').text()).toBe('sign-in failed')
       expect(wrapper.get('a[href="/login"]').text()).toBe('Back to login')
     } finally {
       localStorage.removeItem('token')
@@ -314,7 +334,7 @@ describe('admin-app pages render without errors', () => {
     ['twitter', 'X'],
   ])('signs in with %s when the callback returns the state the login page sent', async (provider, label) => {
     const loginPage = await mountPage(LoginPage)
-    const sent = await clickAndCaptureNavigation(loginPage, `[aria-label="Sign in with ${label}"]`)
+    const sent = await clickAndCaptureNavigation(loginPage, button(loginPage, `Sign in with ${label}`))
     loginPage.unmount()
     const jwt = fakeJwt()
     try {
@@ -346,7 +366,7 @@ describe('admin-app pages render without errors', () => {
       expect(api.getUserLogins).toHaveBeenCalledWith({ path: { id: 'u1' } })
       const logins = wrapper.get('[aria-label="Logins"]')
       expect(logins.text()).toContain('GitHub')
-      expect(logins.text()).toContain('2026')
+      expect(logins.get('.mono').text()).toBe('14.03.2026')
       expect(wrapper.find('[aria-label="Add GitHub login"]').exists()).toBe(false)
       for (const label of ['Google', 'Facebook', 'X']) {
         expect(wrapper.find(`[aria-label="Add ${label} login"]`).exists()).toBe(true)
@@ -472,7 +492,7 @@ describe('admin-app pages render without errors', () => {
       const second = fakeJwt({ jti: 'attacker', sub: 'Attacker', isAdmin: false })
       const wrapper = await mountPage(LoginProviderPage, `/login/google?state=forged#access_token=${second}`)
 
-      expect(wrapper.text()).toContain('Sign-in failed')
+      expect(wrapper.text()).toContain('sign-in failed')
       expect(wrapper.text()).not.toContain('Add login')
     } finally {
       localStorage.removeItem('token')
@@ -559,33 +579,51 @@ describe('admin-app pages render without errors', () => {
 
   it('renders the catch-all / 404 page', async () => {
     const wrapper = await mountPage(CatchAllPage, '/some-unknown-path')
-    expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('whoops, 404')
+    const home = wrapper.get('a[href="/"]')
+    expect(home.text()).toBe('Go home')
+    expect(home.classes()).toContain('bg-primary')
   })
 
   it('renders the privacy policy page', async () => {
+    vi.mocked(api.getPage).mockResolvedValueOnce({ data: 'We keep your data safe.', status: 200 } as any)
     const wrapper = await mountPage(PrivacyPolicyPage)
-    expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('privacy policy')
   })
 
   it('renders the dashboard page', async () => {
     const wrapper = await mountPage(DashboardPage)
-    expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('dashboard')
+    expect(wrapper.findAll('.stats-value')).toHaveLength(3)
+    // brand: StatGrid labels are lowercase
+    expect(wrapper.findAll('.stats-label').map((l) => l.text())).toEqual([
+      'users',
+      'submissions',
+      'newsletter',
+    ])
   })
 
   it('renders the homepage page', async () => {
     const wrapper = await mountPage(HomepagePage)
-    expect(wrapper.html()).toContain('Workshops')
-    expect(wrapper.html()).toContain('Presentations')
+    expect(wrapper.findAll('h1.brand-heading').map((h) => h.text())).toEqual(['workshops', 'presentations'])
   })
 
   it('renders the profile form page', async () => {
     const wrapper = await mountPage(ProfileFormPage)
-    expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('profile')
+    expect(wrapper.get('button[type="submit"]').text()).toBe('Save profile')
   })
 
   it('renders the presentation form page', async () => {
     const wrapper = await mountPage(PresentationFormPage)
-    expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('new presentation')
+    expect(wrapper.get('button[type="submit"]').text()).toBe('Submit presentation')
+  })
+
+  it('renders the workshop form page', async () => {
+    const wrapper = await mountPage(WorkshopFormPage)
+    expect(wrapper.get('h1.brand-heading').text()).toBe('new workshop')
+    expect(wrapper.get('button[type="submit"]').text()).toBe('Submit workshop')
   })
 
   it('renders the rate page', async () => {
@@ -611,6 +649,9 @@ describe('admin-app pages render without errors', () => {
   it('renders the admin pages management page', async () => {
     const wrapper = await mountPage(AdminPagesPage)
     expect(wrapper.html()).toBeDefined()
+    expect(wrapper.get('h1.brand-heading').text()).toBe('pages')
+    expect(wrapper.findAll('button.bg-primary').map((b) => b.text())).toEqual(['Create page'])
+    expect(wrapper.find('table').element.closest('.brand-table')).not.toBeNull()
   })
 
   it('renders the admin faq page', async () => {

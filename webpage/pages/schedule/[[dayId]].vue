@@ -74,6 +74,9 @@ let sortByTime = (a: DayTimeSlot, b: DayTimeSlot) =>
 
 let days = ['day-1', 'day-2']
 let dayId = useRoute().params.dayId || 'day-1';
+if (!days.includes(String(dayId))) {
+  throw createError({statusCode: 404, statusMessage: 'Day not found', fatal: true})
+}
 let dayPath = '/agenda/' + dayId + '.json';
 
 // Separate variable declarations from assignment

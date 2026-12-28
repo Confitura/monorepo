@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type {ECOption} from '@/plugins/echarts'
+import {useChartTheme} from "@/utils/chart-theme.ts";
 import {usersStats} from "@/utils/api.ts";
+
+const themed = useChartTheme()
 
 usersStats()
   .then(res => {
@@ -55,5 +58,5 @@ const option = ref<ECOption>({
 </script>
 
 <template>
-  <v-chart ref="chart" :option="option" autoresize/>
+  <v-chart ref="chart" :option="themed(option)" autoresize/>
 </template>

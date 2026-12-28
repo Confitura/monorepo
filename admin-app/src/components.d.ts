@@ -26,6 +26,7 @@ declare module 'vue' {
     MergePreviewDetails: typeof import('./components/MergePreviewDetails.vue')['default']
     Rating: typeof import('./components/homepage/rating.vue')['default']
     RouterWrapper: typeof import('./components/layout/RouterWrapper.vue')['default']
+    SectionHeading: typeof import('./components/SectionHeading.vue')['default']
     StatsCard: typeof import('./components/StatsCard.vue')['default']
   }
 }

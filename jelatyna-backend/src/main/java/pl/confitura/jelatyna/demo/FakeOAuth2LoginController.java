@@ -34,7 +34,7 @@ public class FakeOAuth2LoginController {
     ) {
         return ResponseEntity
                 .status(PERMANENT_REDIRECT)
-                .header("Location", "http://localhost:8080/api/login/" + provider + "/callback?" +
+                .header("Location", "/api/login/" + provider + "/callback?" +
                         "code=testCode" +
                         "&state=" + state +
                         "&redirect_uri=" + URLEncoder.encode(redirectUri, StandardCharsets.UTF_8))

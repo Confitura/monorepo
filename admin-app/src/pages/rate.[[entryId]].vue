@@ -39,7 +39,7 @@ async function loadPresentation() {
   try {
     const res = await getRatingEnabled({ path: { presentationId: entryId.value } })
     ratingEnabled.value = res.data?.ratingEnabled ?? true
-  } catch (_) {
+  } catch {
     // leave the default; the global gate still applies
   }
 }
@@ -49,7 +49,7 @@ async function loadRatingStatus() {
     const res = await getRatingStatus()
     globalRatingOpen.value = res.data?.open ?? false
     ratingOpensAt.value = res.data?.opensAt ?? null
-  } catch (_) {
+  } catch {
     // stay closed on error
   }
 }
@@ -147,12 +147,13 @@ v-if="!ratingEnabled"
 v-else-if="!votingEnabled"
                       :text="opensAtLabel"/>
             <v-container v-if="votingEnabled">
+              <SectionHeading title="Rate this session" class="mb-6" />
               <div class="mb-6">
                 <div class="mb-2">Your rating</div>
                 <v-rating
 v-model="rating"
                           length="5"
-                          color="amber"
+                          color="primary"
                           hover
                           :item-labels="labels"
                           clearable size="50"/>
@@ -172,7 +173,7 @@ v-if="submitted" type="success" variant="tonal"
               <v-btn
 color="primary" :disabled="!rating || loading"
                      :loading="loading" @click="submit">
-                Submit {{ rating }}
+                Submit rating
               </v-btn>
             </v-container>
           </div>

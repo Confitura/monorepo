@@ -2,6 +2,7 @@ package pl.confitura.jelatyna.conference.rating.web;
 
 import java.time.LocalDate;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
@@ -20,6 +21,7 @@ import pl.confitura.jelatyna.conference.rating.domain.ViewPresentationRate;
 import pl.confitura.jelatyna.conference.rating.domain.ViewPresentationRateRepository;
 import pl.confitura.jelatyna.conference.presentation.domain.Presentation;
 import pl.confitura.jelatyna.conference.presentation.domain.PresentationRepository;
+import pl.confitura.jelatyna.platform.web.ClientLimit;
 
 // The tag these endpoints had while PresentationController served them, so openapi.json stays the same.
 @Tag(name = "presentation-controller")
@@ -31,12 +33,14 @@ public class RatingController {
     private final RatingService ratingService;
     private final RatingWindowService ratingWindowService;
     private final ViewPresentationRateRepository ratesRepository;
+    private final ClientLimit ratingLimit;
 
     @PostMapping("/presentations/{presentationId}/ratings")
     @Transactional
     public ResponseEntity<?> addRating(
             @PathVariable String presentationId,
-            @RequestBody @Valid @NotNull RateRequest rate) {
+            @RequestBody @Valid @NotNull RateRequest rate,
+            HttpServletRequest request) {
         if (rate.getReviewerToken() == null) {
             return ResponseEntity.badRequest().body("Reviewer token is required");
         }
@@ -52,6 +56,10 @@ public class RatingController {
         }
         if (!presentation.isRatingEnabled()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Rating is disabled for this presentation");
+        }
+        // Only a new rating counts, so a reviewer changing theirs is never refused.
+        if (ratingService.isNew(rate.getReviewerToken(), presentationId)) {
+            ratingLimit.requirePermit(request);
         }
         Rate createdRate = ratingService.rate(presentationId, rate.toRate(rate.getReviewerToken()));
         return ResponseEntity

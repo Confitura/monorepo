@@ -55,8 +55,10 @@ onMounted(async () => {
 
 })
 
+const editing = !!presentationId && presentationId != 'new'
+
 function doSubmit() {
-  if (presentationId && presentationId != 'new') {
+  if (editing) {
     return updatePresentation({ path: { userId: actualUserId.value!, presentationId: presentationId! }, body: presentation.value })
   } else {
     return addPresentationToUser({ path: { userId: actualUserId.value! }, body: presentation.value });
@@ -78,7 +80,7 @@ function handleSubmit() {
 
 </script>
 <template>
-
+  <SectionHeading :title="editing ? 'Edit presentation' : 'New presentation'" class="mb-6" />
   <v-form v-model="formValid" @submit.prevent="handleSubmit">
     <v-text-field
       v-model="presentation.title"
@@ -141,7 +143,7 @@ function handleSubmit() {
     />
 
     <v-btn type="submit" color="primary" class="mt-4" :disabled="!formValid">
-      Submit
+      Submit presentation
     </v-btn>
   </v-form>
 
