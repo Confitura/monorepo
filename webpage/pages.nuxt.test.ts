@@ -343,10 +343,10 @@ describe('pages render without errors', () => {
       wrapper.unmount()
     })
 
-    it("does not show a past Edition's sponsor on its old partner page", async () => {
-      const wrapper = await mountSuspended(PartnersDetailPage, { route: { params: { id: 'xtb' } } })
-      expect(wrapper.find('.partners').exists()).toBe(true)
-      expect(wrapper.text()).not.toContain('XTB')
+    it("answers 404 on a past Edition's sponsor page", async () => {
+      await mountSuspended(PartnersDetailPage, { route: { params: { id: 'xtb' } } })
+      expect(useError().value?.statusCode).toBe(404)
+      clearError()
     })
   })
 
