@@ -2,6 +2,7 @@
 import DialogConfirm from '@/components/DialogConfirm.vue'
 import type {DataTableHeaders} from '@/plugins/vuetify'
 import {rates} from "@/utils/api.ts";
+import {useEditionRows} from "@/composables/useEditionRows.ts";
 import type {
   FullPresentation,
   ViewPresentationRate
@@ -31,24 +32,23 @@ const headers: DataTableHeaders = [
   {title: 'Terrible', key: 'ratingCountTerrible'},
   {title: 'actions', key: 'actions'},
 ]
-const presentations = ref<ViewPresentationRate[]>([])
-
-
-function reloadRates() {
-  rates()
-    .then(res => res.data ?? [])
-    .then((data: Array<ViewPresentationRate>) => presentations.value = data)
-    .catch(e => console.error(e))
-}
-
-onMounted(() => {
-  reloadRates();
-});
+const {editions, year, rows: presentations, loading, pick, previewHref} =
+  useEditionRows<ViewPresentationRate>(year => rates({query: {year}}))
 </script>
 
 <template>
   <v-container fluid>
     <SectionHeading title="Ratings & Reviews" class="mb-6" />
+    <v-select
+      v-model="year"
+      :items="editions"
+      item-title="name"
+      item-value="year"
+      label="Edition"
+      hide-details
+      class="mb-4"
+      @update:model-value="pick"
+    />
     <v-row>
       <v-col>
         <v-card>
@@ -73,6 +73,7 @@ onMounted(() => {
             items-per-page="100"
             :headers="headers"
             :items="presentations"
+            :loading="loading"
             item-value="presentationId"
             :filter-keys="['title','speakers']"
             :search="search"
@@ -101,7 +102,7 @@ onMounted(() => {
                     <v-btn
                       icon="mdi-eye-outline"
                       v-bind="props"
-                      :href="`/admin/presentation-preview/${item.presentationId}`"
+                      :href="previewHref(item.presentationId)"
                       target="_blank"
                     />
                   </template>
