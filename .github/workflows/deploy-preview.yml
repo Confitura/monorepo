@@ -1,0 +1,218 @@
+name: deploy preview
+
+# Puts a PR labelled `preview` on the staging site, and updates it on every push while it has the label.
+# One PR at a time: the label moves to the PR that got it last. See "Preview a PR" in CLAUDE.md.
+#
+# The PR's own code runs only in the build jobs, which get no secrets and a read-only token. The deploy
+# job holds the credentials and runs none of that code. GitHub gives fork PRs neither.
+#
+# This is no barrier against someone who can push a branch here: pull_request runs the PR's own copy of
+# this file, which could ask for production's Coolify token or push another image tag.
+
+on:
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  claim:
+    # Fork PRs and Dependabot's own pushes get no secrets, so they cannot deploy.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' &&
+      (github.event.label.name == 'preview' ||
+      (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'preview')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that staging is set up
+        env:
+          HAS_TOKEN: ${{ secrets.COOLIFY_TOKEN_STAGING != '' }}
+          UUIDS: ${{ vars.STAGING_APPLICATION_UUIDS }}
+        run: |
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::error::Staging is not set up: the repository secret COOLIFY_TOKEN_STAGING is missing. See \"Preview a PR\" in CLAUDE.md."
+            exit 1
+          fi
+          if ! uuids=$(jq -er '[.webpage, .admin_app, .backend]
+              | select(all(type == "string" and test("^[a-z0-9]+$"))) | .[]' <<< "$UUIDS"); then
+            echo "::error::Staging is not set up: the repository variable STAGING_APPLICATION_UUIDS must hold the OpenTofu output staging_application_uuids as JSON. See \"Preview a PR\" in CLAUDE.md."
+            exit 1
+          fi
+          # The output with production's ids has the same keys.
+          if grep -qF "$uuids" .github/workflows/deploy-images.yml; then
+            echo "::error::STAGING_APPLICATION_UUIDS holds the id of a production app."
+            exit 1
+          fi
+      - name: Take the label off other PRs
+        if: github.event.action == 'labeled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          labelled=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=preview&state=all&per_page=100" \
+            --jq '.[] | select(.pull_request) | .number')
+          # An old run started again must not take staging from the PR that has it now.
+          if ! grep -qx "$PR" <<< "$labelled"; then
+            echo "::error::This PR no longer has the preview label. Add it again to deploy."
+            exit 1
+          fi
+          for other in $labelled; do
+            if [ "$other" != "$PR" ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$other/labels/preview"
+            fi
+          done
+
+  build-webpage:
+    needs: claim
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build webpage
+        run: |
+          docker build -f webpage/docker/Dockerfile -t preview-webpage webpage
+          docker save -o webpage.tar preview-webpage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: webpage
+          path: webpage.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  build-admin-app:
+    needs: claim
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build admin-app
+        run: |
+          docker build \
+            -f admin-app/docker/Dockerfile \
+            --build-arg VITE_API_URL=https://staging-app.confitura.pl/api \
+            --build-arg VITE_SELF_URL=https://staging-app.confitura.pl \
+            -t preview-admin-app \
+            admin-app
+          docker save -o admin-app.tar preview-admin-app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: admin-app
+          path: admin-app.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  build-backend:
+    needs: claim
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '25'
+          distribution: temurin
+          cache: maven
+      # The cache is keyed by runner image: a tarball another image's Docker saved breaks build-image's export.
+      - name: Read runner image
+        id: runner-image
+        run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
+      # Restore only: deploy-images.yml's push-backend owns this cache and saves it.
+      - name: Restore Paketo builder
+        id: paketo-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/paketo-builder.tar
+          key: paketo-builder-${{ steps.runner-image.outputs.os }}-${{ hashFiles('jelatyna-backend/pom.xml') }}
+          restore-keys: paketo-builder-${{ steps.runner-image.outputs.os }}-
+      - name: Load Paketo builder
+        if: steps.paketo-cache.outputs.cache-matched-key != ''
+        run: docker load -i /tmp/paketo-builder.tar
+      - name: Build backend
+        run: |
+          cd jelatyna-backend && ./mvnw spring-boot:build-image -DskipTests \
+            -Dspring-boot.build-image.imageName=preview-backend
+          docker save -o ../backend.tar preview-backend
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backend
+          path: backend.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: [build-webpage, build-admin-app, build-backend]
+    runs-on: ubuntu-latest
+    # Shows on the PR whether it is the one on staging.
+    environment:
+      name: staging
+      url: https://staging.confitura.pl
+    # Deploys wait for each other. Without `queue: max` an outdated one could push the newest out of the line.
+    concurrency:
+      group: staging
+      queue: max
+    permissions:
+      packages: write
+      pull-requests: write
+    steps:
+      - name: Check that this is still the preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
+            --jq '"\(.head.sha) \(any(.labels[]; .name == "preview"))"')
+          if [ "$state" != "$SHA true" ]; then
+            echo "::error::Not deployed: this PR got a newer push, or lost the preview label (another PR may have taken staging)."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - name: Login to GHCR
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the images
+        run: |
+          for app in webpage admin-app backend; do
+            docker load -i "$app.tar"
+            docker tag "preview-$app" "ghcr.io/confitura/confitura-$app:staging"
+          done
+          for app in webpage admin-app backend; do
+            docker push "ghcr.io/confitura/confitura-$app:staging"
+          done
+      - name: Redeploy the staging apps
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN_STAGING }}
+          UUIDS: ${{ vars.STAGING_APPLICATION_UUIDS }}
+        run: |
+          uuids=$(jq -r '[.webpage, .admin_app, .backend] | join(",")' <<< "$UUIDS")
+          response=$(curl -fsS -X POST \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" \
+            "https://admin.confitura.pl/api/v1/deploy?uuid=$uuids&force=true")
+          echo "$response"
+          # Coolify answers 200 even when it leaves an app out.
+          if ! jq -e '[.deployments[]? | select(.deployment_uuid)] | length == 3' <<< "$response" > /dev/null; then
+            echo "::error::Coolify did not redeploy all three apps, so staging may run images from different PRs. Run this job again."
+            exit 1
+          fi
+      - name: Comment the address once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          marker='<!-- staging preview -->'
+          comments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[].body')
+          if [[ "$comments" != *"$marker"* ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$marker
+          The \`preview\` label puts this PR on the staging site: https://staging.confitura.pl (admin app: https://staging-app.confitura.pl). Both ask for the shared staging login.
+
+          Each push updates the site. Labelling another PR replaces this one."
+          fi
