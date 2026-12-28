@@ -16,6 +16,7 @@ resource "coolify_application_docker_image" "this" {
 
   # Routing
   domains                = var.app.domains
+  autogenerate_domain    = var.app.autogenerate_domain
   noindex_domains        = var.app.noindex_domains
   redirect               = var.app.redirect
   force_domain_override  = var.app.force_domain_override
