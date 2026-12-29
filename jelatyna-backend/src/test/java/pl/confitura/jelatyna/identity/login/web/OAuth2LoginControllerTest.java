@@ -27,7 +27,7 @@ class OAuth2LoginControllerTest {
                 new OAuth2LoginController(tokenService, Map.of("google", service));
 
         // A crafted state that would break out of the query string if reflected verbatim.
-        ResponseEntity<String> response = controller.callback("google", "a b&injected=1#frag", "code");
+        ResponseEntity<Void> response = controller.callback("google", "a b&injected=1#frag", "code");
 
         String location = response.getHeaders().getFirst("Location");
         assertThat(location).isEqualTo(

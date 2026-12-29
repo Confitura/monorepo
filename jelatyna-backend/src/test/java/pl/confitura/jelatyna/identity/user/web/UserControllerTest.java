@@ -1,9 +1,8 @@
 package pl.confitura.jelatyna.identity.user.web;
 
-import static org.hamcrest.Matchers.endsWith;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static pl.confitura.jelatyna.identity.user.web.SecurityHelper.user;
 
@@ -30,8 +29,9 @@ class UserControllerTest extends BaseIntegrationTest {
         User speaker = userRepository.save(new User().setName("Speaker"));
 
         uploadProfilePicture(speaker, user(speaker))
-                .andExpect(status().isOk())
-                .andExpect(content().string(endsWith("/photos/" + speaker.getId() + ".png")));
+                .andExpect(status().isOk());
+
+        assertThat(userRepository.findById(speaker.getId()).getPhoto()).endsWith("/photos/" + speaker.getId() + ".png");
     }
 
     @Test

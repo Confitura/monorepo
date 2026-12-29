@@ -1658,10 +1658,8 @@ export type CallbackResponses = {
     /**
      * OK
      */
-    200: string;
+    200: unknown;
 };
-
-export type CallbackResponse = CallbackResponses[keyof CallbackResponses];
 
 export type GetAllNewsEntriesData = {
     body?: never;
@@ -2274,10 +2272,8 @@ export type StoreUserProfilePictureResponses = {
     /**
      * OK
      */
-    200: string;
+    200: unknown;
 };
-
-export type StoreUserProfilePictureResponse = StoreUserProfilePictureResponses[keyof StoreUserProfilePictureResponses];
 
 export type GetAllTagsData = {
     body?: never;

@@ -42,7 +42,7 @@ public class FakeOAuth2LoginController {
     }
 
     @GetMapping("/callback")
-    public ResponseEntity<String> doLoginWithGitHub(
+    public ResponseEntity<Void> doLoginWithGitHub(
             @PathVariable("provider") String provider,
             @RequestParam("redirect_uri") String redirectUri,
             @RequestParam("state") String state

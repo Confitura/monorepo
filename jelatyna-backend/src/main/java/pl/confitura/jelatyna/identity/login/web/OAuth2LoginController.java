@@ -47,7 +47,7 @@ public class OAuth2LoginController {
     }
 
     @GetMapping("/callback")
-    public ResponseEntity<String> callback(
+    public ResponseEntity<Void> callback(
             @PathVariable("provider") String provider,
             @RequestParam("state") String state,
             @RequestParam("code") String code) {
