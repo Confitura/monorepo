@@ -37,7 +37,7 @@ public class Login {
     @Column(columnDefinition = "text")
     private String provider;
 
-    // The provider's id for the person, decoded; Twitter's is the username.
+    // The provider's id for the person, decoded; "@" and the username for an X Login still waiting for its account id.
     @Column(columnDefinition = "text")
     private String externalId;
 

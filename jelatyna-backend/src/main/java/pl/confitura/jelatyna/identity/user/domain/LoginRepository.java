@@ -19,6 +19,8 @@ public interface LoginRepository extends Repository<Login, String> {
     Optional<Login> findByProviderAndExternalId(@Param("provider") String provider,
                                                 @Param("externalId") String externalId);
 
+    boolean existsByProviderAndExternalIdStartingWith(String provider, String prefix);
+
     @Query("FROM Login WHERE user.id = :userId ORDER BY createdDate")
     List<Login> findByUserId(@Param("userId") String userId);
 

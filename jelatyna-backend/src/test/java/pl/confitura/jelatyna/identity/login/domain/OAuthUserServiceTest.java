@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import pl.confitura.jelatyna.BaseIntegrationTest;
 import pl.confitura.jelatyna.identity.login.providers.github.GitHubUser;
-import pl.confitura.jelatyna.identity.login.providers.twitter.TwitterUser;
 import pl.confitura.jelatyna.identity.user.domain.Login;
 import pl.confitura.jelatyna.identity.user.domain.LoginRepository;
 import pl.confitura.jelatyna.identity.user.domain.User;
@@ -48,19 +47,6 @@ class OAuthUserServiceTest extends BaseIntegrationTest {
                 .hasValueSatisfying(login -> assertThat(login.getUser().getId()).isEqualTo(created.getId()));
         assertThat(oauthUserService.mapToUser(gitHubUser(githubId, "Octo Cat")).getId())
                 .isEqualTo(created.getId());
-    }
-
-    @Test
-    void twitterLoginsAreKeyedByUsername() {
-        String username = "confitura_" + uniqueId();
-        TwitterUser twitterUser = new TwitterUser();
-        twitterUser.setId("1234567");
-        twitterUser.setUserName(username);
-
-        User created = oauthUserService.mapToUser(twitterUser);
-
-        assertThat(loginRepository.findByProviderAndExternalId("twitter", username))
-                .hasValueSatisfying(login -> assertThat(login.getUser().getId()).isEqualTo(created.getId()));
     }
 
     private static GitHubUser gitHubUser(String id, String name) {

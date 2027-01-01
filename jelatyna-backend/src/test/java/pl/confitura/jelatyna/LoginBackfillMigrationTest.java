@@ -71,7 +71,8 @@ class LoginBackfillMigrationTest {
                 Arrays.asList("facebook-user", "facebook", "10156789", LocalDateTime.of(2021, 7, 3, 12, 0)),
                 Arrays.asList("github-user", "github", "1219657", LocalDateTime.of(2019, 5, 1, 10, 0)),
                 Arrays.asList("google-user", "google", "1234567890", LocalDateTime.of(2020, 6, 2, 11, 0)),
-                Arrays.asList("twitter-user", "twitter", "confitura", null));
+                // V015 marks the username as waiting for the X account id.
+                Arrays.asList("twitter-user", "twitter", "@confitura", null));
     }
 
     @Test
@@ -84,6 +85,19 @@ class LoginBackfillMigrationTest {
                     """))
                     .isInstanceOf(SQLException.class)
                     .hasMessageContaining("login_provider_external_id_key");
+        }
+    }
+
+    @Test
+    void anXLoginIsNotKeyedByAPlainUsername() throws SQLException {
+        try (Connection connection = connect(DATABASE);
+             Statement statement = connection.createStatement()) {
+            assertThatThrownBy(() -> statement.execute("""
+                    INSERT INTO login (id, user_id, provider, external_id)
+                    VALUES ('plain-username', 'manual-user', 'twitter', 'jelatyna')
+                    """))
+                    .isInstanceOf(SQLException.class)
+                    .hasMessageContaining("login_twitter_external_id_check");
         }
     }
 

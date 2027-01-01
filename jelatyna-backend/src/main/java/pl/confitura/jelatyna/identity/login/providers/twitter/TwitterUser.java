@@ -29,10 +29,4 @@ public class TwitterUser extends OAuthUserBase {
                 .setTwitter(userName);
     }
 
-    // Keyed by username, as before Logins existed, so a rename yields a new Login.
-    @Override
-    public String getExternalId() {
-        return userName;
-    }
-
 }
