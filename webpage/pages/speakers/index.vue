@@ -11,15 +11,15 @@
 <script setup lang="ts">
 
 useHead({
-  title: 'Speakers | Confitura 2026',
+  title: 'Speakers | Confitura 2027',
   meta: [
-    { name: 'description', content: 'Meet the speakers of Confitura 2026 — the biggest Java community conference in Poland.' },
-    { property: 'og:title', content: 'Speakers | Confitura 2026' },
-    { property: 'og:description', content: 'Meet the speakers of Confitura 2026 — the biggest Java community conference in Poland.' },
+    { name: 'description', content: 'Meet the speakers of Confitura 2027 — the biggest Java community conference in Poland.' },
+    { property: 'og:title', content: 'Speakers | Confitura 2027' },
+    { property: 'og:description', content: 'Meet the speakers of Confitura 2027 — the biggest Java community conference in Poland.' },
     { property: 'og:type', content: 'website' },
     { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:title', content: 'Speakers | Confitura 2026' },
-    { name: 'twitter:description', content: 'Meet the speakers of Confitura 2026 — the biggest Java community conference in Poland.' },
+    { name: 'twitter:title', content: 'Speakers | Confitura 2027' },
+    { name: 'twitter:description', content: 'Meet the speakers of Confitura 2027 — the biggest Java community conference in Poland.' },
   ],
 })
 

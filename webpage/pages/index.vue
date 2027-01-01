@@ -11,8 +11,8 @@
 
 <script setup lang="ts">
 
-const title = 'Confitura 2026 — Java Conference in Warsaw';
-const description = 'Join the largest Java community conference in Poland. Talks, workshops, and networking in Warsaw — Confitura 2026.';
+const title = 'Confitura 2027 — Java Conference in Warsaw';
+const description = 'Join the largest Java community conference in Poland. Talks, workshops, and networking in Warsaw — Confitura 2027.';
 
 useHead({
   title,
@@ -30,9 +30,9 @@ useHead({
     innerHTML: JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Event',
-      name: 'Confitura 2026',
-      startDate: '2026-09-25T08:00:00+02:00',
-      endDate: '2026-09-26T18:15:00+02:00',
+      name: 'Confitura 2027',
+      startDate: '2027-07-02T09:00:00+02:00',
+      endDate: '2027-07-03T18:15:00+02:00',
       eventStatus: 'https://schema.org/EventScheduled',
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       location: {

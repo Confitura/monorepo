@@ -15,7 +15,7 @@
             <p>Next, go to the Confitura event page and open the workshop you’re interested in:</p>
             <p>
               <a href="https://www.ebilet.pl/en/biznes/konferencje/confitura?partner=bcc"
-                 target="_blank" rel="noopener">Confitura 26 | Konferencje | bilety na eBilet.pl</a>
+                 target="_blank" rel="noopener">Confitura | Konferencje | bilety na eBilet.pl</a>
             </p>
           </li>
           <li>
@@ -76,8 +76,8 @@
 </template>
 
 <script setup lang="ts">
-const title = 'Workshop sign-up — Confitura 2026';
-const description = 'Step-by-step guide to registering for a Confitura 2026 workshop via eBilet.';
+const title = 'Workshop sign-up — Confitura 2027';
+const description = 'Step-by-step guide to registering for a Confitura 2027 workshop via eBilet.';
 useHead({
   title,
   meta: [

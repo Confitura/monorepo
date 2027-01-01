@@ -1,15 +1,5 @@
 import {defineStore} from 'pinia'
 
-const descriptions = import.meta.glob('~/content/partners/*.md', {
-    query: '?raw',
-    import: 'default',
-    eager: true
-}) as Record<string, string>
-
-function descFor(id: string): string {
-    return descriptions[`/content/partners/${id}.md`] ?? '';
-}
-
 export const usePartnersStore = defineStore('partners', {
     state: () => ({
         // Hardcoded list is the fallback until the backend dump is loaded.
@@ -111,30 +101,7 @@ export interface Partners {
     media?: Partner[];
 }
 
+// Empty until this Edition has sponsors: a past Edition's must not show as this one's.
 function getPartners(): Partner[] {
-    return [{
-        id: "xtb",
-        name: "XTB",
-        description: descFor("xtb"),
-        logo: "/assets/partners/2026/xtb.svg",
-        www: "https://www.xtb.com/",
-        type: "gold",
-        orientation: "horizontal"
-    },{
-        id: "dpd",
-        name: "DPD",
-        description: descFor("dpd"),
-        logo: "/assets/partners/2026/dpd.svg",
-        www: "https://dpdgroupitsolutions.pl/",
-        type: "bronze",
-        orientation: "box"
-    },{
-        id: "cantor",
-        name: "CANTOR",
-        description: descFor("cantor"),
-        logo: "/assets/partners/2026/cantor.png",
-        www: "https://www.cantor.com/",
-        type: "bronze",
-        orientation: "vertical"
-    }];
+    return [];
 }

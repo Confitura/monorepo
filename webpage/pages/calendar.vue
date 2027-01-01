@@ -4,8 +4,8 @@
     <Box color="white" :full="false">
       <div class="calendar__content">
         <p class="calendar__summary">
-          <b>Confitura 2026</b><br/>
-          Warsaw | September 25–26, 2026<br/>
+          <b>Confitura 2027</b><br/>
+          Warsaw | July 2–3, 2027<br/>
           ADN Conference Center, Grzybowska 56
         </p>
 
@@ -43,28 +43,28 @@
 <script setup lang="ts">
 
 const location = 'ADN Conference Center, Grzybowska 56, Warsaw'
-const details = 'Confitura 2026 — Java Conference in Warsaw. https://confitura.pl'
+const details = 'Confitura 2027 — Java Conference in Warsaw. https://confitura.pl'
 
 const googleUrl =
     'https://calendar.google.com/calendar/render?action=TEMPLATE' +
-    '&text=' + encodeURIComponent('Confitura 2026') +
-    '&dates=20260925/20260927' +
+    '&text=' + encodeURIComponent('Confitura 2027') +
+    '&dates=20270702/20270704' +
     '&location=' + encodeURIComponent(location) +
     '&details=' + encodeURIComponent(details)
 
 const outlookUrl =
     'https://outlook.live.com/calendar/0/action/compose?rru=addevent' +
-    '&subject=' + encodeURIComponent('Confitura 2026') +
+    '&subject=' + encodeURIComponent('Confitura 2027') +
     '&allday=true' +
-    '&startdt=2026-09-25&enddt=2026-09-27' +
+    '&startdt=2027-07-02&enddt=2027-07-04' +
     '&location=' + encodeURIComponent(location) +
     '&body=' + encodeURIComponent(details)
 
-const icsFile = '/confitura-2026.ics'
+const icsFile = '/confitura-2027.ics'
 const agendaFeed = 'webcal://api.confitura.pl/api/agenda/ical/subscribe'
 
-const title = 'Add to calendar — Confitura 2026'
-const description = 'Add Confitura 2026 (Warsaw, September 25–26) to Google, Apple, or Outlook calendars.'
+const title = 'Add to calendar — Confitura 2027'
+const description = 'Add Confitura 2027 (Warsaw, July 2–3) to Google, Apple, or Outlook calendars.'
 useHead({
   title,
   meta: [

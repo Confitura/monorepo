@@ -23,8 +23,8 @@
 const content = await useArchiveFetch(`/news.json`)
     .then(response => response.data.value)
 
-const title = 'News — Confitura 2026';
-const description = 'Follow the latest news about Confitura 2026: tickets, schedule, venue, and more.';
+const title = 'News — Confitura 2027';
+const description = 'Follow the latest news about Confitura 2027: tickets, schedule, venue, and more.';
 useHead({
   title,
   meta: [

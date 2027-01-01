@@ -55,10 +55,10 @@ applications = {
     }
 
     env_vars = {
-      "NUXT_PUBLIC_API_SERVER"     = { value = "https://resources.confitura.pl/edition-2026/" }
-      "NUXT_PUBLIC_ARCHIVE_SERVER" = { value = "https://resources.confitura.pl/edition-2026/" }
+      "NUXT_PUBLIC_API_SERVER"     = { value = "https://resources.confitura.pl/edition-2027/" }
+      "NUXT_PUBLIC_ARCHIVE_SERVER" = { value = "https://resources.confitura.pl/edition-2027/" }
       "NUXT_PUBLIC_CHAT_ENABLED"   = { value = "true" }
-      "NUXT_PUBLIC_FILE_SERVER"    = { value = "https://resources.confitura.pl/edition-2026" }
+      "NUXT_PUBLIC_FILE_SERVER"    = { value = "https://resources.confitura.pl/edition-2027" }
     }
   }
 
